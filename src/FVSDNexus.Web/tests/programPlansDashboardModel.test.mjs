@@ -34,15 +34,15 @@ test('section and teacher filters intersect on the same membership', () => {
   assert.deepEqual(view({ sectionGroup: 'Foundations', teacherId: 'Teacher B' }).visibleProgramPlanQueue.map((plan) => plan.id), ['signed', 'review'])
   assert.equal(view({ sectionGroup: 'Homeroom', teacherId: 'Teacher B' }).visibleProgramPlanQueue.length, 0)
 })
-test('status filtering applies to totals, pipeline, actions, accountability and queue', () => {
+test('status filtering narrows the queue and totals while preserving pipeline counts', () => {
   const result = view({ status: 'Signed' })
   assert.equal(result.visibleProgramPlanQueue.length, 1)
   assert.equal(result.programPlansView.active, 1)
   assert.equal(result.programPlansView.rate, 100)
   assert.equal(result.programPlansView.attention, 0)
   assert.equal(result.programPlansView.actions.length, 0)
-  assert.equal(result.statusCounts.Draft, 0)
-  assert.deepEqual(result.programPlansView.accountability, [['School A', '100% signed', 100]])
+  assert.equal(result.statusCounts.Draft, 1)
+  assert.deepEqual(result.programPlansView.accountability, [['School A', '100% signed', 100, { schoolId: 'School A' }]])
 })
 test('previous year includes archived records and handles year separators', () => {
   const result = view({ schoolYear: '2025 / 2026' })
@@ -66,4 +66,20 @@ test('obfuscation and opening a plan use its matching permitted assignment', () 
   assert.equal(plan.context.studentAsn, '999')
   assert.equal(plan.context.teacherSectionId, 'b')
   assert.equal(plan.context.planId, 'signed')
+})
+
+
+test('teacher accountability carries the actual filter ID', () => {
+  const result = view({ schoolId: 'School A' })
+  assert.deepEqual(result.programPlansView.accountability.map((entry) => entry[3]), [{ teacherId: 'Teacher A' }, { teacherId: 'Teacher B' }])
+  const selected = view({ schoolId: 'School A', teacherId: result.programPlansView.accountability[1][3].teacherId })
+  assert.deepEqual(selected.visibleProgramPlanQueue.map((plan) => plan.id), ['signed', 'review'])
+})
+test('action teacher links respect scope and select the matching status queue', () => {
+  const result = view({ schoolId: 'School A' })
+  const action = result.programPlansView.actions.find((entry) => entry[3] === 'Principal Review')
+  assert.deepEqual(action[4], [{ id: 'Teacher B', name: 'Teacher B', count: 1 }])
+  assert.ok(result.programPlansView.actions.every((entry) => entry[4].every((teacher) => teacher.id !== 'Teacher C')))
+  const selected = view({ schoolId: 'School A', teacherId: action[4][0].id, status: action[3] })
+  assert.deepEqual(selected.visibleProgramPlanQueue.map((plan) => plan.id), ['review'])
 })

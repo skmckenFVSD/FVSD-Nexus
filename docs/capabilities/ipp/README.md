@@ -8,8 +8,9 @@ area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
 tags: [nexus, nexus/capabilities, nexus/ipp]
+aliases: [IEP, IPP, Annual student plans, Program plans]
 updated: 2026-11-05
-related: ["[[capabilities/profiles/README]]", "[[architecture/data-and-integrations]]", "[[decisions/adr/0006-modular-annual-student-plans]]", "[[architecture/document-generation]]", "[[delivery/roadmap]]", "[[capabilities/pasi-connector/README]]"]
+related: ["[[capabilities/profiles/README]]", "[[architecture/data-and-integrations]]", "[[decisions/adr/0006-modular-annual-student-plans]]", "[[architecture/document-generation]]", "[[delivery/roadmap]]", "[[capabilities/pasi-connector/README]]", "[[capabilities/interventions/README]]", "[[user-guide/05-iep-ipp]]"]
 ---
 
 # 🎓 Individual Education and Individual Program Plans

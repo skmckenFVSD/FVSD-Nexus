@@ -1,5 +1,5 @@
 ---
-title: FVSD Nexus design system
+title: FVSD Nexus Design System
 description: This section is the canonical product record for the visual language and reusable user-experience patterns of FVSD Nexus. It exists before the screen-by-screen styling work so that each capability is built from…
 type: hub
 status: confirmed
@@ -8,12 +8,13 @@ area: design-system
 audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
+aliases: [Design system, UI standards]
 updated: 2026-11-13
 ---
 
-# 🎨 FVSD Nexus design system
+# 🎨 FVSD Nexus Design System
 
-[🏠 Home](../README.md) › FVSD Nexus design system
+[🏠 Home](../README.md) › FVSD Nexus Design System
 
 **Status:** 🔵 Stage 1 foundations Confirmed November 13, 2026; implementation begins in Stage 2
 

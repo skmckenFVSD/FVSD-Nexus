@@ -1,5 +1,5 @@
 ---
-title: School and student profiles
+title: School and Student Profiles
 description: Profiles will provide a role-aware entry point into the evidence and operational records relevant to a school or student.
 type: capability
 status: proposed
@@ -8,13 +8,14 @@ area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
 tags: [nexus, nexus/capabilities, nexus/profiles]
+aliases: [Profiles, Student profile, School profile]
 updated: 2026-11-05
-related: ["[[architecture/identity-licensing-security]]", "[[capabilities/assessments/README]]", "[[capabilities/ipp/README]]"]
+related: ["[[architecture/identity-licensing-security]]", "[[capabilities/assessments/README]]", "[[capabilities/ipp/README]]", "[[capabilities/interventions/README]]"]
 ---
 
-# 🪪 School and student profiles
+# 🪪 School and Student Profiles
 
-[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › School and student profiles
+[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › School and Student Profiles
 
 **Status:** 🟠 Planned
 

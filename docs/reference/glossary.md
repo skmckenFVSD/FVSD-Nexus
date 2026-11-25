@@ -8,7 +8,9 @@ area: reference
 audience: [staff, architects, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/reference]
+aliases: [Terms, Definitions]
 updated: 2026-11-05
+related: ["[[reference/pasi-resources]]", "[[reference/purview-resources]]", "[[standards/brand-and-voice]]"]
 ---
 
 # 📚 Glossary

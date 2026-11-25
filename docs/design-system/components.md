@@ -1,5 +1,5 @@
 ---
-title: Shared component contracts
+title: Shared Component Contracts
 description: See the component gallery for markup examples shown beside their rendered target appearance.
 type: design-system
 status: current
@@ -8,13 +8,14 @@ area: design-system
 audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
+aliases: [Components, Component contracts]
 updated: 2026-11-13
-related: ["[[design-system/README]]"]
+related: ["[[design-system/README]]", "[[design-system/component-gallery]]", "[[design-system/foundations]]"]
 ---
 
-# 🧩 Shared component contracts
+# 🧩 Shared Component Contracts
 
-[🏠 Home](../README.md) › [🎨 Design system](README.md) › Shared component contracts
+[🏠 Home](../README.md) › [🎨 Design System](README.md) › Shared Component Contracts
 
 **Status:** 🟢 Shared foundation implemented in Stage 2; feature-by-feature adoption remains pending
 

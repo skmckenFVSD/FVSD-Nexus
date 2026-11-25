@@ -1,5 +1,5 @@
 ---
-title: FVSD Nexus documentation
+title: FVSD Nexus Documentation
 description: Home of the FVSD Nexus documentation layer — product, architecture, governance, delivery, design, the staff user guide and the presentation layer.
 type: hub
 status: current

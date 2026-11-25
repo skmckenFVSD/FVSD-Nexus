@@ -1,5 +1,5 @@
 ---
-title: Documentation standards
+title: Documentation Standards
 description: How FVSD Nexus documentation is structured, styled and published — one markdown source for the repository, the Obsidian vault, the staff guide and the presentation layer.
 type: hub
 status: confirmed
@@ -10,12 +10,12 @@ owner: Scott McKenzie
 tags: [nexus, nexus/standards]
 aliases: [Docs standards, Documentation system]
 updated: 2026-11-17
-related: ["[[standards/brand-and-voice]]", "[[standards/iconography]]", "[[standards/front-matter]]", "[[standards/diagrams]]", "[[standards/writing-guide-topics]]", "[[CONTRIBUTING]]"]
+related: ["[[standards/brand-and-voice]]", "[[standards/iconography]]", "[[standards/front-matter]]", "[[standards/diagrams]]", "[[standards/writing-guide-topics]]", "[[CONTRIBUTING]]", "[[standards/templates/README]]"]
 ---
 
-# 📐 Documentation standards
+# 📐 Documentation Standards
 
-[🏠 Home](../README.md) › Documentation standards
+[🏠 Home](../README.md) › Documentation Standards
 
 FVSD Nexus documentation is **one markdown source with four surfaces**. Every page is written once, in `docs/`, and read wherever it is needed.
 
@@ -80,9 +80,9 @@ Every documentation page follows the same shape, modelled on the FVSD Data Produ
 title / type / status / icon / tags …
 ---
 
-# 🏗️ Page title                        ← icon from the registry + sentence-case title
+# 🏗️ Page Title                        ← icon from the registry + Title Case title
 
-[🏠 Home](…) › [Section](…) › Page     ← breadcrumb
+[🏠 Home](…) › [Section](…) › Page     ← Breadcrumb
 
 **Status:** 🟢 Current — one line      ← status marker + plain statement
 

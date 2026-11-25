@@ -7,10 +7,10 @@ icon: ⚖️
 area: decisions
 audience: [architects, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/decisions]
+tags: [nexus, nexus/decisions, nexus/data, nexus/assessments, nexus/ipp]
 aliases: [ADR-0001, ADR 1]
 updated: 2026-08-31
-related: ["[[decisions/adr/README]]"]
+related: ["[[decisions/adr/README]]", "[[decisions/adr/0006-modular-annual-student-plans]]"]
 ---
 
 # ⚖️ ADR-0001: Dataverse is the operational truth store

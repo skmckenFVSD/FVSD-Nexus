@@ -8,7 +8,9 @@ area: delivery
 audience: [leadership, product]
 owner: Scott McKenzie
 tags: [nexus, nexus/delivery]
+aliases: [Delivery hub]
 updated: 2026-11-05
+related: ["[[delivery/chat-handover-2026-11-19]]"]
 ---
 
 # 🚀 Delivery

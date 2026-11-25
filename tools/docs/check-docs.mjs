@@ -21,7 +21,8 @@ function anchorsOf(file) {
     const seen = new Map()
     const out = new Set()
     let fence = false
-    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    // Normalise CRLF (Windows checkouts) so `$` matches at the end of each heading.
+    for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
       if (/^```/.test(line)) { fence = !fence; continue }
       const h = !fence && line.match(/^#{1,6} (.*)$/)
       if (!h) continue

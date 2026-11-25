@@ -1,5 +1,5 @@
 ---
-title: Platform administration
+title: Platform Administration
 description: Administration provides the controlled capabilities needed to operate Nexus safely without exposing technical complexity to general users.
 type: capability
 status: current
@@ -7,14 +7,15 @@ icon: ⚙️
 area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
-tags: [nexus, nexus/capabilities, nexus/administration]
+tags: [nexus, nexus/capabilities, nexus/administration, nexus/identity]
+aliases: [Administration, Admin capability]
 updated: 2026-11-17
-related: ["[[architecture/identity-licensing-security]]", "[[delivery/testing-strategy]]", "[[decisions/decision-register]]", "[[capabilities/purview-governance/README]]"]
+related: ["[[architecture/identity-licensing-security]]", "[[delivery/testing-strategy]]", "[[decisions/decision-register]]", "[[capabilities/purview-governance/README]]", "[[user-guide/06-settings-and-support]]"]
 ---
 
-# ⚙️ Platform administration
+# ⚙️ Platform Administration
 
-[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Platform administration
+[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Platform Administration
 
 **Status:** 🟢 Initial Settings surface present; operational expansion required
 

@@ -1,5 +1,5 @@
 ---
-title: User guide review notes
+title: User Guide Review Notes
 description: Private review list for the staff guide — what this draft could not confirm from the code. Not published to staff.
 type: guide-review
 status: open
@@ -7,15 +7,16 @@ icon: ❓
 area: user-guide
 audience: [maintainers]
 owner: Scott McKenzie
-tags: [nexus, nexus/user-guide, review]
+tags: [nexus, nexus/user-guide]
+aliases: [Guide review notes]
 updated: 2026-11-17
-related: ["[[user-guide/README]]"]
+related: ["[[user-guide/README]]", "[[standards/writing-guide-topics]]"]
 publish: false
 ---
 
-# ❓ User guide review notes
+# ❓ User Guide Review Notes
 
-[🏠 Home](../README.md) › [🧑‍🏫 Staff user guide](README.md) › Review notes
+[🏠 Home](../README.md) › [🧑‍🏫 Staff User Guide](README.md) › Review Notes
 
 This page is for preparation and review. It is **not** part of the staff guide and the guide build never publishes it.
 

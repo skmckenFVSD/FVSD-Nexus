@@ -1,5 +1,5 @@
 ---
-title: Application and workspace layouts
+title: Application and Workspace Layouts
 description: Application and workspace layouts for FVSD Nexus.
 type: design-system
 status: current
@@ -8,13 +8,14 @@ area: design-system
 audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
+aliases: [Layouts, App shell]
 updated: 2026-11-13
-related: ["[[design-system/README]]"]
+related: ["[[design-system/README]]", "[[design-system/responsive]]"]
 ---
 
-# 📐 Application and workspace layouts
+# 📐 Application and Workspace Layouts
 
-[🏠 Home](../README.md) › [🎨 Design system](README.md) › Application and workspace layouts
+[🏠 Home](../README.md) › [🎨 Design System](README.md) › Application and Workspace Layouts
 
 ## 🧩 Standard capability page
 

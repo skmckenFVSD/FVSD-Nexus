@@ -1,5 +1,5 @@
 ---
-title: Identity, licensing, and security
+title: Identity, Licensing, and Security
 description: Identity, licensing, and security for FVSD Nexus.
 type: architecture
 status: current
@@ -7,14 +7,15 @@ icon: 🔐
 area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/architecture]
+tags: [nexus, nexus/architecture, nexus/identity, nexus/privacy]
+aliases: [Identity, Licensing, Security, SSO, Entra ID]
 updated: 2026-11-17
-related: ["[[architecture/README]]"]
+related: ["[[architecture/README]]", "[[architecture/pasi-connector]]", "[[architecture/purview-governance]]", "[[capabilities/administration/README]]", "[[capabilities/assessments/README]]", "[[capabilities/pasi-connector/README]]", "[[capabilities/profiles/README]]", "[[capabilities/purview-governance/README]]", "[[decisions/adr/0007-azure-app-and-microsoft-foundry]]", "[[governance/README]]", "[[user-guide/01-getting-started]]", "[[user-guide/06-settings-and-support]]"]
 ---
 
-# 🔐 Identity, licensing, and security
+# 🔐 Identity, Licensing, and Security
 
-[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Identity, licensing, and security
+[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Identity, Licensing, and Security
 
 ## 🪪 Identity premise
 

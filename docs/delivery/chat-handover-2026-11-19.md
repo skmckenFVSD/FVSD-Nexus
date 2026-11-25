@@ -1,8 +1,26 @@
-# FVSD Nexus chat handover — 2026-11-19
+---
+title: FVSD Nexus Chat Handover — 2026-11-19
+description: Working handover for continuing the current build in a new chat without replaying the full conversation.
+type: delivery
+status: current
+icon: 📌
+area: delivery
+audience: [developers, maintainers]
+owner: Scott McKenzie
+tags: [nexus, nexus/delivery]
+aliases: [Chat handover, Handover 2026-11-19]
+updated: 2026-11-19
+related: ["[[delivery/README]]", "[[delivery/phase-1-product-build]]"]
+publish: false
+---
+
+# 📌 FVSD Nexus Chat Handover — 2026-11-19
+
+[🏠 Home](../README.md) › [🚀 Delivery](README.md) › FVSD Nexus Chat Handover — 2026-11-19
 
 Use this document to continue the current build in a new chat without replaying the full conversation.
 
-## Immediate instruction to the next chat
+## 🎯 Immediate instruction to the next chat
 
 Continue from the existing dirty working tree. Do **not** reset, discard, regenerate, or broadly rewrite the current changes. Some changes were produced in the previous Codex chat and some by Claude; they are all intentional pending work unless a specific defect is identified.
 
@@ -14,7 +32,7 @@ The user has explicitly requested:
 - run a focused check only when a reported feature is not working or before a release explicitly requested by the user;
 - do not commit or push unless explicitly requested.
 
-## Repository state
+## 🗺️ Repository state
 
 - Repository: `FVSD-Nexus`
 - Working directory: `C:\Users\ScottM\OneDrive - Fort Vermilion School Division\Documents\GitHub\FVSD-Nexus`
@@ -40,7 +58,7 @@ Important pending areas include:
 
 There are also untracked `.artifacts` and `evals` directories from the recent Copilot integration work. Preserve them until deliberately reviewed; do not delete them as cleanup.
 
-## Local development
+## ⚙️ Local development
 
 Prerequisites are .NET 10 and Node.js 20+.
 
@@ -64,7 +82,7 @@ http://localhost:5173/?shell-preview
 
 The `/shell-preview` path was previously problematic after authentication; the query-string form above is the established local-preview route.
 
-## Current product direction
+## 🧭 Current product direction
 
 The application is moving from the old shell to the high-density shell. The new shell is the target; the existing deployed Azure application remains the comparison/reference implementation until the migration is complete.
 
@@ -84,7 +102,7 @@ Terminology:
 - exported documents, not compiled documents;
 - underlying Dataverse schema names can retain IPP terminology.
 
-## Security and development simulation
+## 🔐 Security and development simulation
 
 Supported/planned roles:
 
@@ -106,7 +124,7 @@ The Development Controls rail supports:
 
 The preview-user scope was fixed so clearing and reapplying a simulated teacher correctly restores that teacher's permitted school and sections. Do not replace this with a real sign-in/account switch; it is a data-visibility simulation using the signed-in administrator's connection.
 
-## Class Assignments and history grids
+## 🏫 Class Assignments and history grids
 
 The Class Assignments filters and teacher-section security boundaries are connected in the new shell. Course groups correctly expand to teacher cards after the recent layout fix.
 
@@ -142,7 +160,7 @@ Files changed for this:
 
 Archived inactive plans are no longer excluded from plan history and can appear under Previous Years. No broad build/test cycle was run after this focused edit, by user request.
 
-## Student Screeners dashboard
+## 📋 Student Screeners dashboard
 
 The new Student Screeners page is an actions dashboard, not merely a completion report.
 
@@ -155,7 +173,7 @@ Current connected behavior:
 
 The dashboard's high-level data wiring is functional. Do not reintroduce the division-wide eager fetch.
 
-## Copilot and Work IQ
+## 🤖 Copilot and Work IQ
 
 The managed Foundry Copilot chat connection is working in the Student Screeners rail and can answer from the governed page context, including teacher and missing-student detail exposed by the backend.
 
@@ -170,7 +188,7 @@ Work IQ task execution is not yet considered production-ready. Licensing/Graph d
 
 Do not spend time re-running the earlier Copilot licensing/check loop.
 
-## Student Program Plans
+## 🎓 Student Program Plans
 
 The overview page includes the lifecycle pipeline:
 
@@ -190,9 +208,17 @@ Intended transitions:
 
 The detailed Program Plan workspace uses modular sections, a Module Builder rail, an Exported Documents rail, PDF-like section rendering, and a future Copilot rail. The major modules already exist in the old/new work, but the next substantial migration focus is the Program Plan workspace after the Class Assignment history grids are stable.
 
-## Recommended next step
+## 🚀 Recommended next step
 
 ### Latest checkpoint — Class Overview and grid editing
+
+**November 20 revision:** The user changed the Class Overview direction to a read-only HTML grid. Edit mode, per-cell controls, autosave handlers, and their frontend-only tests/styles have been removed. Keep the section selector, grouped goals, current level/date display, and landscape Print. Retain Export, Export Template, and Import Results as disabled placeholders. Future result updates will use a downloaded Excel file and reimport through Dataverse templates. Existing individual-plan editing endpoints remain in place. The grid-editing description below records the earlier checkpoint and is superseded by this revision.
+
+**November 20 filtering revision:** Master goals are now scoped only by the selected IPP section (Empower Reading or Mathematics), with all its grade/division frameworks included. Student or teacher-section grades must not restrict those frameworks: a Grade 6 student may use lower-division skills. Students and results retain their permitted school/teacher/section-group scope and selected plan year. Existing Div/Level headings and grouping remain unchanged. The earlier grade-boundary filtering below is superseded. Class Overview also uses the assessment-modal styling, a global goal-description toggle (collapsed by default), and the top-right X without a footer.
+
+**Mathematics saved-goal composition:** Based on the user's Canvas code, Mathematics columns now include only master goals with a saved Student – IPP Levels row for at least one student/selected-year plan in the permitted class scope. Blank achievement fields still count as an assigned goal. Columns use the union across those students, joined by goal ID; unmatched cells remain blank. Keep all class students and the Sub Section → Grade hierarchy. Do not create or patch child rows while loading this read-only grid. Empower retains its full section-based master-goal display.
+
+**Empower composition follow-up:** The same saved-goal filtering now applies to Empower Reading as well. The earlier sentence about showing all Empower master goals is superseded. Both sections display only goals assigned to at least one selected-class student for the selected plan year, including saved rows with blank achievement fields. Multiple Divs/Levels remain visible only when the class actually has saved assignments in those groups.
 
 The user authorized committing and pushing all pending source changes to GitHub on November 19. Azure deployment remains explicitly out of scope.
 

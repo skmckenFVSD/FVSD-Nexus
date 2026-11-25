@@ -7,7 +7,7 @@ icon: ⚖️
 area: decisions
 audience: [architects, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/decisions]
+tags: [nexus, nexus/decisions, nexus/residency, nexus/privacy]
 aliases: [ADR-0004, ADR 4]
 updated: 2026-08-31
 related: ["[[decisions/adr/README]]"]

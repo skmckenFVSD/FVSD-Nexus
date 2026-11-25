@@ -1,5 +1,5 @@
 ---
-title: PASI connector architecture
+title: PASI Connector Architecture
 description: PASI connector architecture for FVSD Nexus.
 type: architecture
 status: proposed
@@ -7,14 +7,15 @@ icon: 🏛️
 area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/architecture]
+tags: [nexus, nexus/architecture, nexus/pasi]
+aliases: [PASI architecture]
 updated: 2026-11-05
 related: ["[[capabilities/pasi-connector/README]]", "[[reference/pasi-resources]]", "[[architecture/data-and-integrations]]", "[[architecture/identity-licensing-security]]"]
 ---
 
-# 🏛️ PASI connector architecture
+# 🏛️ PASI Connector Architecture
 
-[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › PASI connector architecture
+[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › PASI Connector Architecture
 
 **Status:** 🟠 Phase 4 reference architecture; no PASI infrastructure or Dataverse connector tables have been created
 

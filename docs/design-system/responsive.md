@@ -1,5 +1,5 @@
 ---
-title: Responsive behaviour and breakpoints
+title: Responsive Behaviour and Breakpoints
 description: FVSD Nexus uses viewport breakpoints to coordinate the application shell and container queries to adapt individual workspaces. This mirrors the intent of the existing Power Apps size/orientation logic without…
 type: design-system
 status: confirmed
@@ -8,13 +8,14 @@ area: design-system
 audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
+aliases: [Breakpoints, Responsive design]
 updated: 2026-11-13
-related: ["[[design-system/README]]"]
+related: ["[[design-system/README]]", "[[design-system/layouts]]"]
 ---
 
-# 📐 Responsive behaviour and breakpoints
+# 📐 Responsive Behaviour and Breakpoints
 
-[🏠 Home](../README.md) › [🎨 Design system](README.md) › Responsive behaviour and breakpoints
+[🏠 Home](../README.md) › [🎨 Design System](README.md) › Responsive Behaviour and Breakpoints
 
 **Status:** 🔵 Confirmed contract — November 13, 2026
 

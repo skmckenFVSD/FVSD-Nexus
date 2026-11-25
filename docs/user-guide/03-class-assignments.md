@@ -7,16 +7,18 @@ icon: 🏫
 area: user-guide
 audience: [teachers, school-administration, student-support]
 owner: Scott McKenzie
-tags: [nexus, nexus/user-guide, nexus/class-assignments]
+tags: [nexus, nexus/user-guide, nexus/class-assignments, nexus/profiles]
+aliases: [Class Assignments guide, Guide chapter 3]
 updated: 2026-11-17
 related: ["[[capabilities/assessments/README]]", "[[user-guide/04-assessments]]", "[[user-guide/05-iep-ipp]]"]
 chapter: Students and classes
 order: 3
+nav_title: "3 - Class Assignments"
 ---
 
 # 🏫 Class Assignments
 
-[🏠 Home](../README.md) › [🧑‍🏫 Staff user guide](README.md) › Class Assignments
+[🏠 Home](../README.md) › [🧑‍🏫 Staff User Guide](README.md) › Class Assignments
 
 ## 🏫 Find your class
 

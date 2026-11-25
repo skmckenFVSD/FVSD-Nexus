@@ -36,35 +36,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient
         var plans = dashboard.Plans.Where(row => row.Assignments.Any(Matches))
             .GroupBy(row => row.Student.Id).ToDictionary(group => group.Key,
                 group => group.OrderBy(row => row.Plan.StatusCode == 2).ThenByDescending(row => row.Plan.ModifiedOn).First().Plan);
-        // The roster has already been restricted to the selected school, teacher and section group.
-        // Foundations sections may have no grade/div attributes even when their students have valid grades.
-        var grades = GetClassOverviewRosterGrades(roster.Select(row => row.Student.Grade)).ToHashSet();
-        var divisions = GetEmpowerGradeDivisions(grades).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (grades.Count == 0)
-        {
-            foreach (var batch in dashboard.Sections.Where(Matches).Select(section => section.Id).Chunk(40))
-            {
-                var filter = "statecode eq 0 and (" + string.Join(" or ", batch.Select(id => $"fvsd_teachersectionid eq {id:D}")) + ")";
-                using var sections = await GetAllJsonAsync("fvsd_teachersections?$filter=" + Uri.EscapeDataString(filter), cancellationToken);
-                foreach (var section in sections.RootElement.GetProperty("value").EnumerateArray())
-                {
-                    divisions.UnionWith(GetEmpowerSectionDivisions(section));
-                    grades.UnionWith(GetClassOverviewSectionGrades(section));
-                }
-            }
-        }
-        if (mathematics ? grades.Count == 0 : divisions.Count == 0)
-            throw new ArgumentException("No student grades in the selected class match the selected IPP section. Empower Reading supports Grades 2 to 5 and Grades 6 to 9.");
-
-        var scopeAttribute = mathematics ? "fvsd_grade" : "fvsd_div";
-        using var divisionChoices = await GetJsonAsync(
-            $"EntityDefinitions(LogicalName='fvsd_ippgoal')/Attributes(LogicalName='{scopeAttribute}')/"
-            + "Microsoft.Dynamics.CRM.PicklistAttributeMetadata?$select=LogicalName&$expand=OptionSet($select=Options),GlobalOptionSet($select=Options)", cancellationToken);
-        var divisionValues = ParseStudentPlanOralReadingFluencyOptions(divisionChoices.RootElement)
-            .Where(option => mathematics
-                ? GetClassOverviewRosterGrades([option.Label]).Any(grades.Contains)
-                : divisions.Contains(option.Label)).Select(option => option.Value).ToArray();
-        var goalsQuery = mathematics ? BuildMathematicsClassGoalsQuery(divisionValues) : BuildEmpowerClassGoalsQuery(divisionValues);
+        // Master goals belong to the selected IPP section. Student grades do not restrict skill frameworks.
+        var goalsQuery = BuildClassOverviewGoalsQuery(ippSection);
         using var goalsDocument = await GetAllJsonAsync(goalsQuery, cancellationToken);
         var levelsQuery = mathematics ? BuildStudentPlanMathematicsLevelsQuery() : BuildStudentPlanEmpowerLevelsQuery();
         using var levelsDocument = await GetAllJsonAsync(levelsQuery.Replace("&$top=5000", ""), cancellationToken);
@@ -103,7 +76,18 @@ public sealed partial class DataverseAssessmentWorkspaceClient
             return new EmpowerClassOverviewStudent(row.Student, plan?.Id, results, row.Assignments.First(Matches).Id,
                 CanEditClassOverviewPlan(plan, currentSchoolYear));
         }).OrderBy(row => row.Student.Name, StringComparer.OrdinalIgnoreCase).ToArray();
-        return new(schoolYear, levels, goals, students);
+        // Both sections compose saved student goals, like the Canvas colIPPGoalsCompose collection.
+        // A child row with no achievement recorded still represents an assigned goal.
+        var visibleGoals = FilterClassOverviewGoalsToAssigned(goals, students.SelectMany(student => student.Results));
+        return new(schoolYear, levels, visibleGoals, students);
+    }
+
+    internal static IReadOnlyList<StudentPlanEmpowerGoal> FilterClassOverviewGoalsToAssigned(
+        IReadOnlyList<StudentPlanEmpowerGoal> masterGoals, IEnumerable<StudentPlanEmpowerGoal> studentResults)
+    {
+        var assignedIds = studentResults.Where(result => result.ProgressId is not null)
+            .Select(result => result.GoalId).ToHashSet();
+        return masterGoals.Where(goal => assignedIds.Contains(goal.GoalId)).ToArray();
     }
 
     internal static bool CanEditClassOverviewPlan(StudentPlanHistoryRecord? plan, string? currentSchoolYear) =>
@@ -127,76 +111,17 @@ public sealed partial class DataverseAssessmentWorkspaceClient
             + Uri.EscapeDataString(filter) + "&$expand=fvsd_curriculum($select=fvsd_name)&$orderby=fvsd_sortorder asc,fvsd_name asc";
     }
 
-    internal static IReadOnlyList<int> GetClassOverviewRosterGrades(IEnumerable<string?> gradeLabels) =>
-        gradeLabels.SelectMany(ParseClassOverviewGradeLabel).Distinct().Order().ToArray();
-
-    private static IEnumerable<int> ParseClassOverviewGradeLabel(string? text)
+    internal static string BuildClassOverviewGoalsQuery(string ippSection) => (ippSection switch
     {
-        if (string.IsNullOrWhiteSpace(text)) return [];
-        if (Regex.IsMatch(text, @"pre[-\s]?k|preschool", RegexOptions.IgnoreCase)) return [-1];
-        if (Regex.IsMatch(text, @"^(kindergarten|k|kg)$", RegexOptions.IgnoreCase)) return [0];
-        var numbers = Regex.Matches(text, @"\b\d{1,2}\b").Select(match => int.Parse(match.Value)).Where(value => value <= 12).ToArray();
-        if (numbers.Length == 2 && Regex.IsMatch(text, @"\bto\b|[-–]", RegexOptions.IgnoreCase) && numbers[1] >= numbers[0])
-            return Enumerable.Range(numbers[0], numbers[1] - numbers[0] + 1);
-        return numbers;
-    }
+        "Empower Reading" => BuildStudentPlanEmpowerGoalsQuery(),
+        "Mathematics" => BuildStudentPlanMathematicsGoalsQuery(),
+        _ => throw new ArgumentException("Select a supported IPP section.")
+    }).Replace("&$top=5000", "");
 
-    internal static IReadOnlyList<int> GetClassOverviewSectionGrades(JsonElement section) =>
-        GetClassOverviewRosterGrades(section.EnumerateObject().Where(field =>
-            field.Name.StartsWith("fvsd_", StringComparison.Ordinal)
-            && field.Name.Contains("grade", StringComparison.OrdinalIgnoreCase)
-            && field.Value.ValueKind == JsonValueKind.String).Select(field => field.Value.GetString()));
-
-    internal static IReadOnlyList<string> GetEmpowerGradeDivisions(IEnumerable<int> grades)
-    {
-        var values = grades.ToArray();
-        var divisions = new List<string>();
-        if (values.Any(grade => grade is >= 2 and <= 5)) divisions.Add("Grade 2 to 5");
-        if (values.Any(grade => grade is >= 6 and <= 9)) divisions.Add("Grade 6 to 9");
-        return divisions;
-    }
-
-    internal static IReadOnlyList<string> GetEmpowerSectionDivisions(JsonElement section)
-    {
-        var grades = GetClassOverviewSectionGrades(section);
-        var divisions = GetEmpowerGradeDivisions(grades).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // Explicit grade boundaries take precedence over a broader division label.
-        if (grades.Count > 0) return divisions.ToArray();
-        foreach (var field in section.EnumerateObject().Where(field => field.Name.StartsWith("fvsd_", StringComparison.Ordinal)
-            && field.Name.Contains("div", StringComparison.OrdinalIgnoreCase) && field.Value.ValueKind == JsonValueKind.String))
-        {
-            var label = field.Value.GetString()?.Trim();
-            if (label is "Grade 2 to 5" or "Grade 6 to 9") divisions.Add(label);
-        }
-        return divisions.ToArray();
-    }
-
-    internal static string BuildEmpowerClassGoalsQuery(IEnumerable<int> divisionValues)
-    {
-        var values = divisionValues.Distinct().ToArray();
-        if (values.Length == 0) throw new ArgumentException("No Empower goal division matches the selected teacher sections.");
-        var filter = "statecode eq 0 and fvsd_ippsection/fvsd_name eq 'Empower Reading' and ("
-            + string.Join(" or ", values.Select(value => $"fvsd_div eq {value}")) + ")";
-        return "fvsd_ippgoals?$select=fvsd_ippgoalid,fvsd_name,fvsd_alias,fvsd_description,fvsd_foundationlevel,"
-            + "fvsd_div,fvsd_subsection,fvsd_sortorder,_fvsd_ippsection_value&$filter=" + Uri.EscapeDataString(filter)
-            + "&$expand=fvsd_ippsection($select=fvsd_ippsectionid,fvsd_name,fvsd_frontfacingdescription)"
-            + "&$orderby=fvsd_sortorder asc,fvsd_name asc";
-    }
-
-    internal static string BuildMathematicsClassGoalsQuery(IEnumerable<int> gradeValues)
-    {
-        var values = gradeValues.Distinct().ToArray();
-        if (values.Length == 0) throw new ArgumentException("No Mathematics goal grade matches the selected teacher sections.");
-        var filter = "statecode eq 0 and fvsd_ippsection/fvsd_name eq 'Mathematics' and ("
-            + string.Join(" or ", values.Select(value => $"fvsd_grade eq {value}")) + ")";
-        return "fvsd_ippgoals?$select=fvsd_ippgoalid,fvsd_name,fvsd_alias,fvsd_description,fvsd_grade,"
-            + "fvsd_subsection,fvsd_sortorder,_fvsd_ippsection_value&$filter=" + Uri.EscapeDataString(filter)
-            + "&$expand=fvsd_ippsection($select=fvsd_ippsectionid,fvsd_name,fvsd_frontfacingdescription)"
-            + "&$orderby=fvsd_subsection asc,fvsd_grade asc,fvsd_sortorder asc,fvsd_name asc";
-    }
-
-    private static StudentPlanEmpowerGoal NormalizeMathematicsClassGoal(StudentPlanMathematicsGoal goal) => new(
-        goal.GoalId, goal.Name, goal.Alias, goal.Description, goal.Outcome, goal.Grade, null, goal.SortOrder,
+    internal static StudentPlanEmpowerGoal NormalizeMathematicsClassGoal(StudentPlanMathematicsGoal goal) => new(
+        // The shared grid renders Division as its outer heading and FoundationLevel as its inner heading.
+        // Mathematics uses Sub Section (Outcome) first, then Grade.
+        goal.GoalId, goal.Name, goal.Alias, goal.Description, goal.Grade, goal.Outcome, null, goal.SortOrder,
         goal.ProgressId, goal.InitialLevelId, goal.InitialLevelName, goal.InitialLevelFillHex, goal.InitialLevelFontHex,
         goal.InitialDate, goal.CurrentLevelId, goal.CurrentLevelName, goal.CurrentLevelFillHex, goal.CurrentLevelFontHex,
         goal.CurrentDate, goal.ETag);

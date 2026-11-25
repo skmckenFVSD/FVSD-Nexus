@@ -1,5 +1,5 @@
 ---
-title: Data governance and agent architecture
+title: Data Governance and Agent Architecture
 description: Phase 3 reference architecture — the OneLake catalog for governance, Purview for protection, and the FVSD agents that connect them to Nexus.
 type: architecture
 status: proposed
@@ -7,15 +7,15 @@ icon: 🛡️
 area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/architecture, nexus/governance]
+tags: [nexus, nexus/architecture, nexus/governance, nexus/copilot]
 aliases: [Purview governance architecture, OneLake catalog architecture]
 updated: 2026-11-17
-related: ["[[decisions/adr/0008-onelake-catalog-governance-purview-protection]]", "[[capabilities/purview-governance/README]]", "[[reference/purview-resources]]", "[[architecture/data-and-integrations]]", "[[architecture/identity-licensing-security]]"]
+related: ["[[decisions/adr/0008-onelake-catalog-governance-purview-protection]]", "[[capabilities/purview-governance/README]]", "[[reference/purview-resources]]", "[[architecture/data-and-integrations]]", "[[architecture/identity-licensing-security]]", "[[decisions/adr/0007-azure-app-and-microsoft-foundry]]", "[[governance/README]]"]
 ---
 
-# 🛡️ Data governance and agent architecture
+# 🛡️ Data Governance and Agent Architecture
 
-[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Data governance and agent architecture
+[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Data Governance and Agent Architecture
 
 **Status:** 🟠 Phase 3 reference architecture; documentation only. Re-anchored on the OneLake catalog by [ADR-0008](../decisions/adr/0008-onelake-catalog-governance-purview-protection.md) (November 17, 2026).
 

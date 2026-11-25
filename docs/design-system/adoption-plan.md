@@ -1,5 +1,5 @@
 ---
-title: Screen-by-screen adoption plan
+title: Screen-by-Screen Adoption Plan
 description: This is a controlled migration, not a single stylesheet rewrite. Working functionality and Dataverse behaviour remain unchanged unless separately scoped.
 type: design-system
 status: confirmed
@@ -8,13 +8,14 @@ area: design-system
 audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
+aliases: [Design system adoption, Migration plan]
 updated: 2026-11-13
-related: ["[[design-system/README]]"]
+related: ["[[design-system/README]]", "[[delivery/phase-1-product-build]]"]
 ---
 
-# 🗺️ Screen-by-screen adoption plan
+# 🗺️ Screen-by-Screen Adoption Plan
 
-[🏠 Home](../README.md) › [🎨 Design system](README.md) › Screen-by-screen adoption plan
+[🏠 Home](../README.md) › [🎨 Design System](README.md) › Screen-by-Screen Adoption Plan
 
 **Status:** 🔵 Active sequence — Stage 1 completed November 13, 2026
 

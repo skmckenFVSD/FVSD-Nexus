@@ -27,3 +27,13 @@ test('normalizes Dataverse colours and handles missing or invalid values', () =>
   assert.equal(overviewColour(undefined, '#ffffff'), '#ffffff')
   assert.equal(overviewColour('invalid', '#ffffff'), '#ffffff')
 })
+
+
+test('Mathematics groups subsection first then grade in curriculum order', () => {
+  const goals = [goal('a', 'Number', 'Grade 10', 1), goal('b', 'Number', 'Grade 2', 1), goal('c', 'Geometry', 'Grade 3', 1), goal('d', 'Number', 'Kindergarten', 1), goal('e', 'Number', 'Grade 1', 1)]
+  const groups = groupEmpowerGoals(goals, 'Mathematics')
+  assert.deepEqual(groups.map((group) => [group.division, group.foundationLevel]), [
+    ['Geometry', 'Grade 3'], ['Number', 'Kindergarten'], ['Number', 'Grade 1'], ['Number', 'Grade 2'], ['Number', 'Grade 10'],
+  ])
+  assert.equal(groups.flatMap((group) => group.goals).length, goals.length)
+})

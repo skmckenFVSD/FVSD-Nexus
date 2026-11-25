@@ -1,5 +1,5 @@
 ---
-title: Phased delivery plan
+title: Phased Delivery Plan
 description: The phases describe delivery order and dependency, not separate products. Dates and release gates remain evidence-based and may move as functionality, privacy, security, accessibility, and migration findings become…
 type: delivery
 status: confirmed
@@ -8,13 +8,14 @@ area: delivery
 audience: [leadership, product]
 owner: Scott McKenzie
 tags: [nexus, nexus/delivery]
+aliases: [Roadmap, Delivery phases]
 updated: 2026-11-05
-related: ["[[delivery/phase-1-product-build]]", "[[delivery/adoption-and-engagement]]", "[[delivery/testing-strategy]]", "[[decisions/decision-register]]"]
+related: ["[[delivery/phase-1-product-build]]", "[[delivery/adoption-and-engagement]]", "[[delivery/testing-strategy]]", "[[decisions/decision-register]]", "[[capabilities/ipp/README]]", "[[capabilities/pasi-connector/README]]", "[[decisions/adr/0007-azure-app-and-microsoft-foundry]]"]
 ---
 
-# 🚀 Phased delivery plan
+# 🚀 Phased Delivery Plan
 
-[🏠 Home](../README.md) › [🚀 Delivery](README.md) › Phased delivery plan
+[🏠 Home](../README.md) › [🚀 Delivery](README.md) › Phased Delivery Plan
 
 **Status:** 🔵 Approved product direction; Phase 1 active
 

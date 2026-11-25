@@ -1,5 +1,5 @@
 ---
-title: Decision register
+title: Decision Register
 description: This register summarizes confirmed premises, proposals, open decisions, and monitored platform options. Material architecture decisions should also receive a dedicated ADR.
 type: decision-register
 status: current
@@ -8,12 +8,14 @@ area: decisions
 audience: [architects, leadership]
 owner: Scott McKenzie
 tags: [nexus, nexus/decisions]
+aliases: [Decisions, Premises register]
 updated: 2026-11-05
+related: ["[[capabilities/administration/README]]", "[[capabilities/interventions/README]]"]
 ---
 
-# ⚖️ Decision register
+# ⚖️ Decision Register
 
-[🏠 Home](../README.md) › Decision register
+[🏠 Home](../README.md) › Decision Register
 
 This register summarizes confirmed premises, proposals, open decisions, and monitored platform options. Material architecture decisions should also receive a dedicated ADR.
 

@@ -1,5 +1,5 @@
 ---
-title: Brand and voice
+title: Brand and Voice
 description: The FVSD Nexus brand palette, naming, terminology, spelling and tone used across documentation, the staff guide and presentations.
 type: standard
 status: confirmed
@@ -7,15 +7,15 @@ icon: 🎨
 area: standards
 audience: [maintainers, designers, presenters]
 owner: Scott McKenzie
-tags: [nexus, nexus/standards, brand]
+tags: [nexus, nexus/standards, nexus/brand]
 aliases: [Brand guide, Voice and tone, Terminology]
 updated: 2026-11-17
-related: ["[[design-system/foundations]]", "[[standards/iconography]]", "[[reference/glossary]]"]
+related: ["[[design-system/foundations]]", "[[standards/iconography]]", "[[reference/glossary]]", "[[presentation/README]]", "[[standards/diagrams]]", "[[standards/writing-guide-topics]]", "[[user-guide/README]]"]
 ---
 
-# 🎨 Brand and voice
+# 🎨 Brand and Voice
 
-[🏠 Home](../README.md) › [📐 Standards](README.md) › Brand and voice
+[🏠 Home](../README.md) › [📐 Standards](README.md) › Brand and Voice
 
 **Status:** 🔵 Confirmed — applies to every documentation surface.
 
@@ -97,7 +97,8 @@ Use these terms exactly. Add new terms to the [glossary](../reference/glossary.m
 ## 🔤 Spelling and style
 
 - **Canadian English:** colour, behaviour, centre, licence (noun), license (verb), program, enrol / enrolment, organization, synchronize.
-- **Sentence-case headings:** "Set the analysis context", not "Set The Analysis Context".
+- **Title Case page titles:** a page's `title`, its H1 and breadcrumb labels use Title Case, e.g. "Writing Guide Topics".
+- **Sentence-case section headings:** H2 and below, and staff guide topics, use sentence case: "Set the analysis context", not "Set The Analysis Context".
 - **Dates:** November 17, 2026 in prose; `2026-11-17` in front matter and file data.
 - **Numbers:** spell out one to nine in prose; numerals for scores, grades, percentages and measurements.
 - **Lists:** a full stop at the end of full-sentence items; none for fragments.

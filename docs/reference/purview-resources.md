@@ -1,5 +1,5 @@
 ---
-title: Governance and FVSD agent references
+title: Governance and FVSD Agent References
 description: Official Microsoft references for the OneLake catalog, Purview protection, Copilot and Foundry, plus the FVSD Data Product Agent documentation used to frame Phase 3.
 type: reference
 status: current
@@ -7,14 +7,15 @@ icon: 🏷️
 area: reference
 audience: [staff, architects, developers]
 owner: Scott McKenzie
-tags: [nexus, nexus/reference]
+tags: [nexus, nexus/reference, nexus/governance, nexus/copilot]
+aliases: [Purview references, Governance references]
 updated: 2026-11-17
-related: ["[[reference/glossary]]"]
+related: ["[[reference/glossary]]", "[[architecture/purview-governance]]", "[[capabilities/purview-governance/README]]"]
 ---
 
-# 🏷️ Governance and FVSD agent references
+# 🏷️ Governance and FVSD Agent References
 
-[🏠 Home](../README.md) › [📚 Reference](glossary.md) › Governance and FVSD agent references
+[🏠 Home](../README.md) › [📚 Reference](glossary.md) › Governance and FVSD Agent References
 
 **Reviewed:** November 17, 2026
 

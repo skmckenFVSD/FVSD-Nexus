@@ -1,5 +1,5 @@
 ---
-title: Data and integrations
+title: Data and Integrations
 description: Data and integrations for FVSD Nexus.
 type: architecture
 status: current
@@ -7,14 +7,15 @@ icon: 🔌
 area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/architecture]
+tags: [nexus, nexus/architecture, nexus/data, nexus/analytics]
+aliases: [Data architecture, Integrations]
 updated: 2026-11-05
-related: ["[[architecture/README]]"]
+related: ["[[architecture/README]]", "[[capabilities/assessments/README]]", "[[capabilities/ipp/README]]", "[[capabilities/leadership-analytics/README]]", "[[decisions/adr/0006-modular-annual-student-plans]]"]
 ---
 
-# 🔌 Data and integrations
+# 🔌 Data and Integrations
 
-[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Data and integrations
+[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Data and Integrations
 
 ## 🗄️ Ownership model
 

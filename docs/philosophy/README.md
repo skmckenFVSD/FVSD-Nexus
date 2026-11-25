@@ -1,5 +1,5 @@
 ---
-title: Philosophy and design rationale
+title: Philosophy and Design Rationale
 description: Why FVSD Nexus is built the way it is — three sources of truth, the app that asks but never answers, vertical slices, extracted documentation and governance as the condition for self-service.
 type: philosophy
 status: confirmed
@@ -13,9 +13,9 @@ updated: 2026-11-17
 related: ["[[governance/README]]", "[[architecture/overview]]", "[[decisions/adr/README]]", "[[presentation/decks/from-evidence-to-action]]"]
 ---
 
-# 📖 Philosophy and design rationale
+# 📖 Philosophy and Design Rationale
 
-[🏠 Home](../README.md) › Philosophy and design rationale
+[🏠 Home](../README.md) › Philosophy and Design Rationale
 
 > *The app is where the work happens. It is never where the truth lives.*
 > — the test every FVSD Nexus decision has to pass

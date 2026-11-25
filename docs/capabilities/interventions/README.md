@@ -1,5 +1,5 @@
 ---
-title: Intervention tracking
+title: Intervention Tracking
 description: Student-level intervention work will not begin as a separate School Administration screen. It will be represented within the selected student's annual IEP/IPP through the existing Intervention Focus module…
 type: capability
 status: confirmed
@@ -7,14 +7,15 @@ icon: 🩺
 area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
-tags: [nexus, nexus/capabilities, nexus/interventions]
+tags: [nexus, nexus/capabilities, nexus/interventions, nexus/profiles]
+aliases: [Interventions, Intervention Focus]
 updated: 2026-11-05
 related: ["[[capabilities/ipp/README]]", "[[capabilities/profiles/README]]", "[[decisions/decision-register]]"]
 ---
 
-# 🩺 Intervention tracking
+# 🩺 Intervention Tracking
 
-[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Intervention tracking
+[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Intervention Tracking
 
 **Status:** 🔵 Student operational entry is moving into the modular IEP/IPP capability; wider intervention scope remains open
 

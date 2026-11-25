@@ -1,5 +1,5 @@
 ---
-title: Asset library and iconography
+title: Asset Library and Iconography
 description: This register identifies canonical production assets and exploratory candidates. The linked source file remains the single asset; documentation should not create duplicate production copies.
 type: design-system
 status: current
@@ -7,14 +7,15 @@ icon: 🖼️
 area: design-system
 audience: [designers, developers]
 owner: Scott McKenzie
-tags: [nexus, nexus/design-system]
+tags: [nexus, nexus/design-system, nexus/brand]
+aliases: [Asset library, Logos and favicons]
 updated: 2026-11-13
-related: ["[[design-system/README]]"]
+related: ["[[design-system/README]]", "[[standards/iconography]]"]
 ---
 
-# 🖼️ Asset library and iconography
+# 🖼️ Asset Library and Iconography
 
-[🏠 Home](../README.md) › [🎨 Design system](README.md) › Asset library and iconography
+[🏠 Home](../README.md) › [🎨 Design System](README.md) › Asset Library and Iconography
 
 This register identifies canonical production assets and exploratory candidates. The linked source file remains the single asset; documentation should not create duplicate production copies.
 

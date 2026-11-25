@@ -8,15 +8,17 @@ area: user-guide
 audience: [teachers, school-administration]
 owner: Scott McKenzie
 tags: [nexus, nexus/user-guide, nexus/assessments]
+aliases: [Assessments guide, Guide chapter 4]
 updated: 2026-11-17
 related: ["[[capabilities/assessments/README]]", "[[user-guide/03-class-assignments]]"]
 chapter: Recording assessments
 order: 4
+nav_title: "4 - Assessments"
 ---
 
 # 📋 Assessments
 
-[🏠 Home](../README.md) › [🧑‍🏫 Staff user guide](README.md) › Assessments
+[🏠 Home](../README.md) › [🧑‍🏫 Staff User Guide](README.md) › Assessments
 
 ## 📋 Read a student's assessment history
 

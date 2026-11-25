@@ -1,5 +1,5 @@
 ---
-title: Testing strategy
+title: Testing Strategy
 description: FVSD Nexus requires evidence at the UX, API, service-security, data-integrity, and analytical layers.
 type: delivery
 status: current
@@ -8,13 +8,14 @@ area: delivery
 audience: [leadership, product]
 owner: Scott McKenzie
 tags: [nexus, nexus/delivery]
+aliases: [Testing, Test plan]
 updated: 2026-08-31
-related: ["[[delivery/README]]"]
+related: ["[[delivery/README]]", "[[capabilities/administration/README]]", "[[capabilities/leadership-analytics/README]]", "[[delivery/roadmap]]"]
 ---
 
-# 🧪 Testing strategy
+# 🧪 Testing Strategy
 
-[🏠 Home](../README.md) › [🚀 Delivery](README.md) › Testing strategy
+[🏠 Home](../README.md) › [🚀 Delivery](README.md) › Testing Strategy
 
 FVSD Nexus requires evidence at the UX, API, service-security, data-integrity, and analytical layers.
 

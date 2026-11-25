@@ -1,5 +1,5 @@
 ---
-title: PASI official reference index
+title: PASI Official Reference Index
 description: "Reviewed: September 1, 2026"
 type: reference
 status: current
@@ -7,14 +7,15 @@ icon: 🏛️
 area: reference
 audience: [staff, architects, developers]
 owner: Scott McKenzie
-tags: [nexus, nexus/reference]
+tags: [nexus, nexus/reference, nexus/pasi]
+aliases: [PASI references]
 updated: 2026-09-01
-related: ["[[reference/glossary]]"]
+related: ["[[reference/glossary]]", "[[architecture/pasi-connector]]", "[[capabilities/pasi-connector/README]]"]
 ---
 
-# 🏛️ PASI official reference index
+# 🏛️ PASI Official Reference Index
 
-[🏠 Home](../README.md) › [📚 Reference](glossary.md) › PASI official reference index
+[🏠 Home](../README.md) › [📚 Reference](glossary.md) › PASI Official Reference Index
 
 **Reviewed:** September 1, 2026
 

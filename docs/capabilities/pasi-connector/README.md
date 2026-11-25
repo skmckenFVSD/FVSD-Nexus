@@ -1,5 +1,5 @@
 ---
-title: PASI provincial connector
+title: PASI Provincial Connector
 description: An FVSD-owned Provincial Approach to Student Information (PASI) connector is Phase 4 of the approved product direction. It will allow FVSD to govern operational student workflows in Nexus and Dataverse while…
 type: capability
 status: proposed
@@ -7,14 +7,15 @@ icon: 🏛️
 area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
-tags: [nexus, nexus/capabilities, nexus/pasi-connector]
+tags: [nexus, nexus/capabilities, nexus/pasi]
+aliases: [PASI, Provincial Approach to Student Information]
 updated: 2026-11-05
 related: ["[[architecture/pasi-connector]]", "[[reference/pasi-resources]]", "[[architecture/data-and-integrations]]", "[[architecture/identity-licensing-security]]", "[[capabilities/ipp/README]]", "[[delivery/roadmap]]", "[[decisions/decision-register]]"]
 ---
 
-# 🏛️ PASI provincial connector
+# 🏛️ PASI Provincial Connector
 
-[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › PASI provincial connector
+[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › PASI Provincial Connector
 
 **Status:** 🟠 Phase 4; public technical feasibility established, FVSD onboarding and submission scope remain open
 

@@ -7,7 +7,7 @@ icon: ⚖️
 area: decisions
 audience: [architects, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/decisions]
+tags: [nexus, nexus/decisions, nexus/copilot]
 aliases: [ADR-0007, ADR 7]
 updated: 2026-11-05
 related: ["[[architecture/overview]]", "[[delivery/roadmap]]", "[[architecture/purview-governance]]", "[[architecture/identity-licensing-security]]"]

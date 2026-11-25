@@ -1,5 +1,5 @@
 ---
-title: Getting started
+title: Getting Started
 description: Signing in to FVSD Nexus, finding your way around, and how your role shapes what you see.
 type: guide-chapter
 status: draft
@@ -7,16 +7,18 @@ icon: 🧭
 area: user-guide
 audience: [staff]
 owner: Scott McKenzie
-tags: [nexus, nexus/user-guide]
+tags: [nexus, nexus/user-guide, nexus/identity]
+aliases: [Signing in, Guide chapter 1]
 updated: 2026-11-17
 related: ["[[user-guide/README]]", "[[architecture/identity-licensing-security]]"]
 chapter: Getting started
 order: 1
+nav_title: "1 - Getting Started"
 ---
 
-# 🧭 Getting started
+# 🧭 Getting Started
 
-[🏠 Home](../README.md) › [🧑‍🏫 Staff user guide](README.md) › Getting started
+[🏠 Home](../README.md) › [🧑‍🏫 Staff User Guide](README.md) › Getting Started
 
 ## 🧭 Start here
 

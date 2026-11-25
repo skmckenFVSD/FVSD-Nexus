@@ -1,5 +1,5 @@
 ---
-title: Writing guide topics
+title: Writing Guide Topics
 description: How to write staff user guide chapters — topics, steps, callouts, screenshots and numbered markers — so they read well on GitHub and build into the SharePoint guide.
 type: standard
 status: confirmed
@@ -10,12 +10,12 @@ owner: Scott McKenzie
 tags: [nexus, nexus/standards, nexus/user-guide]
 aliases: [Guide authoring, User guide conventions]
 updated: 2026-11-17
-related: ["[[user-guide/README]]", "[[standards/brand-and-voice]]"]
+related: ["[[user-guide/README]]", "[[standards/brand-and-voice]]", "[[user-guide/review-notes]]"]
 ---
 
-# 🧑‍🏫 Writing guide topics
+# 🧑‍🏫 Writing Guide Topics
 
-[🏠 Home](../README.md) › [📐 Standards](README.md) › Writing guide topics
+[🏠 Home](../README.md) › [📐 Standards](README.md) › Writing Guide Topics
 
 **Status:** 🔵 Confirmed — the guide build relies on these conventions.
 

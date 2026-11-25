@@ -1,5 +1,5 @@
 ---
-title: Adoption and engagement
+title: Adoption and Engagement
 description: FVSD's implementation strength is not a technology choice. It is the way leadership, educators, operational staff, data specialists, and platform owners work through real problems together. Nexus should preserve…
 type: delivery
 status: current
@@ -8,13 +8,14 @@ area: delivery
 audience: [leadership, product]
 owner: Scott McKenzie
 tags: [nexus, nexus/delivery]
+aliases: [Adoption, Change management]
 updated: 2026-11-05
-related: ["[[delivery/README]]"]
+related: ["[[delivery/README]]", "[[delivery/roadmap]]"]
 ---
 
-# 🤝 Adoption and engagement
+# 🤝 Adoption and Engagement
 
-[🏠 Home](../README.md) › [🚀 Delivery](README.md) › Adoption and engagement
+[🏠 Home](../README.md) › [🚀 Delivery](README.md) › Adoption and Engagement
 
 FVSD's implementation strength is not a technology choice. It is the way leadership, educators, operational staff, data specialists, and platform owners work through real problems together. Nexus should preserve that approach as its functional scope grows.
 

@@ -1,5 +1,5 @@
 ---
-title: Architecture overview
+title: Architecture Overview
 description: Architecture overview for FVSD Nexus.
 type: architecture
 status: current
@@ -7,14 +7,15 @@ icon: 🏗️
 area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/architecture]
+tags: [nexus, nexus/architecture, nexus/data]
+aliases: [System overview]
 updated: 2026-11-05
-related: ["[[architecture/README]]"]
+related: ["[[architecture/README]]", "[[capabilities/leadership-analytics/README]]", "[[philosophy/README]]", "[[presentation/decks/from-evidence-to-action]]", "[[standards/diagrams]]"]
 ---
 
-# 🏗️ Architecture overview
+# 🏗️ Architecture Overview
 
-[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Architecture overview
+[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Architecture Overview
 
 ## 🎯 Direction
 

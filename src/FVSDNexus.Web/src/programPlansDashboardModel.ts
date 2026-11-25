@@ -2,6 +2,8 @@ import type { IppPreviewContext } from './IppPreview'
 
 export type ProgramPlanStatus = 'All statuses' | 'Draft' | 'Principal Review' | 'Awaiting Signatures' | 'Signed' | 'Archived'
 type LifecycleStatus = Exclude<ProgramPlanStatus, 'All statuses'>
+type TeacherAction = { id: string; name: string; count: number }
+type AccountabilityTarget = { teacherId: string } | { schoolId: string }
 type Section = { id: string; schoolId: string; schoolName: string; sectionGroup: string; teacherId: string; teacherName: string; courseName: string }
 type Plan = { id: string; schoolYear: string; gradeAtPlan?: string; schoolAtPlan?: string; teacherAtPlan?: string; statusCode: number; status: string; modifiedOn?: string }
 type Student = { id: string; name: string; obfuscatedName?: string; asn?: string; obfuscatedAsn?: string; grade?: string }
@@ -24,6 +26,12 @@ export function buildProgramPlansView(data: ProgramPlansData | null, filters: Fi
     const status = statuses[row.plan.statusCode]
     if (status) statusCounts[status]++
   }
+  // Pipeline cards keep their scoped counts while the selected status narrows the queue.
+  const pipelineCounts: Record<LifecycleStatus, number> = { Draft: 0, 'Principal Review': 0, 'Awaiting Signatures': 0, Signed: 0, Archived: 0 }
+  for (const row of scoped) {
+    const status = statuses[row.plan.statusCode]
+    if (status) pipelineCounts[status]++
+  }
   const active = rows.filter((row) => row.plan.statusCode !== 2).length
   const signed = statusCounts.Signed
   const groupBySchool = !filters.schoolId && filters.audience === 'executive'
@@ -37,14 +45,26 @@ export function buildProgramPlansView(data: ProgramPlansData | null, filters: Fi
       groups.set(id, group)
     }
   }
-  const accountability: Array<[string, string, number]> = [...groups.values()].map((group): [string, string, number] => {
+  const accountability: Array<[string, string, number, AccountabilityTarget]> = [...groups.entries()].map(([id, group]): [string, string, number, AccountabilityTarget] => {
     const rate = percentage(group.signed.size, group.active.size)
-    return [group.label, `${rate}% signed`, rate]
+    return [group.label, `${rate}% signed`, rate, groupBySchool ? { schoolId: id } : { teacherId: id }]
   }).sort((a, b) => a[2] - b[2] || a[0].localeCompare(b[0]))
-  const actions: Array<[string, string, string, LifecycleStatus]> = []
-  if (statusCounts['Principal Review']) actions.push([`${statusCounts['Principal Review']} plans are waiting for principal review`, 'Review', 'Review the exported plans and advance them for signatures.', 'Principal Review'])
-  if (statusCounts['Awaiting Signatures']) actions.push([`${statusCounts['Awaiting Signatures']} signature packages have not been returned`, 'Follow up', 'Review outstanding signature requests.', 'Awaiting Signatures'])
-  if (statusCounts.Draft) actions.push([`${statusCounts.Draft} draft plans need progression`, 'Monitor', 'Complete required modules and prepare plans for review.', 'Draft'])
+  const actionTeachers = (status: LifecycleStatus): TeacherAction[] => {
+    const teachers = new Map<string, { name: string; planIds: Set<string> }>()
+    for (const row of rows.filter((row) => statuses[row.plan.statusCode] === status)) {
+      for (const assignment of row.assignments) {
+        const teacher = teachers.get(assignment.teacherId) ?? { name: assignment.teacherName, planIds: new Set<string>() }
+        teacher.planIds.add(row.plan.id)
+        teachers.set(assignment.teacherId, teacher)
+      }
+    }
+    return [...teachers.entries()].map(([id, teacher]) => ({ id, name: teacher.name, count: teacher.planIds.size }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }
+  const actions: Array<[string, string, string, LifecycleStatus, TeacherAction[]]> = []
+  if (statusCounts['Principal Review']) actions.push([`${statusCounts['Principal Review']} plans are waiting for principal review`, 'Review', 'Review the exported plans and advance them for signatures.', 'Principal Review', actionTeachers('Principal Review')])
+  if (statusCounts['Awaiting Signatures']) actions.push([`${statusCounts['Awaiting Signatures']} signature packages have not been returned`, 'Follow up', 'Review outstanding signature requests.', 'Awaiting Signatures', actionTeachers('Awaiting Signatures')])
+  if (statusCounts.Draft) actions.push([`${statusCounts.Draft} draft plans need progression`, 'Monitor', 'Complete required modules and prepare plans for review.', 'Draft', actionTeachers('Draft')])
   const visibleProgramPlanQueue = rows.map(({ plan, student, assignments }) => {
     const assignment = assignments[0]
     const name = filters.obfuscated ? student.obfuscatedName || 'Student' : student.name
@@ -57,7 +77,7 @@ export function buildProgramPlansView(data: ProgramPlansData | null, filters: Fi
       updated: plan.modifiedOn ? new Date(plan.modifiedOn).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Not recorded',
       status: statuses[plan.statusCode] ?? plan.status, context }
   })
-  return { visibleProgramPlanQueue, statusCounts, programPlansView: {
+  return { visibleProgramPlanQueue, statusCounts: pipelineCounts, programPlansView: {
     title: groupBySchool ? 'Division plan progress and governed actions' : filters.audience === 'teacher' ? 'My Student Program Plans and next actions' : 'School plan progress and governed actions',
     description: 'Monitor Student Program Plans in the selected scope and act on plans waiting for review, signatures, or completion.',
     scope: groupBySchool ? 'Division view' : filters.audience === 'teacher' ? 'Teacher and support staff view' : 'School view',

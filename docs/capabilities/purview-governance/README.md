@@ -1,5 +1,5 @@
 ---
-title: Data governance and Data Analyst workspace
+title: Data Governance and Data Analyst Workspace
 description: A Phase 3 Data Analyst workspace combining governed Fabric documentation, the data-product lifecycle, the OneLake catalog, and Purview protection for in-app content.
 type: capability
 status: proposed
@@ -7,15 +7,15 @@ icon: 🛡️
 area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
-tags: [nexus, nexus/capabilities, nexus/purview-governance]
+tags: [nexus, nexus/capabilities, nexus/governance]
 aliases: [Purview governance, Data governance workspace, OneLake catalog]
 updated: 2026-11-17
 related: ["[[decisions/adr/0008-onelake-catalog-governance-purview-protection]]", "[[architecture/purview-governance]]", "[[reference/purview-resources]]", "[[architecture/data-and-integrations]]", "[[architecture/identity-licensing-security]]", "[[capabilities/administration/README]]", "[[decisions/decision-register]]"]
 ---
 
-# 🛡️ Data governance and Data Analyst workspace
+# 🛡️ Data Governance and Data Analyst Workspace
 
-[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Data governance and Data Analyst workspace
+[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Data Governance and Data Analyst Workspace
 
 **Status:** 🟠 Phase 3 architecture; substantial related agent and Fabric documentation assets already exist outside this repository
 

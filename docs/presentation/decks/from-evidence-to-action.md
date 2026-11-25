@@ -7,7 +7,7 @@ icon: 🎤
 area: presentation
 audience: [leadership, conference, architects]
 owner: Scott McKenzie
-tags: [nexus, nexus/presentation, deck]
+tags: [nexus, nexus/presentation]
 aliases: [Evidence to Action deck, Nexus conference deck]
 updated: 2026-11-17
 related: ["[[presentation/README]]", "[[philosophy/README]]", "[[architecture/overview]]"]

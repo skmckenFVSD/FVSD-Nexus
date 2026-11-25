@@ -1,5 +1,5 @@
 ---
-title: Leadership analytics
+title: Leadership Analytics
 description: Leadership analytics is the first implemented FVSD Nexus capability. It presents governed Fabric semantic-model measures through a guided application experience rather than embedding a conventional Power BI report.
 type: capability
 status: current
@@ -7,14 +7,15 @@ icon: 📊
 area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
-tags: [nexus, nexus/capabilities, nexus/leadership-analytics]
+tags: [nexus, nexus/capabilities, nexus/analytics]
+aliases: [Analytics capability]
 updated: 2026-11-05
-related: ["[[architecture/overview]]", "[[architecture/data-and-integrations]]", "[[delivery/testing-strategy]]"]
+related: ["[[architecture/overview]]", "[[architecture/data-and-integrations]]", "[[delivery/testing-strategy]]", "[[user-guide/02-leadership-analytics]]"]
 ---
 
-# 📊 Leadership analytics
+# 📊 Leadership Analytics
 
-[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Leadership analytics
+[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Leadership Analytics
 
 **Status:** 🟢 Current deployed capability; remaining page and design work continues in Phase 1
 

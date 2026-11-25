@@ -1,5 +1,5 @@
 ---
-title: Phase 1 product build
+title: Phase 1 Product Build
 description: Phase 1 establishes the supported Nexus application foundation and completes the capabilities already approved for the next school year. It turns the validated vertical slices into a coherent product rather than a…
 type: delivery
 status: confirmed
@@ -8,13 +8,14 @@ area: delivery
 audience: [leadership, product]
 owner: Scott McKenzie
 tags: [nexus, nexus/delivery]
+aliases: [Phase 1]
 updated: 2026-11-05
-related: ["[[delivery/README]]"]
+related: ["[[delivery/README]]", "[[capabilities/assessments/README]]", "[[delivery/chat-handover-2026-11-19]]", "[[delivery/roadmap]]", "[[design-system/adoption-plan]]"]
 ---
 
-# ✅ Phase 1 product build
+# ✅ Phase 1 Product Build
 
-[🏠 Home](../README.md) › [🚀 Delivery](README.md) › Phase 1 product build
+[🏠 Home](../README.md) › [🚀 Delivery](README.md) › Phase 1 Product Build
 
 **Status:** 🔵 Active implementation
 

@@ -7,7 +7,7 @@ icon: 🗺️
 area: standards
 audience: [maintainers, architects, developers]
 owner: Scott McKenzie
-tags: [nexus, nexus/standards, diagrams]
+tags: [nexus, nexus/standards, nexus/diagrams]
 aliases: [Mermaid, Diagram palette]
 updated: 2026-11-17
 related: ["[[standards/brand-and-voice]]", "[[architecture/overview]]"]

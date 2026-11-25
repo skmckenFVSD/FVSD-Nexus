@@ -1,5 +1,5 @@
 ---
-title: Leadership analytics
+title: Leadership Analytics
 description: Reading the Analytics Overview — analysis context, focus area, signals, school comparison matrix and focused charts.
 type: guide-chapter
 status: draft
@@ -8,15 +8,17 @@ area: user-guide
 audience: [executive, school-leaders]
 owner: Scott McKenzie
 tags: [nexus, nexus/user-guide, nexus/analytics]
+aliases: [Analytics Overview, Guide chapter 2]
 updated: 2026-11-17
 related: ["[[capabilities/leadership-analytics/README]]", "[[user-guide/README]]"]
 chapter: Leadership analytics
 order: 2
+nav_title: "2 - Leadership Analytics"
 ---
 
-# 📊 Leadership analytics
+# 📊 Leadership Analytics
 
-[🏠 Home](../README.md) › [🧑‍🏫 Staff user guide](README.md) › Leadership analytics
+[🏠 Home](../README.md) › [🧑‍🏫 Staff User Guide](README.md) › Leadership Analytics
 
 ## 📊 Open the Overview
 

@@ -7,10 +7,10 @@ icon: ⚖️
 area: decisions
 audience: [architects, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/decisions]
+tags: [nexus, nexus/decisions, nexus/ipp]
 aliases: [ADR-0006, ADR 6]
 updated: 2026-11-05
-related: ["[[capabilities/ipp/README]]", "[[architecture/data-and-integrations]]", "[[decisions/adr/0001-dataverse-operational-truth]]"]
+related: ["[[capabilities/ipp/README]]", "[[architecture/data-and-integrations]]", "[[decisions/adr/0001-dataverse-operational-truth]]", "[[user-guide/05-iep-ipp]]"]
 ---
 
 # ⚖️ ADR-0006: Compose one annual student plan from governed module allocations

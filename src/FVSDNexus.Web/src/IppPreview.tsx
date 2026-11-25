@@ -86,16 +86,17 @@ export type IppPreviewContext = {
   courseName?: string
 }
 
-export function IppPreview({ context, onBackToClassAssignment }: {
+export function IppPreview({ context, onBackToClassAssignment, backLabel = 'Class Assignment' }: {
   context?: IppPreviewContext | null
   onBackToClassAssignment: () => void
+  backLabel?: string
 }) {
   const studentName = context?.studentName ?? 'Sample Student'
   const schoolYear = context?.schoolYear ?? '2026 / 2027'
   const courseName = context?.courseName ?? 'Foundations 1'
 
   if (context) {
-    return <IppWorkspace context={context} onBackToClassAssignment={onBackToClassAssignment} />
+    return <IppWorkspace context={context} onBackToClassAssignment={onBackToClassAssignment} backLabel={backLabel} />
   }
 
   return (
@@ -121,7 +122,7 @@ export function IppPreview({ context, onBackToClassAssignment }: {
           </div>
           <div className="ipp-document-actions">
             <button type="button" onClick={onBackToClassAssignment}>
-              <ArrowLeft size={15} aria-hidden="true" /> Class Assignment
+              <ArrowLeft size={15} aria-hidden="true" /> {backLabel}
             </button>
             <button type="button" onClick={() => window.print()}>
               <Printer size={15} aria-hidden="true" /> Print preview

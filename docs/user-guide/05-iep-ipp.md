@@ -1,5 +1,5 @@
 ---
-title: IEP / IPP annual plans
+title: IEP / IPP Annual Plans
 description: Opening plan history, creating an annual plan, choosing plan modules, recording plan evidence and finding compiled documents.
 type: guide-chapter
 status: draft
@@ -8,15 +8,17 @@ area: user-guide
 audience: [teachers, school-administration, student-support]
 owner: Scott McKenzie
 tags: [nexus, nexus/user-guide, nexus/ipp]
+aliases: [IEP / IPP guide, Guide chapter 5]
 updated: 2026-11-17
 related: ["[[capabilities/ipp/README]]", "[[decisions/adr/0006-modular-annual-student-plans]]", "[[user-guide/03-class-assignments]]"]
 chapter: IEP / IPP annual plans
 order: 5
+nav_title: "5 - IEP / IPP Annual Plans"
 ---
 
-# 🎓 IEP / IPP annual plans
+# 🎓 IEP / IPP Annual Plans
 
-[🏠 Home](../README.md) › [🧑‍🏫 Staff user guide](README.md) › IEP / IPP annual plans
+[🏠 Home](../README.md) › [🧑‍🏫 Staff User Guide](README.md) › IEP / IPP Annual Plans
 
 ## 🎓 Open a student's plan history
 

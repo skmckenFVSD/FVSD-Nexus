@@ -8,6 +8,7 @@ area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
 tags: [nexus, nexus/architecture]
+aliases: [Architecture hub]
 updated: 2026-11-05
 ---
 

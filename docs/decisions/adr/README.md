@@ -1,5 +1,5 @@
 ---
-title: Architecture decision records
+title: Architecture Decision Records
 description: Architecture decision records explain why durable technical and product-architecture choices were made.
 type: hub
 status: current
@@ -8,12 +8,14 @@ area: decisions
 audience: [architects, leadership]
 owner: Scott McKenzie
 tags: [nexus, nexus/decisions]
+aliases: [ADRs, Decision records]
 updated: 2026-11-05
+related: ["[[philosophy/README]]"]
 ---
 
-# ⚖️ Architecture decision records
+# ⚖️ Architecture Decision Records
 
-[🏠 Home](../../README.md) › [⚖️ Decisions](../decision-register.md) › Architecture decision records
+[🏠 Home](../../README.md) › [⚖️ Decisions](../decision-register.md) › Architecture Decision Records
 
 Architecture decision records explain why durable technical and product-architecture choices were made.
 

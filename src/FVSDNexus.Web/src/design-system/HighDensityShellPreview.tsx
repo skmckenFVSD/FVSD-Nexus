@@ -1528,10 +1528,10 @@ function HighDensityShellWorkspace({
             studentDisplayMode={studentDisplayMode}
             onContextChange={setLiveScreenersContext}
           />
-        ) : isProgramPlansDashboard && liveIppPreviewContext ? (
-          <IppPreview context={liveIppPreviewContext} onBackToClassAssignment={() => setLiveIppPreviewContext(null)} />
         ) : isProgramPlansDashboard ? (
+          <>
           <StudentProgramPlansDashboard
+            hidden={Boolean(liveIppPreviewContext)}
             key={`${effectiveRole}:${user.activeDevelopmentUserEmail ?? user.email ?? ''}`}
             filtersOpen={filtersOpen}
             setFiltersOpen={setFiltersOpen}
@@ -1542,6 +1542,8 @@ function HighDensityShellWorkspace({
             onContextChange={setLiveProgramPlansContext}
             onOpenIpp={setLiveIppPreviewContext}
           />
+          {liveIppPreviewContext ? <IppPreview context={liveIppPreviewContext} backLabel="Student Program Plans" onBackToClassAssignment={() => setLiveIppPreviewContext(null)} /> : null}
+          </>
         ) : isAnalyticsOverview ? (
           <div className="hd-class-assignment hd-analytics-layout" data-filters={filtersOpen ? 'open' : 'closed'}>
             <aside className="hd-filter-rail" id="analytics-overview-filter-rail" aria-label="Analytics Overview filters">

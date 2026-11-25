@@ -1,5 +1,5 @@
 ---
-title: Rendered component gallery
+title: Rendered Component Gallery
 description: Each example pairs implementation-shaped markup with a rendered SVG reference so the appearance remains visible in GitHub Markdown and other documentation viewers that remove custom CSS from raw HTML.
 type: design-system
 status: current
@@ -8,13 +8,14 @@ area: design-system
 audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
+aliases: [Component gallery]
 updated: 2026-11-13
-related: ["[[design-system/README]]"]
+related: ["[[design-system/README]]", "[[design-system/components]]"]
 ---
 
-# 🖼️ Rendered component gallery
+# 🖼️ Rendered Component Gallery
 
-[🏠 Home](../README.md) › [🎨 Design system](README.md) › Rendered component gallery
+[🏠 Home](../README.md) › [🎨 Design System](README.md) › Rendered Component Gallery
 
 **Status:** 🟢 Stage 2 foundation implemented; screen migration pending
 

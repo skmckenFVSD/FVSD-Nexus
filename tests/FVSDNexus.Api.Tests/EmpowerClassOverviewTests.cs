@@ -5,6 +5,81 @@ namespace FVSDNexus.Api.Tests;
 
 public sealed class EmpowerClassOverviewTests
 {
+    private static StudentPlanEmpowerGoal MasterGoal() => new(
+        Guid.NewGuid(), "Shared goal name", "GOAL", "Description", "Grade 3", "Number", null, 1,
+        null, null, null, null, null, null, null, null, null, null, null, null);
+
+    [Fact]
+    public void Empower_omits_unassigned_divisions_and_levels_even_when_names_match()
+    {
+        var assigned = MasterGoal() with { Division = "Grade 2 to 5", FoundationLevel = "Level 1" };
+        var otherLevel = MasterGoal() with { Division = "Grade 2 to 5", FoundationLevel = "Level 2" };
+        var otherDivision = MasterGoal() with { Division = "Grade 6 to 9", FoundationLevel = "Level 1" };
+        var columns = DataverseAssessmentWorkspaceClient.FilterClassOverviewGoalsToAssigned(
+            [assigned, otherLevel, otherDivision], [assigned with { ProgressId = Guid.NewGuid() }]);
+        var goal = Assert.Single(columns);
+        Assert.Equal(assigned.GoalId, goal.GoalId);
+        Assert.Equal("Grade 2 to 5", goal.Division);
+        Assert.Equal("Level 1", goal.FoundationLevel);
+    }
+
+    [Fact]
+    public void Mathematics_columns_join_master_goal_ids_to_saved_student_rows()
+    {
+        var assigned = MasterGoal();
+        var unassignedWithSameName = MasterGoal();
+        var foreign = MasterGoal() with { ProgressId = Guid.NewGuid() };
+        var result = DataverseAssessmentWorkspaceClient.FilterClassOverviewGoalsToAssigned(
+            [assigned, unassignedWithSameName], [assigned with { ProgressId = Guid.NewGuid() }, foreign]);
+        Assert.Equal(assigned.GoalId, Assert.Single(result).GoalId);
+    }
+
+    [Fact]
+    public void Assigned_goals_with_blank_achievement_fields_are_included()
+    {
+        var master = MasterGoal();
+        var savedRow = master with { ProgressId = Guid.NewGuid() };
+        Assert.Null(savedRow.CurrentLevelId);
+        Assert.Null(savedRow.CurrentDate);
+        Assert.Single(DataverseAssessmentWorkspaceClient.FilterClassOverviewGoalsToAssigned([master], [savedRow]));
+    }
+
+    [Fact]
+    public void Assigned_goal_union_preserves_master_order_and_deduplicates_student_assignments()
+    {
+        var first = MasterGoal();
+        var second = MasterGoal();
+        var third = MasterGoal();
+        var results = new[] { second with { ProgressId = Guid.NewGuid() }, first with { ProgressId = Guid.NewGuid() }, second with { ProgressId = Guid.NewGuid() } };
+        var columns = DataverseAssessmentWorkspaceClient.FilterClassOverviewGoalsToAssigned([first, second, third], results);
+        Assert.Equal([first.GoalId, second.GoalId], columns.Select(goal => goal.GoalId));
+    }
+
+    [Fact]
+    public void No_saved_student_goal_rows_produces_no_mathematics_columns()
+    {
+        var master = MasterGoal();
+        Assert.Empty(DataverseAssessmentWorkspaceClient.FilterClassOverviewGoalsToAssigned([master], []));
+        Assert.Empty(DataverseAssessmentWorkspaceClient.FilterClassOverviewGoalsToAssigned([master], [master]));
+    }
+
+    [Fact]
+    public void Mathematics_grid_maps_subsection_to_outer_heading_and_grade_to_inner_heading()
+    {
+        using var master = JsonDocument.Parse("""
+            {"value":[{"fvsd_ippgoalid":"95500000-0000-0000-0000-000000000011",
+              "fvsd_name":"Addition", "fvsd_alias":"ADD-3-01", "fvsd_sortorder":"01",
+              "fvsd_subsection@OData.Community.Display.V1.FormattedValue":"Number",
+              "fvsd_grade@OData.Community.Display.V1.FormattedValue":"Grade 3"}]}
+            """);
+        using var progress = JsonDocument.Parse("""{"value":[]}""");
+        var goal = Assert.Single(DataverseAssessmentWorkspaceClient.ParseStudentPlanMathematicsGoals(master.RootElement, progress.RootElement));
+        var gridGoal = DataverseAssessmentWorkspaceClient.NormalizeMathematicsClassGoal(goal);
+        Assert.Equal("Number", gridGoal.Division);
+        Assert.Equal("Grade 3", gridGoal.FoundationLevel);
+        Assert.Equal(goal.GoalId, gridGoal.GoalId);
+    }
+
     [Theory]
     [InlineData("Mathematics", "In Progress", "Met", "Not Met")]
     [InlineData("FMCS Foundations", "Developing", "Met", null)]
@@ -41,55 +116,24 @@ public sealed class EmpowerClassOverviewTests
         Assert.False(DataverseAssessmentWorkspaceClient.CanEditClassOverviewPlan(null, "2026 / 2027"));
     }
 
-    [Fact]
-    public void Grade_three_class_roster_selects_lower_division_without_section_grade_fields()
+    [Theory]
+    [InlineData("Empower Reading")]
+    [InlineData("Mathematics")]
+    public void Master_goals_include_all_grade_and_division_frameworks_for_selected_ipp_section(string section)
     {
-        var grades = DataverseAssessmentWorkspaceClient.GetClassOverviewRosterGrades(["Grade 3", "Grade 3", null]);
-        Assert.Equal([3], grades);
-        var divisions = DataverseAssessmentWorkspaceClient.GetEmpowerGradeDivisions(grades);
-        Assert.Equal("Grade 2 to 5", Assert.Single(divisions));
-        Assert.DoesNotContain("Grade 6 to 9", divisions);
-    }
-
-    [Fact]
-    public void Mixed_class_roster_selects_only_divisions_represented_by_its_students()
-    {
-        var grades = DataverseAssessmentWorkspaceClient.GetClassOverviewRosterGrades(["Grade 5", "Grade 6", "Grade 6"]);
-        Assert.Equal([5, 6], grades);
-        Assert.Equal(["Grade 2 to 5", "Grade 6 to 9"], DataverseAssessmentWorkspaceClient.GetEmpowerGradeDivisions(grades));
-    }
-
-    [Fact]
-    public void Older_class_does_not_include_lower_division_goals()
-    {
-        var grades = DataverseAssessmentWorkspaceClient.GetClassOverviewRosterGrades(["Grade 6", "Grade 9"]);
-        Assert.Equal("Grade 6 to 9", Assert.Single(DataverseAssessmentWorkspaceClient.GetEmpowerGradeDivisions(grades)));
-    }
-
-    [Fact]
-    public void Missing_or_out_of_range_roster_grades_do_not_load_every_division()
-    {
-        var grades = DataverseAssessmentWorkspaceClient.GetClassOverviewRosterGrades([null, "", "Grade 1", "Grade 10"]);
-        Assert.Empty(DataverseAssessmentWorkspaceClient.GetEmpowerGradeDivisions(grades));
-    }
-
-    [Fact]
-    public void Mathematics_roster_grade_scope_handles_kindergarten_and_preserves_exact_grades()
-    {
-        var grades = DataverseAssessmentWorkspaceClient.GetClassOverviewRosterGrades(["Kindergarten", "Grade 3"]);
-        Assert.Equal([0, 3], grades);
-    }
-
-    [Fact]
-    public void Mathematics_master_query_uses_section_grade_choices_and_its_own_ipp_section()
-    {
-        var query = Uri.UnescapeDataString(DataverseAssessmentWorkspaceClient.BuildMathematicsClassGoalsQuery([102370003]));
-        Assert.Contains("fvsd_grade eq 102370003", query);
-        Assert.Contains("fvsd_ippsection/fvsd_name eq 'Mathematics'", query);
-        Assert.DoesNotContain("Empower Reading", query);
+        var query = Uri.UnescapeDataString(DataverseAssessmentWorkspaceClient.BuildClassOverviewGoalsQuery(section));
+        Assert.Contains($"fvsd_ippsection/fvsd_name eq '{section}'", query);
+        Assert.Contains("statecode eq 0", query);
+        Assert.DoesNotContain("fvsd_grade eq", query);
         Assert.DoesNotContain("fvsd_div eq", query);
-        Assert.Throws<ArgumentException>(() => DataverseAssessmentWorkspaceClient.BuildMathematicsClassGoalsQuery([]));
+        Assert.DoesNotContain("fvsd_foundationlevel eq", query);
+        Assert.DoesNotContain("$top", query);
+        Assert.Contains("$orderby=", query);
     }
+
+    [Fact]
+    public void Unsupported_ipp_section_cannot_load_unrestricted_master_goals() =>
+        Assert.Throws<ArgumentException>(() => DataverseAssessmentWorkspaceClient.BuildClassOverviewGoalsQuery("Unknown"));
 
     [Fact]
     public void Progress_query_follows_the_selected_ipp_section()
@@ -100,72 +144,6 @@ public sealed class EmpowerClassOverviewTests
         Assert.Contains("fvsd_ippgoal/fvsd_ippsection/fvsd_name eq 'Mathematics'", query);
         Assert.DoesNotContain("Empower Reading", query);
         Assert.Throws<ArgumentException>(() => DataverseAssessmentWorkspaceClient.BuildEmpowerClassProgressQuery([id], "Unknown"));
-    }
-
-    [Fact]
-    public void Section_grade_scope_retains_exact_grades_for_mathematics()
-    {
-        using var section = JsonDocument.Parse("""{"fvsd_grade":"Grade 3 to 4"}""");
-        Assert.Equal([3, 4], DataverseAssessmentWorkspaceClient.GetClassOverviewSectionGrades(section.RootElement).Order().ToArray());
-    }
-
-    [Theory]
-    [InlineData("Grade 2", "Grade 2 to 5")]
-    [InlineData("Grade 3", "Grade 2 to 5")]
-    [InlineData("Grade 5", "Grade 2 to 5")]
-    [InlineData("Grade 6", "Grade 6 to 9")]
-    [InlineData("Grade 9", "Grade 6 to 9")]
-    public void Teacher_section_grade_selects_the_correct_goal_division(string grade, string expected)
-    {
-        using var section = JsonDocument.Parse(JsonSerializer.Serialize(new Dictionary<string, object>
-        {
-            ["fvsd_grade"] = 102370003,
-            ["fvsd_grade@OData.Community.Display.V1.FormattedValue"] = grade
-        }));
-        Assert.Equal(expected, Assert.Single(DataverseAssessmentWorkspaceClient.GetEmpowerSectionDivisions(section.RootElement)));
-    }
-
-    [Fact]
-    public void Mixed_section_grade_range_includes_both_boundaries()
-    {
-        using var section = JsonDocument.Parse("""{"fvsd_grade":"Grade 5 to 6"}""");
-        var result = DataverseAssessmentWorkspaceClient.GetEmpowerSectionDivisions(section.RootElement);
-        Assert.Contains("Grade 2 to 5", result);
-        Assert.Contains("Grade 6 to 9", result);
-    }
-
-    [Fact]
-    public void Explicit_section_grade_does_not_inherit_an_unrelated_division()
-    {
-        using var section = JsonDocument.Parse("""{"fvsd_grade":"Grade 3","fvsd_div":"Grade 6 to 9"}""");
-        Assert.Equal("Grade 2 to 5", Assert.Single(DataverseAssessmentWorkspaceClient.GetEmpowerSectionDivisions(section.RootElement)));
-    }
-
-    [Fact]
-    public void Section_division_is_used_when_no_grade_is_recorded()
-    {
-        using var section = JsonDocument.Parse("""{"fvsd_div@OData.Community.Display.V1.FormattedValue":"Grade 2 to 5"}""");
-        Assert.Equal("Grade 2 to 5", Assert.Single(DataverseAssessmentWorkspaceClient.GetEmpowerSectionDivisions(section.RootElement)));
-    }
-
-    [Theory]
-    [InlineData("{}")]
-    [InlineData("{\"fvsd_grade\":\"Grade 10\"}")]
-    [InlineData("{\"fvsd_grade\":102370003}")]
-    public void Missing_or_out_of_range_section_grade_does_not_default_to_all_goals(string json)
-    {
-        using var section = JsonDocument.Parse(json);
-        Assert.Empty(DataverseAssessmentWorkspaceClient.GetEmpowerSectionDivisions(section.RootElement));
-    }
-
-    [Fact]
-    public void Master_goal_fetch_filters_division_while_retaining_all_foundation_levels()
-    {
-        var query = Uri.UnescapeDataString(DataverseAssessmentWorkspaceClient.BuildEmpowerClassGoalsQuery([1]));
-        Assert.Contains("fvsd_div eq 1", query);
-        Assert.DoesNotContain("fvsd_div eq 2", query);
-        Assert.DoesNotContain("fvsd_foundationlevel eq", query);
-        Assert.Throws<ArgumentException>(() => DataverseAssessmentWorkspaceClient.BuildEmpowerClassGoalsQuery([]));
     }
 
     [Fact]

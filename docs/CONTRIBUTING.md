@@ -1,5 +1,5 @@
 ---
-title: Contributing to the documentation
+title: Contributing to the Documentation
 description: How to change FVSD Nexus documentation, rebuild the staff guide and presentation, run the checks and use the Obsidian vault.
 type: contributing
 status: current
@@ -7,13 +7,13 @@ icon: 📝
 area: docs
 audience: [maintainers, developers]
 owner: Scott McKenzie
-tags: [nexus, nexus/standards]
+tags: [nexus, nexus/standards, nexus/obsidian]
 aliases: [Contributing, Docs workflow]
 updated: 2026-11-17
 related: ["[[standards/README]]", "[[standards/front-matter]]", "[[user-guide/README]]", "[[presentation/README]]"]
 ---
 
-# 📝 Contributing to the documentation
+# 📝 Contributing to the Documentation
 
 [🏠 Home](README.md) › Contributing
 

@@ -1,5 +1,5 @@
 ---
-title: Foundations and design tokens
+title: Foundations and Design Tokens
 description: This document records the semantic visual foundations confirmed on November 13, 2026. It distinguishes current production values from the approved consolidation target that Stage 2 will implement.
 type: design-system
 status: current
@@ -8,13 +8,14 @@ area: design-system
 audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
+aliases: [Design tokens, Colour tokens, Typography]
 updated: 2026-11-13
-related: ["[[design-system/README]]"]
+related: ["[[design-system/README]]", "[[standards/brand-and-voice]]", "[[design-system/components]]"]
 ---
 
-# 🎨 Foundations and design tokens
+# 🎨 Foundations and Design Tokens
 
-[🏠 Home](../README.md) › [🎨 Design system](README.md) › Foundations and design tokens
+[🏠 Home](../README.md) › [🎨 Design System](README.md) › Foundations and Design Tokens
 
 This document records the semantic visual foundations confirmed on November 13, 2026. It distinguishes current production values from the approved consolidation target that Stage 2 will implement.
 

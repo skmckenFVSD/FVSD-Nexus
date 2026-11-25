@@ -1,5 +1,5 @@
 ---
-title: Assessment entry and scoring
+title: Assessment Entry and Scoring
 description: Assessment entry is expected to be primarily a UX modernization rather than a data-platform rebuild.
 type: capability
 status: current
@@ -7,14 +7,15 @@ icon: 📋
 area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
-tags: [nexus, nexus/capabilities, nexus/assessments]
+tags: [nexus, nexus/capabilities, nexus/assessments, nexus/class-assignments]
+aliases: [TOSREC, Assessment capability, Assessment entry]
 updated: 2026-11-05
-related: ["[[architecture/data-and-integrations]]", "[[architecture/identity-licensing-security]]", "[[delivery/phase-1-product-build]]"]
+related: ["[[architecture/data-and-integrations]]", "[[architecture/identity-licensing-security]]", "[[delivery/phase-1-product-build]]", "[[capabilities/profiles/README]]", "[[user-guide/03-class-assignments]]", "[[user-guide/04-assessments]]"]
 ---
 
-# 📋 Assessment entry and scoring
+# 📋 Assessment Entry and Scoring
 
-[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Assessment entry and scoring
+[🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Assessment Entry and Scoring
 
 **Status:** 🟢 Current Class Assignment and TOSREC lifecycle capability; additional Phase 1 assessment adapters remain
 

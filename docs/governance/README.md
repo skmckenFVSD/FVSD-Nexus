@@ -1,5 +1,5 @@
 ---
-title: Governance framework
+title: Governance Framework
 description: How FVSD Nexus enforces transparency, privacy, model integrity, residency and audit readiness — and where each control is documented.
 type: governance
 status: confirmed
@@ -7,15 +7,15 @@ icon: 🛡️
 area: governance
 audience: [leadership, architects, privacy, developers]
 owner: Scott McKenzie
-tags: [nexus, nexus/governance, foip]
+tags: [nexus, nexus/governance, nexus/privacy]
 aliases: [Governance, FOIP, Privacy and governance]
 updated: 2026-11-17
 related: ["[[philosophy/README]]", "[[architecture/identity-licensing-security]]", "[[architecture/purview-governance]]", "[[architecture/residency-and-platform-options]]"]
 ---
 
-# 🛡️ Governance framework
+# 🛡️ Governance Framework
 
-[🏠 Home](../README.md) › Governance framework
+[🏠 Home](../README.md) › Governance Framework
 
 **Status:** 🔵 Confirmed principles. Controls marked 🟢 are implemented in the current build; 🔵 are scheduled; 🟠 are proposed.
 

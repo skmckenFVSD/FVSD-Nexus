@@ -7,10 +7,10 @@ icon: 🧩
 area: standards
 audience: [maintainers, designers]
 owner: Scott McKenzie
-tags: [nexus, nexus/standards, brand]
+tags: [nexus, nexus/standards, nexus/brand]
 aliases: [Icon registry, Icons]
 updated: 2026-11-17
-related: ["[[standards/brand-and-voice]]", "[[design-system/assets]]"]
+related: ["[[standards/brand-and-voice]]", "[[design-system/assets]]", "[[presentation/README]]"]
 ---
 
 # 🧩 Iconography

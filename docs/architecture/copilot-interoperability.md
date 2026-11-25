@@ -1,5 +1,5 @@
 ---
-title: Copilot and agent interoperability
+title: Copilot and Agent Interoperability
 description: Copilot and agent interoperability for FVSD Nexus.
 type: architecture
 status: proposed
@@ -7,14 +7,15 @@ icon: 🤖
 area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/architecture]
+tags: [nexus, nexus/architecture, nexus/copilot]
+aliases: [Copilot, Agent interoperability, Work IQ]
 updated: 2026-11-05
 related: ["[[architecture/README]]"]
 ---
 
-# 🤖 Copilot and agent interoperability
+# 🤖 Copilot and Agent Interoperability
 
-[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Copilot and agent interoperability
+[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Copilot and Agent Interoperability
 
 **Status:** 🟠 Phase 3 architecture and capability investigation
 

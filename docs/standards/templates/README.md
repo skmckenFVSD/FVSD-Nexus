@@ -7,7 +7,7 @@ icon: 📝
 area: standards
 audience: [maintainers]
 owner: Scott McKenzie
-tags: [nexus, nexus/standards, templates]
+tags: [nexus, nexus/standards]
 updated: 2026-11-17
 related: ["[[standards/README]]"]
 ---

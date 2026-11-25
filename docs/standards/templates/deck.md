@@ -7,7 +7,7 @@ icon: 🎤
 area: presentation
 audience: [conference]
 owner: Scott McKenzie
-tags: [nexus, nexus/presentation, deck]
+tags: [nexus, nexus/presentation]
 updated: {{date:YYYY-MM-DD}}
 related: ["[[presentation/README]]"]
 deck:

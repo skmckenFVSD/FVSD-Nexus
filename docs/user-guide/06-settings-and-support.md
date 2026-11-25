@@ -1,5 +1,5 @@
 ---
-title: Settings and support
+title: Settings and Support
 description: Checking your role, assignment and governed connections, signing out, and what to do when something does not look right.
 type: guide-chapter
 status: draft
@@ -7,16 +7,18 @@ icon: ⚙️
 area: user-guide
 audience: [staff]
 owner: Scott McKenzie
-tags: [nexus, nexus/user-guide]
+tags: [nexus, nexus/user-guide, nexus/administration]
+aliases: [Settings, Support, Guide chapter 6]
 updated: 2026-11-17
 related: ["[[capabilities/administration/README]]", "[[architecture/identity-licensing-security]]"]
 chapter: Settings and support
 order: 6
+nav_title: "6 - Settings and Support"
 ---
 
-# ⚙️ Settings and support
+# ⚙️ Settings and Support
 
-[🏠 Home](../README.md) › [🧑‍🏫 Staff user guide](README.md) › Settings and support
+[🏠 Home](../README.md) › [🧑‍🏫 Staff User Guide](README.md) › Settings and Support
 
 ## ⚙️ Check your settings
 

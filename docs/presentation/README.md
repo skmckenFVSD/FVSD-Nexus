@@ -1,5 +1,5 @@
 ---
-title: Presentation layer
+title: Presentation Layer
 description: How FVSD Nexus decks are written as markdown and built into the self-contained HTML presentation used on the repository site and at conferences.
 type: presentation
 status: current
@@ -10,12 +10,12 @@ owner: Scott McKenzie
 tags: [nexus, nexus/presentation]
 aliases: [Decks, Conference presentation, Repo site]
 updated: 2026-11-17
-related: ["[[presentation/decks/from-evidence-to-action]]", "[[standards/brand-and-voice]]", "[[standards/iconography]]"]
+related: ["[[presentation/decks/from-evidence-to-action]]", "[[standards/brand-and-voice]]", "[[standards/iconography]]", "[[CONTRIBUTING]]"]
 ---
 
-# 🎤 Presentation layer
+# 🎤 Presentation Layer
 
-[🏠 Home](../README.md) › Presentation layer
+[🏠 Home](../README.md) › Presentation Layer
 
 **Status:** 🟢 Current — the conference deck is generated from markdown and matches the published deck slide for slide.
 

@@ -1,5 +1,5 @@
 ---
-title: FVSD Nexus staff user guide
+title: FVSD Nexus Staff User Guide
 description: Source of the staff user guide. Each chapter is markdown; the guide build exports a SharePoint-ready HTML guide.
 type: guide
 status: draft
@@ -7,10 +7,10 @@ icon: 🧑‍🏫
 area: user-guide
 audience: [staff, school-leaders, executive, support]
 owner: Scott McKenzie
-tags: [nexus, nexus/user-guide, guide]
+tags: [nexus, nexus/user-guide]
 aliases: [Nexus user guide, Staff guide, User guidance]
 updated: 2026-11-17
-related: ["[[user-guide/review-notes]]", "[[capabilities/README]]", "[[standards/brand-and-voice]]"]
+related: ["[[user-guide/review-notes]]", "[[capabilities/README]]", "[[standards/brand-and-voice]]", "[[CONTRIBUTING]]"]
 guide:
   output: user-guide
   title: FVSD Nexus
@@ -31,9 +31,9 @@ guide:
     - 06-settings-and-support.md
 ---
 
-# 🧑‍🏫 FVSD Nexus staff user guide
+# 🧑‍🏫 FVSD Nexus Staff User Guide
 
-[🏠 Home](../README.md) › Staff user guide
+[🏠 Home](../README.md) › Staff User Guide
 
 This folder is the **single source** of the FVSD Nexus staff guide. Staff never read these files directly: the guide build turns them into one self-contained HTML guide that you upload to SharePoint, exactly like the Education Framework Application guide.
 

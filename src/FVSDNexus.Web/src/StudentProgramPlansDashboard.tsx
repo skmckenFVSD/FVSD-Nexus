@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Archive, BarChart3, CheckCircle2, ChevronRight, Clock3, Eye, Files, FileText, LayoutGrid, Pencil, RefreshCw, RotateCcw, Signature, X } from 'lucide-react'
+import { AlertTriangle, Archive, BarChart3, CheckCircle2, ChevronRight, Eye, Files, FileText, LayoutGrid, Pencil, RefreshCw, RotateCcw, Signature, X } from 'lucide-react'
 import { EmpowerClassOverview } from './EmpowerClassOverview'
 import type { IppPreviewContext } from './IppPreview'
 import { buildProgramPlansView, type ProgramPlansData, type ProgramPlanStatus } from './programPlansDashboardModel'
@@ -11,6 +11,7 @@ type WorkspaceContext = {
   schoolSelectionEnabled: boolean
 }
 type Props = {
+  hidden?: boolean
   filtersOpen: boolean
   setFiltersOpen: (open: boolean) => void
   effectiveRole: string
@@ -35,7 +36,7 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   return response.json()
 }
 
-export function StudentProgramPlansDashboard({ filtersOpen, setFiltersOpen, effectiveRole, scopeKey, currentSchoolYear, studentDisplayMode, onContextChange, onOpenIpp }: Props) {
+export function StudentProgramPlansDashboard({ hidden = false, filtersOpen, setFiltersOpen, effectiveRole, scopeKey, currentSchoolYear, studentDisplayMode, onContextChange, onOpenIpp }: Props) {
   const [context, setContext] = useState<WorkspaceContext | null>(null)
   const [schoolId, setSchoolId] = useState('')
   const [sectionGroupFilter, setSectionGroupFilter] = useState('')
@@ -48,6 +49,7 @@ export function StudentProgramPlansDashboard({ filtersOpen, setFiltersOpen, effe
   const [refresh, setRefresh] = useState(0)
   const [classOverviewOpen, setClassOverviewOpen] = useState(false)
   const programPlansAudience = effectiveRole === 'Executive' || effectiveRole === 'Data Administrator' ? 'executive' : effectiveRole === 'School Administrator' ? 'school-admin' : 'teacher'
+  const canUseSchoolView = ['Executive', 'Data Administrator', 'School Administrator'].includes(context?.role ?? effectiveRole)
   const startYear = Number(currentSchoolYear.slice(0, 4))
   const schoolYears = [0, 1, 2].map((offset) => `${startYear - offset} / ${startYear - offset + 1}`)
 
@@ -111,21 +113,13 @@ export function StudentProgramPlansDashboard({ filtersOpen, setFiltersOpen, effe
   }, [schoolName, sectionGroupFilter, teacherName, programPlanStatusFilter, programPlanSchoolYear, currentSchoolYear, onContextChange])
 
   return (
-          <div className="hd-class-assignment hd-program-plans-layout" data-filters={filtersOpen ? 'open' : 'closed'}>
+          <div hidden={hidden} className="hd-class-assignment hd-program-plans-layout" data-filters={filtersOpen ? 'open' : 'closed'}>
             <aside className="hd-filter-rail" id="student-program-plans-filter-rail" aria-label="Student Program Plans filters">
               <header className="hd-filter-rail__header">
                 <div><span>Student Program Plans</span><h2>Filters</h2></div>
                 <button type="button" aria-label="Close filters" title="Close filters" onClick={() => setFiltersOpen(false)}><X aria-hidden="true" /></button>
               </header>
               <form className="hd-filter-rail__body" onSubmit={(event) => event.preventDefault()}>
-                <label>
-                  <span>Dashboard View</span>
-                  <select value={programPlansAudience} disabled>
-                    <option value="executive">Executive / Data Administrator</option>
-                    <option value="school-admin">School Administrator</option>
-                    <option value="teacher">Teacher / Support Staff</option>
-                  </select>
-                </label>
                 <label>
                   <span>School</span>
                   <select value={schoolId} disabled={!context || !context.schoolSelectionEnabled} onChange={(event) => { setSchoolId(event.target.value); setSectionGroupFilter(''); setTeacherId('') }}>
@@ -179,26 +173,26 @@ export function StudentProgramPlansDashboard({ filtersOpen, setFiltersOpen, effe
             <section className="hd-screeners-dashboard hd-program-plans-dashboard" aria-labelledby="student-program-plans-dashboard-heading">
               <header className="hd-screeners-dashboard__heading">
                 <div>
-                  <span>Actions dashboard</span>
+                  <span>Program Plan dashboard</span>
                   <h1 id="student-program-plans-dashboard-heading">{programPlansView.title}</h1>
                   <p>{programPlansView.description}</p>
                 </div>
                 <div className="hd-screeners-dashboard__heading-actions">
-                  <span>{programPlansView.scope}</span>
+                  {canUseSchoolView ? <button type="button" disabled={loading} onClick={() => { setTeacherId(''); setClassOverviewOpen(false) }} aria-label={`Return to ${programPlansView.scope.toLowerCase()} and clear teacher selection`}>{programPlansView.scope}</button> : null}
                   <button type="button" disabled={loading} onClick={() => setRefresh((value) => value + 1)}><RefreshCw aria-hidden="true" /> Refresh</button>
                 </div>
               </header>
 
-              <div className="hd-screeners-dashboard__body">
+              <div className="hd-screeners-dashboard__body" data-teacher-selected={singleTeacherSelected && !loading && !error ? 'true' : 'false'}>
                 {error ? <div className="hd-live-workspace-state is-error" role="alert"><AlertTriangle aria-hidden="true" /><span>{error}</span></div> : null}
                 {loading ? <div className="hd-live-workspace-state" role="status"><RefreshCw aria-hidden="true" /><span>Loading Student Program Plans…</span></div> : null}
                 {!loading && !error ? <>
-                <section className="hd-screeners-summary" aria-label="Student Program Plan summary">
+                {!singleTeacherSelected ? <section className="hd-screeners-summary" aria-label="Student Program Plan summary">
                   <article><span>Active plans</span><strong>{programPlansView.active}</strong><small>{programPlanSchoolYear}</small><Files aria-hidden="true" /></article>
                   <article className="is-missing"><span>Need attention</span><strong>{programPlansView.attention}</strong><small>Review or follow-up required</small><AlertTriangle aria-hidden="true" /></article>
                   <article className="is-complete"><span>Signed</span><strong>{programPlansView.signed}</strong><small>Returned from DocuSign</small><CheckCircle2 aria-hidden="true" /></article>
                   <article><span>Signed rate</span><strong>{programPlansView.rate}%</strong><small>Current active plans</small><BarChart3 aria-hidden="true" /></article>
-                </section>
+                </section> : null}
 
                 <section className="hd-program-plan-statuses" aria-labelledby="program-plan-status-heading">
                   <header><div><span>Plan lifecycle</span><h2 id="program-plan-status-heading">Status pipeline</h2></div><small>{programPlanSchoolYear}</small></header>
@@ -210,7 +204,7 @@ export function StudentProgramPlansDashboard({ filtersOpen, setFiltersOpen, effe
                       ['Signed', statusCounts['Signed'], CheckCircle2],
                       ['Archived', statusCounts['Archived'], Archive],
                     ] as const).map(([status, count, StatusIcon]) => (
-                      <button type="button" key={status} className={`is-${status.toLowerCase().replaceAll(' ', '-')}${programPlanStatusFilter === status ? ' is-active' : ''}`} onClick={() => setProgramPlanStatusFilter(programPlanStatusFilter === status ? 'All statuses' : status)}>
+                      <button type="button" key={status} className={`is-${status.toLowerCase().replaceAll(' ', '-')}${programPlanStatusFilter === status ? ' is-active' : ''}`} aria-pressed={programPlanStatusFilter === status} onClick={() => setProgramPlanStatusFilter(status)}>
                         <span><StatusIcon aria-hidden="true" /></span>
                         <strong>{count}</strong>
                         <small>{status}</small>
@@ -220,14 +214,19 @@ export function StudentProgramPlansDashboard({ filtersOpen, setFiltersOpen, effe
                   </div>
                 </section>
 
-                <div className="hd-screeners-dashboard__columns">
+                {!singleTeacherSelected ? <div className="hd-screeners-dashboard__columns">
                   <section className="hd-screeners-actions" aria-labelledby="program-plan-actions-heading">
-                    <header><div><span>Recommended actions</span><h2 id="program-plan-actions-heading">What needs attention</h2></div><strong>{programPlansView.actions.length} actions</strong></header>
+                    <header><div><span>Recommended actions</span><h2 id="program-plan-actions-heading">What needs attention</h2></div><strong>{programPlansView.actions.length} {programPlansView.actions.length === 1 ? 'action' : 'actions'}</strong></header>
                     <div>
-                      {programPlansView.actions.map(([title, priority, detail, status], index) => (
-                        <article key={title}>
-                          <span className={index === 0 ? 'is-high' : undefined}>{index === 0 ? <AlertTriangle aria-hidden="true" /> : <Clock3 aria-hidden="true" />}</span>
-                          <div><strong>{title}</strong><small>{detail}</small></div>
+                      {programPlansView.actions.map(([title, priority, detail, status, teachers]) => (
+                        <article key={status}>
+                          <span className="is-high"><AlertTriangle aria-hidden="true" /></span>
+                          <div>
+                            <strong>{title}</strong><small>{detail}</small>
+                            <div className="hd-program-plan-action__teachers" aria-label={`Teachers with ${status} plans`}>
+                              {teachers.map((teacher) => <button type="button" key={teacher.id} onClick={() => { setTeacherId(teacher.id); setProgramPlanStatusFilter(status) }} aria-label={`Show ${status} plans for ${teacher.name}`}>{teacher.name} ({teacher.count})</button>)}
+                            </div>
+                          </div>
                           <span>{priority}</span>
                           <button type="button" onClick={() => setProgramPlanStatusFilter(status)} aria-label={`Review ${title}`}><ChevronRight aria-hidden="true" /></button>
                         </article>
@@ -235,19 +234,24 @@ export function StudentProgramPlansDashboard({ filtersOpen, setFiltersOpen, effe
                       {!programPlansView.actions.length ? <p>No plans need attention for the selected filters.</p> : null}
                     </div>
                   </section>
-
                   <section className="hd-screeners-accountability" aria-labelledby="program-plan-accountability-heading">
                     <header><div><span>Accountability</span><h2 id="program-plan-accountability-heading">{programPlansView.accountabilityTitle}</h2></div><small>Signed</small></header>
                     <div>
-                      {programPlansView.accountability.map(([label, value, rate]) => (
-                        <article key={label}><div><strong>{label}</strong><span>{value}</span></div><span><i style={{ inlineSize: `${rate}%` }} /></span></article>
+                      {programPlansView.accountability.map(([label, value, rate, target]) => (
+                        <button type="button" key={'teacherId' in target ? target.teacherId : target.schoolId} onClick={() => {
+                          if ('teacherId' in target) setTeacherId(target.teacherId)
+                          else { setSchoolId(target.schoolId); setSectionGroupFilter(''); setTeacherId('') }
+                        }} aria-label={`View plans for ${label}`}>
+                          <span><strong>{label}</strong><span>{value}</span></span>
+                          <span><i style={{ inlineSize: `${rate}%` }} /></span>
+                        </button>
                       ))}
                       {!programPlansView.accountability.length ? <p>No matching plans.</p> : null}
                     </div>
                   </section>
-                </div>
+                </div> : null}
 
-                <section className="hd-program-plan-queue" aria-labelledby="program-plan-queue-heading">
+                {singleTeacherSelected ? <section className="hd-program-plan-queue" aria-labelledby="program-plan-queue-heading">
                   <header>
                     <div><span>Plan work queue</span><h2 id="program-plan-queue-heading">Plans in Progress</h2></div>
                     <div className="hd-program-plan-queue__header-actions">
@@ -270,7 +274,7 @@ export function StudentProgramPlansDashboard({ filtersOpen, setFiltersOpen, effe
                       <div className="hd-program-plan-queue__empty"><FileText aria-hidden="true" /><span><strong>No matching plans</strong><small>Change the school, section group, teacher, school year, or status filters to find plans.</small></span></div>
                     )}
                   </div>
-                </section>
+                </section> : null}
                 </> : null}
               </div>
             </section>

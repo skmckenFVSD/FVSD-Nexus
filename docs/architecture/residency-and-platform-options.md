@@ -1,5 +1,5 @@
 ---
-title: Residency and platform options
+title: Residency and Platform Options
 description: Residency and platform options for FVSD Nexus.
 type: architecture
 status: current
@@ -7,14 +7,15 @@ icon: 🍁
 area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/architecture]
+tags: [nexus, nexus/architecture, nexus/residency, nexus/privacy]
+aliases: [Data residency, Platform options]
 updated: 2026-11-05
-related: ["[[architecture/README]]"]
+related: ["[[architecture/README]]", "[[governance/README]]"]
 ---
 
-# 🍁 Residency and platform options
+# 🍁 Residency and Platform Options
 
-[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Residency and platform options
+[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › Residency and Platform Options
 
 ## 🍁 Confirmed boundary
 

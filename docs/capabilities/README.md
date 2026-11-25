@@ -1,5 +1,5 @@
 ---
-title: Product capabilities
+title: Product Capabilities
 description: FVSD Nexus is being delivered as a set of related capabilities built on common identity, Dataverse, Fabric, design, and security foundations.
 type: hub
 status: current
@@ -8,12 +8,14 @@ area: capabilities
 audience: [leadership, product, architects]
 owner: Scott McKenzie
 tags: [nexus, nexus/capabilities]
+aliases: [Capabilities, Capabilities hub]
 updated: 2026-11-12
+related: ["[[user-guide/README]]"]
 ---
 
-# 🧩 Product capabilities
+# 🧩 Product Capabilities
 
-[🏠 Home](../README.md) › Product capabilities
+[🏠 Home](../README.md) › Product Capabilities
 
 FVSD Nexus is being delivered as a set of related capabilities built on common identity, Dataverse, Fabric, design, and security foundations.
 

@@ -1,5 +1,5 @@
 ---
-title: App-native document and PDF generation
+title: App-Native Document and PDF Generation
 description: App-native document and PDF generation for FVSD Nexus.
 type: architecture
 status: confirmed
@@ -7,14 +7,15 @@ icon: 📄
 area: architecture
 audience: [architects, developers, leadership]
 owner: Scott McKenzie
-tags: [nexus, nexus/architecture]
+tags: [nexus, nexus/architecture, nexus/ipp]
+aliases: [PDF generation, Document generation, Compiled documents]
 updated: 2026-11-05
-related: ["[[architecture/README]]"]
+related: ["[[architecture/README]]", "[[capabilities/ipp/README]]"]
 ---
 
-# 📄 App-native document and PDF generation
+# 📄 App-Native Document and PDF Generation
 
-[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › App-native document and PDF generation
+[🏠 Home](../README.md) › [🏗️ Architecture](README.md) › App-Native Document and PDF Generation
 
 **Status:** 🔵 Confirmed product requirement; Playwright rendering service recommended for a Phase 1 implementation spike
 
