@@ -8,7 +8,7 @@ FVSD Nexus is Fort Vermilion School Division's unified operational and analytics
 
 | Area | Product position |
 |---|---|
-| Application | Azure-hosted React, TypeScript, and ASP.NET Core 8 application |
+| Application | Azure-hosted React, TypeScript, and ASP.NET Core 10 application |
 | Intelligence services | Microsoft Foundry for approved APIs, model access, agents, evaluation, toolboxes, and MCP components |
 | Operational truth | Microsoft Dataverse |
 | Governed analytics | `FVSDAnalytics` Fabric semantic model |
@@ -185,7 +185,7 @@ dotnet run --project .\src\FVSDNexus.Api
 npm run dev --prefix .\src\FVSDNexus.Web
 ```
 
-Open <http://localhost:5173>.
+Open <http://localhost:5173> for the current Nexus shell. The previous application is retained at <http://localhost:5173/archive-preview> as **Archive Preview**. Both routes are included in the Azure release; `/shell-preview` and `/?shell-preview` continue to open the current shell.
 
 Local authentication configuration is performed with `scripts/configure-entra-app.ps1`. Secrets belong in the .NET user-secret store or ignored azd environment and must never be committed.
 

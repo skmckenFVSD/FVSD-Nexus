@@ -9,7 +9,7 @@ audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
 aliases: [Design system adoption, Migration plan]
-updated: 2026-11-13
+updated: 2026-11-27
 related: ["[[design-system/README]]", "[[delivery/phase-1-product-build]]"]
 ---
 
@@ -51,7 +51,7 @@ Changes to an approved foundation now follow design-system change control. Stage
 
 ## 📐 Stage 3 — Prototype the high-density shell
 
-**Status:** 🔵 In progress — development-only shell available at `/?shell-preview`
+**Status:** 🟢 Promoted to the default application shell on November 27, 2026. The former application remains available as **Archive Preview** at `/archive-preview`.
 
 Build a reversible prototype using current production data and behaviour:
 
@@ -67,7 +67,7 @@ Build a reversible prototype using current production data and behaviour:
 10. [ ] Mathematics or FMCS Foundations as a wide, complex goals module.
 11. [ ] Existing Compiled Documents and Manage Modules experiences.
 
-The first preview deliberately contains no feature records or Dataverse calls. The component and its stylesheet are lazy-loaded only in the local development build and are excluded from the production bundle.
+The current shell uses the existing authenticated Dataverse and Fabric APIs and is included in the production release. The shell loads at `/`; `/shell-preview` and `/?shell-preview` remain compatible entry points. The former application is lazy-loaded at `/archive-preview` (or `/?archive-preview`) for reference while individual areas are reviewed and completed. An Archive Preview link is available in the shell header, and the archive includes a Return to Nexus link. Sign-in and sign-out return to the selected experience.
 
 Review at `599/600`, `899/900`, `1199/1200`, and `1399/1400` px as well as representative phone, iPad, desktop and wide-desktop sizes before replacing the current shell.
 

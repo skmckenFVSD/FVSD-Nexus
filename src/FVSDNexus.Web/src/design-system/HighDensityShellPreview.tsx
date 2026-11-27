@@ -353,8 +353,8 @@ const programPlanModules = [
 ]
 
 const programPlanModuleGroups = ['General', 'English Language Arts and Literature', 'Mathematics']
-const shellSignInHref = '/api/auth/signin?returnUrl=%2F%3Fshell-preview'
-const shellSignOutHref = '/api/auth/signout?returnUrl=%2F%3Fshell-preview'
+const shellSignInHref = '/api/auth/signin?returnUrl=%2F'
+const shellSignOutHref = '/api/auth/signout?returnUrl=%2F'
 
 const programPlanDescriptions: Record<string, string> = {
   'Student Details': 'Review the student demographic, enrolment, school, and attendance information used throughout the plan.',
@@ -800,7 +800,7 @@ function ShellOpeningState({ mode, user, accessContext, fabricConnection, copilo
 
           {loading ? <div className="hd-opening-card__loading" role="status"><RefreshCw className="is-spinning" aria-hidden="true" /> {user ? 'Verifying governed services…' : 'Checking your session…'}</div> : null}
           {mode === 'signed-out' ? <a className="hd-opening-card__primary" href={shellSignInHref}><LogIn aria-hidden="true" /> Continue with Microsoft</a> : null}
-          {mode === 'reconnect' ? <a className="hd-opening-card__primary" href={`${reauthorizeUrl ?? '/api/auth/signin'}?returnUrl=%2F%3Fshell-preview`}><RefreshCw aria-hidden="true" /> Reconnect Microsoft services</a> : null}
+          {mode === 'reconnect' ? <a className="hd-opening-card__primary" href={`${reauthorizeUrl ?? '/api/auth/signin'}?returnUrl=%2F`}><RefreshCw aria-hidden="true" /> Reconnect Microsoft services</a> : null}
           {mode === 'security-error' ? <button className="hd-opening-card__primary" type="button" onClick={() => window.location.reload()}><RefreshCw aria-hidden="true" /> Retry verification</button> : null}
           {(mode === 'security-error' || mode === 'access-denied') && supportHref ? <a className="hd-opening-card__support" href={supportHref}><Mail aria-hidden="true" /> Prepare Helpdesk email</a> : null}
           {mode === 'access-denied' ? <a className="hd-opening-card__secondary" href={shellSignOutHref}>Use a different account</a> : null}
@@ -1229,7 +1229,7 @@ function HighDensityShellWorkspace({
                 <Wrench aria-hidden="true" />
               </button>
             ) : null}
-            <span className="hd-workspace__environment">Local preview</span>
+            <a className="hd-workspace__signout" href="/archive-preview">Archive Preview</a>
             <a className="hd-workspace__signout" href={shellSignOutHref}>Sign out</a>
           </div>
         </header>
@@ -1249,7 +1249,7 @@ function HighDensityShellWorkspace({
                 <button type="button" aria-label="Close development controls and clear simulated user" onClick={closeDevelopmentRail}><X aria-hidden="true" /></button>
               </header>
               <div className="hd-development-rail__body">
-                <p>These controls affect this local preview only. User preview changes the Dataverse application scope; Fabric RLS continues to evaluate your signed-in identity.</p>
+                <p>These controls affect your current session only. User preview changes the Dataverse application scope; Fabric RLS continues to evaluate your signed-in identity.</p>
                 <form
                   className="hd-development-rail__user"
                   onSubmit={(event) => {

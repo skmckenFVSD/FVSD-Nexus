@@ -9,7 +9,7 @@ audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
 aliases: [Layouts, App shell]
-updated: 2026-11-13
+updated: 2026-11-27
 related: ["[[design-system/README]]", "[[design-system/responsive]]"]
 ---
 
@@ -51,7 +51,7 @@ This provides stable controls and prevents menus, form actions or document contr
 
 **Status:** 🟢 Confirmed direction for IEP/IPP; detailed interaction Proposed
 
-The separate Stage 3 shell can be reviewed locally at `http://localhost:5173/?shell-preview`. It contains navigation and shell geometry only; it does not call Dataverse or replace the current application shell.
+The high-density shell is the default application at `/` in local development and Azure. It uses the existing governed Dataverse and Fabric APIs. The former shell remains available as **Archive Preview** at `/archive-preview` while areas are reviewed one at a time. Existing `/shell-preview` and `/?shell-preview` links continue to open the current shell.
 
 IEP/IPP requires more usable body area than the standard page. The target pattern is:
 
