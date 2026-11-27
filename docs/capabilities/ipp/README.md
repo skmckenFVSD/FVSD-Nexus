@@ -9,7 +9,7 @@ audience: [leadership, product, architects]
 owner: Scott McKenzie
 tags: [nexus, nexus/capabilities, nexus/ipp]
 aliases: [IEP, IPP, Annual student plans, Program plans]
-updated: 2026-11-05
+updated: 2026-11-27
 related: ["[[capabilities/profiles/README]]", "[[architecture/data-and-integrations]]", "[[decisions/adr/0006-modular-annual-student-plans]]", "[[architecture/document-generation]]", "[[delivery/roadmap]]", "[[capabilities/pasi-connector/README]]", "[[capabilities/interventions/README]]", "[[user-guide/05-iep-ipp]]"]
 ---
 
@@ -20,6 +20,14 @@ related: ["[[capabilities/profiles/README]]", "[[architecture/data-and-integrati
 **Status:** 🔵 Approved for implementation; Class Assignment plan history, annual-plan creation, and governed module composition are implemented as the first operational slice
 
 The IEP/IPP capability will replace the current third-party user experience while retaining Dataverse as the FVSD operational truth store. IEP and IPP use the same underlying plan workflow. The displayed classification is expected to depend on the plan's selected modules and goals: a curriculum-only plan can be identified as an IEP, while a plan containing broader program modules can be identified as an IPP. The final classification rule remains to be confirmed before it becomes an enforced business rule.
+
+## 🎓 Dashboard text conventions
+
+The Student details attendance action uses the shared small secondary button, including standard control typography, icon sizing, spacing, and keyboard focus styling.
+
+The plan toolbar and module navigation also use shared small buttons. **Preview document** sits between **Manage modules** and **Exported documents** and opens the bounded document rail in preview mode. The authorized preview transport is wired, but PDF rendering and full module composition remain unavailable until the confirmed PDFsharp/MigraDoc renderer is connected with the commercial licence. Preview does not create an export record or replace the export history.
+
+The Student program plans dashboard and Class overview dialog use sentence case for headings, cards, filters, status labels, and actions. Labels such as “Principal review” and “Awaiting signatures” retain the existing underlying status values. Action messages and class counts use the appropriate singular or plural wording. Proper names and acronyms, including DocuSign, Empower Reading, IPP, PDF, and Excel, keep their established spelling and case.
 
 ## 🎓 Confirmed entry point and annual plan rule
 

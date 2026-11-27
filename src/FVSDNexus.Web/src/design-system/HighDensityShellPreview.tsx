@@ -143,7 +143,7 @@ const allNavigationGroups: NavigationGroup[] = [
     items: [
       { id: 'class-assignments', label: 'Class Assignments', icon: UsersRound },
       { id: 'assessments', label: 'Student Screeners', icon: ClipboardCheck },
-      { id: 'individual-plans', label: 'Student Program Plans', icon: GraduationCap },
+      { id: 'individual-plans', label: 'Student program plans', icon: GraduationCap },
     ],
   },
   {
@@ -949,7 +949,7 @@ function HighDensityShellWorkspace({
     : isScreenersDashboard
     ? 'Student Screeners'
     : isProgramPlansDashboard
-      ? 'Student Program Plans'
+      ? 'Student program plans'
       : isAnalyticsOverview
         ? 'Analytics Overview'
         : isSecuritySettings
@@ -1182,7 +1182,7 @@ function HighDensityShellWorkspace({
         </footer>
       </aside>
 
-      <main className="hd-workspace container-workspace">
+      <main className="hd-workspace container-workspace" data-workspace={isProgramPlansDashboard ? 'program-plans' : undefined}>
         <header className="hd-workspace__header">
           <button
             ref={mobileTriggerRef}
@@ -1542,7 +1542,7 @@ function HighDensityShellWorkspace({
             onContextChange={setLiveProgramPlansContext}
             onOpenIpp={setLiveIppPreviewContext}
           />
-          {liveIppPreviewContext ? <IppPreview context={liveIppPreviewContext} backLabel="Student Program Plans" onBackToClassAssignment={() => setLiveIppPreviewContext(null)} /> : null}
+          {liveIppPreviewContext ? <IppPreview context={liveIppPreviewContext} backLabel="Student program plans" onBackToClassAssignment={() => setLiveIppPreviewContext(null)} /> : null}
           </>
         ) : isAnalyticsOverview ? (
           <div className="hd-class-assignment hd-analytics-layout" data-filters={filtersOpen ? 'open' : 'closed'}>

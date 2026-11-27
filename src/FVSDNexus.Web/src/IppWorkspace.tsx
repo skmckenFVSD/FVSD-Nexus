@@ -14,6 +14,7 @@ import {
   FileText,
   Files,
   FilePlus2,
+  FileSearch,
   FileX2,
   GripVertical,
   ImageIcon,
@@ -34,6 +35,8 @@ import {
   X,
 } from 'lucide-react'
 import type { IppPreviewContext } from './IppPreview'
+import { Button } from './components/ui'
+import { StudentPlanDocumentPreview } from './StudentPlanDocumentPreview'
 
 type StudentPlanHistoryRecord = {
   id: string
@@ -575,6 +578,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
   const moduleManagerId = useId()
+  const documentRailId = useId()
   const [showDescriptions, setShowDescriptions] = useState(false)
   const [loading, setLoading] = useState(Boolean(context.planId))
   const [creating, setCreating] = useState(false)
@@ -646,7 +650,8 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [editingSignature, setEditingSignature] = useState<StudentPlanSignatureRecord | null>(null)
   const [excludedExportModuleIds, setExcludedExportModuleIds] = useState<Set<string>>(() => new Set())
   const [notesAfterSectionModuleIds, setNotesAfterSectionModuleIds] = useState<Set<string>>(() => new Set())
-  const [documentsOpen, setDocumentsOpen] = useState(false)
+  const [documentRail, setDocumentRail] = useState<'exports' | 'preview' | null>(null)
+  const documentsOpen = documentRail !== null
   const [documents, setDocuments] = useState<StudentPlanDocument[]>([])
   const [documentsLoading, setDocumentsLoading] = useState(false)
   const [documentsError, setDocumentsError] = useState<string | null>(null)
@@ -731,7 +736,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     setEditingSignature(null)
     setExcludedExportModuleIds(new Set())
     setNotesAfterSectionModuleIds(new Set())
-    setDocumentsOpen(false)
+    setDocumentRail(null)
     setDocuments([])
     setDocumentsError(null)
     setSelectedDocumentId(null)
@@ -1103,13 +1108,13 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
 
   const openDocuments = () => {
     setManageOpen(false)
-    setDocumentsOpen(true)
+    setDocumentRail('exports')
     setSelectedDocumentId(null)
     void loadDocuments()
   }
 
   const closeDocuments = () => {
-    setDocumentsOpen(false)
+    setDocumentRail(null)
     setSelectedDocumentId(null)
   }
 
@@ -1766,9 +1771,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     return (
       <section className="ipp-workspace" aria-labelledby="ipp-workspace-title">
         <div className="ipp-workspace-topbar">
-          <button type="button" className="ipp-back-button" onClick={onBackToClassAssignment}>
-            <ArrowLeft size={16} /> {backLabel}
-          </button>
+          <Button variant="secondary" size="small" icon={<ArrowLeft size={16} aria-hidden="true" />} onClick={onBackToClassAssignment}>{backLabel}</Button>
           <span className="ipp-workspace-status">New annual plan</span>
         </div>
         <article className="ipp-create-card">
@@ -1803,9 +1806,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       <section className={`ipp-module-shell${documentsOpen ? ' documents-open' : ''}`} aria-label="Annual plan modules">
         <div className="ipp-module-navigation-heading">
           <div className="ipp-module-navigation-context">
-            <button type="button" className="ipp-back-button ipp-no-print" onClick={onBackToClassAssignment}>
-              <ArrowLeft size={16} /> {backLabel}
-            </button>
+            <Button variant="secondary" size="small" className="ipp-no-print" icon={<ArrowLeft size={16} aria-hidden="true" />} onClick={onBackToClassAssignment}>{backLabel}</Button>
             <div className="ipp-module-navigation-summary">
               <span className="eyebrow">Plan sections</span>
               <strong>{selectedModules.length} modules in this plan</strong>
@@ -1813,43 +1814,54 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
             <span className="ipp-workspace-status">{context.schoolYear ?? 'Current year'} · Annual plan</span>
           </div>
           <div className="ipp-module-heading-actions ipp-no-print">
-            <button
-              type="button"
-              className={manageOpen ? 'ipp-manage-button active' : 'ipp-manage-button'}
+            <Button
+              variant={manageOpen ? 'primary' : 'secondary'} size="small"
+              icon={<PanelsTopLeft size={16} aria-hidden="true" />}
               aria-expanded={manageOpen}
               aria-controls={moduleManagerId}
               disabled={documentsOpen}
-              title={documentsOpen ? 'Close Exported documents before managing modules.' : undefined}
+              title={documentsOpen ? 'Close the document panel before managing modules.' : undefined}
               onClick={() => setManageOpen((current) => !current)}
             >
-              <PanelsTopLeft size={16} /> Manage modules {manageOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-            </button>
-            <button
-              type="button"
-              className={documentsOpen ? 'ipp-documents-button active' : 'ipp-documents-button'}
-              aria-expanded={documentsOpen}
-              onClick={documentsOpen ? closeDocuments : openDocuments}
+              Manage modules {manageOpen ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+            </Button>
+            <Button
+              variant={documentRail === 'preview' ? 'primary' : 'secondary'} size="small"
+              icon={<FileSearch size={16} aria-hidden="true" />}
+              aria-expanded={documentRail === 'preview'} aria-controls={documentRailId}
+              disabled={loading || !moduleState || changingModuleId !== null}
+              onClick={() => {
+                if (documentRail === 'preview') closeDocuments()
+                else { setManageOpen(false); setSelectedDocumentId(null); setDocumentRail('preview') }
+              }}
             >
-              <Files size={16} /> Exported documents
-            </button>
+              Preview document
+            </Button>
+            <Button
+              variant={documentRail === 'exports' ? 'primary' : 'secondary'} size="small"
+              icon={<Files size={16} aria-hidden="true" />}
+              aria-expanded={documentRail === 'exports'} aria-controls={documentRailId}
+              onClick={documentRail === 'exports' ? closeDocuments : openDocuments}
+            >
+              Exported documents
+            </Button>
           </div>
         </div>
 
         {loading && !moduleState ? <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading plan modules…</div> : (
           <nav className="ipp-module-tabs" aria-label="Selected plan modules">
             {selectedModules.map((module) => (
-              <button
-                type="button"
+              <Button
+                variant={module.id === activeModule?.id ? 'primary' : 'secondary'} size="small"
                 key={module.id}
-                className={module.id === activeModule?.id ? 'active' : ''}
+                icon={module.locked ? <LockKeyhole size={16} aria-label="Locked" /> : undefined}
                 aria-current={module.id === activeModule?.id ? 'page' : undefined}
                 disabled={documentsOpen}
-                title={documentsOpen ? 'Close Exported documents before changing sections.' : undefined}
+                title={documentsOpen ? 'Close the document panel before changing sections.' : undefined}
                 onClick={() => setActiveModuleId(module.id)}
               >
-                {module.locked ? <LockKeyhole size={13} aria-label="Locked" /> : null}
-                <span>{module.name}</span>
-              </button>
+                {module.name}
+              </Button>
             ))}
           </nav>
         )}
@@ -2113,8 +2125,19 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
         <div className="ipp-module-content-placeholder"><CircleAlert size={22} /><span>No selected module is available to open.</span></div>
       ) : null}
 
-      {documentsOpen ? (
+      {documentRail === 'preview' && moduleState ? (
+        <StudentPlanDocumentPreview
+          key={`${context.teacherSectionId}:${context.studentId}:${planId}`}
+          id={documentRailId}
+          endpoint={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/document-preview`}
+          planVersion={moduleState.eTag}
+          excludedModuleIds={[...excludedExportModuleIds].filter(id => selectedModules.some(module => module.id === id))}
+          notesAfterSectionModuleIds={[...notesAfterSectionModuleIds].filter(id => selectedModules.some(module => module.id === id))}
+          onClose={closeDocuments}
+        />
+      ) : documentRail === 'exports' ? (
         <CompiledDocumentsPanel
+          id={documentRailId}
           documents={documents}
           loading={documentsLoading}
           error={documentsError}
@@ -2236,6 +2259,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
 }
 
 function CompiledDocumentsPanel({
+  id,
   documents,
   loading,
   error,
@@ -2245,6 +2269,7 @@ function CompiledDocumentsPanel({
   onClose,
   contentUrl,
 }: {
+  id: string
   documents: StudentPlanDocument[]
   loading: boolean
   error: string | null
@@ -2260,20 +2285,20 @@ function CompiledDocumentsPanel({
     : null
 
   return (
-    <aside className="ipp-documents-panel ipp-no-print" aria-label="Compiled IEP and IPP documents">
+    <aside id={id} className="ipp-documents-panel ipp-no-print" aria-label="Compiled IEP and IPP documents">
       <header>
         <div>
           <span>Annual plan files</span>
           <h3>{selectedDocument ? selectedDocument.fileName : 'Exported documents'}</h3>
         </div>
-        <button type="button" aria-label="Close compiled documents" onClick={onClose}><X size={18} /></button>
+        <Button variant="ghost" size="small" aria-label="Close exported documents" icon={<X size={16} aria-hidden="true" />} onClick={onClose} />
       </header>
 
       <div className="ipp-documents-panel-body">
         {selectedDocument ? (
           <div className="ipp-document-viewer">
             <div className="ipp-document-viewer-toolbar">
-              <button type="button" onClick={() => onSelect(null)}><ArrowLeft size={15} /> All documents</button>
+              <Button variant="secondary" size="small" icon={<ArrowLeft size={16} aria-hidden="true" />} onClick={() => onSelect(null)}>All documents</Button>
               <span>{selectedDocument.fileName}</span>
             </div>
             <iframe
@@ -2288,7 +2313,7 @@ function CompiledDocumentsPanel({
             <CircleAlert size={22} />
             <strong>Exported documents could not be loaded.</strong>
             <span>{error}</span>
-            <button type="button" onClick={onRefresh}><RefreshCw size={15} /> Try again</button>
+            <Button variant="secondary" size="small" icon={<RefreshCw size={16} aria-hidden="true" />} onClick={onRefresh}>Try again</Button>
           </div>
         ) : documents.length === 0 ? (
           <div className="ipp-documents-state">
@@ -2337,7 +2362,7 @@ function CompiledDocumentsPanel({
             <FilePlus2 size={16} /> Request document
           </button>
         )}
-        <button type="button" className="outline-button" onClick={onClose}>Close</button>
+        <Button variant="secondary" size="small" onClick={onClose}>Close</Button>
       </footer>
     </aside>
   )
@@ -2393,9 +2418,9 @@ function StudentDetailsDocument({ context, details, description, onUpdateAttenda
       <section className="ipp-attendance" aria-labelledby="ipp-attendance-title">
         <div className="ipp-attendance-heading">
           <h4 id="ipp-attendance-title">Attendance</h4>
-          <button type="button" className="ipp-no-print" onClick={onUpdateAttendance}>
-            <PencilLine size={13} /> Update attendance
-          </button>
+          <Button variant="secondary" size="small" className="ipp-no-print" icon={<PencilLine size={16} aria-hidden="true" />} onClick={onUpdateAttendance}>
+            Update attendance
+          </Button>
         </div>
         <div className="ipp-attendance-grid">
           <div><span>Fall</span><strong>{formatAttendance(details?.fallAttendance)}</strong></div>

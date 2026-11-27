@@ -9,7 +9,7 @@ audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
 aliases: [Components, Component contracts]
-updated: 2026-11-13
+updated: 2026-11-27
 related: ["[[design-system/README]]", "[[design-system/component-gallery]]", "[[design-system/foundations]]"]
 ---
 
@@ -43,6 +43,7 @@ The contracts below describe responsibilities and states, not final implementati
 | Status badge | Text plus semantic colour; never colour-only. |
 | Panel/card | Standard border, radius and spacing; selectable and static variants. |
 | Section header | Title, optional description, optional eyebrow and aligned actions. |
+| Plan module group header | Full-width structural-blue band with white, bold 13px text and standard control-radius corners. Labels retain their supplied case and wrap for longer section names; module cards sit below each band. |
 | Data table | Consistent header, row, empty state, responsive alternative and accessible actions heading. |
 | Record card | Document-aligned record hierarchy for narrow screens and non-tabular module records. |
 | Empty state | Title, explanation and optional primary action. |
@@ -54,7 +55,7 @@ The contracts below describe responsibilities and states, not final implementati
 |---|---|
 | App shell | Expanded navigation, compact workspace navigation and responsive content boundary. |
 | Page header | Standard capability page title, description and actions. |
-| Workspace header | Compact breadcrumb/context/action row for high-density tasks. |
+| Workspace header | Compact breadcrumb/context/action row for high-density tasks. All breadcrumb segments share the 1rem heading-small size, semibold weight, 1.4 line height, and baseline alignment across dashboard, teacher, and student-plan views. |
 | Context chip | Shows the active school, section/course and other essential context. |
 | Context drawer | Workspace-specific filters and, where relevant, student roster. |
 | Section navigation | Grouped, scrollable IEP/IPP module list with required and progress states. |

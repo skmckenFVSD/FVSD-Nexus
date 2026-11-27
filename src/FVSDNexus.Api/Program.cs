@@ -2,6 +2,7 @@ using Azure.Core;
 using Azure.Identity;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using FVSDNexus.Api.Dataverse;
+using FVSDNexus.Api.Documents;
 using FVSDNexus.Api.DevelopmentRoles;
 using FVSDNexus.Api.Authentication;
 using FVSDNexus.Api.CopilotAccess;
@@ -49,6 +50,7 @@ builder.Services.AddOptions<FoundryCopilotOptions>()
     .ValidateOnStart();
 
 builder.Services.AddSingleton<IDevelopmentRoleService, DevelopmentRoleService>();
+builder.Services.AddSingleton<IStudentPlanPdfRenderer, PendingStudentPlanPdfRenderer>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SchoolYearSessionContext>();
 builder.Services.AddSingleton<IWorkIqHandoffStore, WorkIqHandoffStore>();
@@ -203,7 +205,7 @@ if (!app.Environment.IsDevelopment())
 app.Use(async (context, next) =>
 {
     context.Response.Headers.ContentSecurityPolicy =
-        "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';";
+        "default-src 'self'; frame-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';";
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers.Append("Referrer-Policy", "no-referrer");
     context.Response.Headers.Append("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
@@ -2284,6 +2286,53 @@ app.MapPatch("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/st
     catch (ArgumentException exception)
     {
         return Results.Problem(title: exception.Message, statusCode: StatusCodes.Status400BadRequest);
+    }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/document-preview", async (
+    Guid teacherSectionId, Guid studentId, Guid planId,
+    StudentPlanPreviewOptions options, HttpContext context,
+    IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, IStudentPlanPdfRenderer renderer,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student program plan access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var development = developmentRoles.GetContext(context);
+        var plan = await assessments.GetStudentPlanModulesAsync(accessContext, development.ActiveRole,
+            development.IsDeveloper, teacherSectionId, studentId, planId, cancellationToken);
+        var expectedVersion = context.Request.Headers.IfMatch.FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(expectedVersion))
+            return Results.Problem(title: "Reload the plan before previewing the document.", statusCode: 428);
+        if (!string.Equals(expectedVersion, plan.ETag, StringComparison.Ordinal))
+            return Results.Problem(title: "The plan has changed. Reload it before previewing the document.", statusCode: 409);
+        var source = StudentPlanPdfSource.Create(accessContext, development.ActiveRole, development.IsDeveloper,
+            teacherSectionId, studentId, plan, options);
+        var document = await renderer.RenderAsync(source, cancellationToken);
+        if (document is null)
+            return Results.Problem(title: "PDF preview is not available yet.", statusCode: 503,
+                extensions: new Dictionary<string, object?> { ["code"] = "document_preview_unavailable" });
+        if (document.Content.Length < 5 || !document.Content.AsSpan(0, 5).SequenceEqual("%PDF-"u8))
+            return Results.Problem(title: "The document preview could not be generated. Please try again.", statusCode: 502);
+        context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'self';";
+        return Results.File(document.Content, "application/pdf");
+    }
+    catch (AssessmentWorkspaceAccessException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: 403);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: 400);
+    }
+    catch (InvalidOperationException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: 409);
     }
 });
 

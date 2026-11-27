@@ -73,6 +73,7 @@ Main regions are fluid: the shell and active content use the full available widt
 - The navigation destination list owns navigation scrolling; its branding and footer controls remain fixed within the rail/menu.
 - The module list may scroll independently.
 - The active module body may scroll independently with sticky table headers where helpful.
+- Exported documents fills the remaining workspace height below the plan toolbars. Its header and action footer remain visible while the document list or PDF preview scrolls internally. On viewports up to 1050px wide, the documents panel uses the content area in place of the active module until closed.
 - Drawers own their roster scroll.
 - Dialog bodies scroll between a fixed dialog header and action footer.
 - Avoid additional nested scroll containers inside module content.

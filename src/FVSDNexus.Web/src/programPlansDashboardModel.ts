@@ -1,6 +1,15 @@
 import type { IppPreviewContext } from './IppPreview'
 
 export type ProgramPlanStatus = 'All statuses' | 'Draft' | 'Principal Review' | 'Awaiting Signatures' | 'Signed' | 'Archived'
+
+export const programPlanStatusLabels: Record<ProgramPlanStatus, string> = {
+  'All statuses': 'All statuses',
+  Draft: 'Draft',
+  'Principal Review': 'Principal review',
+  'Awaiting Signatures': 'Awaiting signatures',
+  Signed: 'Signed',
+  Archived: 'Archived',
+}
 type LifecycleStatus = Exclude<ProgramPlanStatus, 'All statuses'>
 type TeacherAction = { id: string; name: string; count: number }
 type AccountabilityTarget = { teacherId: string } | { schoolId: string }
@@ -62,9 +71,9 @@ export function buildProgramPlansView(data: ProgramPlansData | null, filters: Fi
       .sort((a, b) => a.name.localeCompare(b.name))
   }
   const actions: Array<[string, string, string, LifecycleStatus, TeacherAction[]]> = []
-  if (statusCounts['Principal Review']) actions.push([`${statusCounts['Principal Review']} plans are waiting for principal review`, 'Review', 'Review the exported plans and advance them for signatures.', 'Principal Review', actionTeachers('Principal Review')])
-  if (statusCounts['Awaiting Signatures']) actions.push([`${statusCounts['Awaiting Signatures']} signature packages have not been returned`, 'Follow up', 'Review outstanding signature requests.', 'Awaiting Signatures', actionTeachers('Awaiting Signatures')])
-  if (statusCounts.Draft) actions.push([`${statusCounts.Draft} draft plans need progression`, 'Monitor', 'Complete required modules and prepare plans for review.', 'Draft', actionTeachers('Draft')])
+  if (statusCounts['Principal Review']) actions.push([`${statusCounts['Principal Review']} ${statusCounts['Principal Review'] === 1 ? 'plan is' : 'plans are'} waiting for principal review`, 'Review', 'Review the exported plans and advance them for signatures.', 'Principal Review', actionTeachers('Principal Review')])
+  if (statusCounts['Awaiting Signatures']) actions.push([`${statusCounts['Awaiting Signatures']} signature ${statusCounts['Awaiting Signatures'] === 1 ? 'package has' : 'packages have'} not been returned`, 'Follow up', 'Review outstanding signature requests.', 'Awaiting Signatures', actionTeachers('Awaiting Signatures')])
+  if (statusCounts.Draft) actions.push([`${statusCounts.Draft} draft ${statusCounts.Draft === 1 ? 'plan needs' : 'plans need'} to be completed`, 'Monitor', 'Complete required modules and prepare plans for review.', 'Draft', actionTeachers('Draft')])
   const visibleProgramPlanQueue = rows.map(({ plan, student, assignments }) => {
     const assignment = assignments[0]
     const name = filters.obfuscated ? student.obfuscatedName || 'Student' : student.name
@@ -78,8 +87,8 @@ export function buildProgramPlansView(data: ProgramPlansData | null, filters: Fi
       status: statuses[plan.statusCode] ?? plan.status, context }
   })
   return { visibleProgramPlanQueue, statusCounts: pipelineCounts, programPlansView: {
-    title: groupBySchool ? 'Division plan progress and governed actions' : filters.audience === 'teacher' ? 'My Student Program Plans and next actions' : 'School plan progress and governed actions',
-    description: 'Monitor Student Program Plans in the selected scope and act on plans waiting for review, signatures, or completion.',
+    title: groupBySchool ? 'Division plan progress and governed actions' : filters.audience === 'teacher' ? 'My student program plans and next actions' : 'School plan progress and governed actions',
+    description: 'Monitor student program plans in the selected scope and act on plans waiting for review, signatures, or completion.',
     scope: groupBySchool ? 'Division view' : filters.audience === 'teacher' ? 'Teacher and support staff view' : 'School view',
     active, attention: statusCounts.Draft + statusCounts['Principal Review'] + statusCounts['Awaiting Signatures'], signed, rate: percentage(signed, active),
     accountabilityTitle: groupBySchool ? 'Plan progress by school' : 'Plan progress by teacher', accountability, actions,

@@ -9,7 +9,7 @@ audience: [architects, developers, leadership]
 owner: Scott McKenzie
 tags: [nexus, nexus/architecture, nexus/ipp]
 aliases: [PDF generation, Document generation, Compiled documents]
-updated: 2026-11-05
+updated: 2026-11-27
 related: ["[[architecture/README]]", "[[capabilities/ipp/README]]"]
 ---
 
@@ -17,7 +17,7 @@ related: ["[[architecture/README]]", "[[capabilities/ipp/README]]"]
 
 [🏠 Home](../README.md) › [🏗️ Architecture](README.md) › App-Native Document and PDF Generation
 
-**Status:** 🔵 Confirmed product requirement; Playwright rendering service recommended for a Phase 1 implementation spike
+**Status:** 🔵 Preview controls, authorized API transport, and provider-neutral renderer contract are wired. PDFsharp/MigraDoc is the confirmed renderer family; commercial licence delivery and complete document composition remain pending.
 
 ## 🎯 Objective
 
@@ -25,11 +25,11 @@ Nexus will generate IEP/IPP and other governed PDFs directly from the applicatio
 
 The PDF is an output derived from structured Dataverse records. Stored HTML is not the operational source of truth.
 
-## 🧩 Recommended architecture
+## 🧩 Current preview integration
 
-Use a small internal document-rendering service built with ASP.NET Core, Playwright for .NET, and headless Chromium. Playwright's `Page.PdfAsync` produces a PDF byte array from controlled HTML and print CSS and supports page size, background, margins, and tagged-PDF options.
+The plan toolbar uses shared button components for Back, Manage modules, Preview document, Exported documents, and module navigation. Preview document opens the same bounded rail as the export history, in a separate preview mode. It posts the current plan version and export-selection options to the authorized plan-specific `document-preview` endpoint.
 
-Run the renderer as an isolated Azure container rather than installing browser dependencies into the main Nexus App Service. Azure Container Apps is the leading deployment option because it supports custom containers, internal ingress, revisions, and HTTP/event-driven scaling. A custom-container App Service remains a viable alternative if operational simplicity with the existing hosting model is more important than isolation and independent scaling.
+The API reloads the authorized plan modules through the existing delegated Dataverse client, rejects stale plan versions and module IDs outside that selection, and invokes `IStudentPlanPdfRenderer` with the saved module order, export exclusions, and notes-placement choices. The approved provider must hydrate all included module records and compose the complete document before returning PDF bytes. Preview and final export must use the same composer, templates, fonts, and renderer. No export record is written by preview.
 
 ```mermaid
 sequenceDiagram
@@ -45,19 +45,33 @@ sequenceDiagram
     A->>A: Authorize user and validate plan state
     A->>D: Load structured plan, modules and evidence
     D-->>A: Authorized structured records
-    A->>A: Build canonical HTML using template version
-    A->>R: Render controlled HTML and assets
+    A->>A: Compose document using template version
+    A->>R: Render document model and assets
     R-->>A: PDF bytes and render metadata
     A->>F: Save PDF and immutable export metadata
     A->>D: Record export status, hash and audit correlation
     A-->>N: Download or completed export record
 ```
 
+The current renderer implementation deliberately reports unavailability (HTTP 503 with `document_preview_unavailable`) until the licensed library and complete composer are connected. It does not return an old export or a partial sample document. The web client handles pending, loading, error, refresh, and PDF states, cancels closed requests, and revokes temporary PDF object URLs when the rail closes or the source changes. PDF responses use `private, no-store`; the application CSP permits same-origin and generated blob frames for inline viewing.
+
+### Confirmed PDFsharp/MigraDoc integration target — November 27, 2026
+
+- Use the cross-platform **PDFsharp-MigraDoc Core** package, targeting the stable **6.5** release family. The GDI+ and WPF variants are Windows-only and do not suit the existing Linux App Service.
+- Compose paragraphs, tables, repeating headers/footers, and page breaks through **MigraDoc**; it renders PDF output through **PDFsharp**. PDFsharp alone provides lower-level drawing rather than automatic document pagination.
+- PDFsharp 6.5 requires an explicit licence selection. The user has ordered a commercial licence. Load that licence server-side with `PdfSharpLicense.LoadLicense(...)` after delivery; do not select AGPL as a temporary fallback or place the key in frontend code or committed settings.
+- The Core build needs a custom font resolver. Bundle approved, redistributable font files and implement `IFontResolver`; initialize it once before any PDF fonts are created. Do not depend on developer-machine Windows fonts.
+- Connect the licensed provider to `IStudentPlanPdfRenderer`, hydrate every included module from the authorized Dataverse scope, and use the same document composer for preview and final export. Complete the templates and visual verification before enabling the renderer.
+
+The PDFsharp package has not yet been installed, and no licence has been activated by this wiring work.
+
+The earlier Playwright/container proposal remains research only. No additional Azure rendering resources or PDF package/licence have been installed for this integration.
+
 ## 📄 Rendering contract
 
 The renderer receives only a controlled request from the Nexus API:
 
-- canonical HTML generated server-side from authorized structured records;
+- a canonical document model composed server-side from authorized structured records;
 - an allow-listed template and template version;
 - bundled fonts, FVSD assets, print CSS, page size, margins, headers, and footers;
 - accessibility and output options;
@@ -99,8 +113,8 @@ Do not use temporary OneDrive files as the production integration boundary. Temp
 
 ## 📐 Layout and accessibility
 
-- Use semantic HTML as the shared basis for the on-screen plan and the exported document.
-- Maintain a dedicated print stylesheet using `@page`, controlled page breaks, repeated headings, and print-safe colour contrast.
+- Use shared semantic content contracts as the basis for the on-screen plan and the exported document.
+- Use provider-specific print templates with controlled page breaks, repeated headings, and print-safe colour contrast.
 - Bundle approved fonts so output does not change with network or host configuration.
 - Enable tagged PDF generation and test the result with accessibility tools; the renderer option alone does not guarantee an accessible document.
 - Validate long names, long notes, tables, signatures, attachments, empty sections, and modules spanning multiple pages.
@@ -110,7 +124,7 @@ Do not use temporary OneDrive files as the production integration boundary. Temp
 
 - Enforce request size, render time, memory, page-count, and concurrency limits.
 - Use an internal authenticated endpoint and managed identity where supported.
-- Reuse a controlled browser pool while isolating each render in a new browser context.
+- Isolate each render and scope all temporary content to the authorized request.
 - Queue or return `202 Accepted` for long-running or bulk document generation.
 - Make requests idempotent for the same plan version and template version.
 - Do not place student names or document content in application logs.
@@ -122,12 +136,17 @@ Do not use temporary OneDrive files as the production integration boundary. Temp
 1. Render the existing Student Details, Screener Results, Intervention Focus, and Signatures modules from a fixed test plan.
 2. Compare the generated PDF visually with the Nexus plan view and the existing Canvas/Power Automate output.
 3. Test page breaks, fonts, colours, tagged output, long content, DocuSign anchors, and download behaviour.
-4. Measure cold-start, warm-render time, memory, PDF size, and concurrent renders in an Azure container.
+4. Measure cold-start, warm-render time, memory, PDF size, and concurrent renders in the chosen hosting environment.
 5. Validate Dataverse file-column and Blob-storage options using non-production data.
 6. Confirm retention, historical immutability, regeneration, and signature-envelope requirements.
 7. Select synchronous versus queued generation and approve the production hosting option.
 
 ## 🔗 References
+
+- [PDFsharp/MigraDoc introduction and layout responsibilities](https://docs.pdfsharp.net/General/Overview/Introduction.html)
+- [PDFsharp/MigraDoc NuGet packages and platform variants](https://docs.pdfsharp.net/General/Overview/NuGet-Packages.html)
+- [PDFsharp 6.5 release and licence initialization](https://docs.pdfsharp.net/General/History.html)
+- [PDFsharp Core font resolver requirements](https://docs.pdfsharp.net/PDFsharp/Topics/Fonts/Font-Resolving.html)
 
 - [Playwright .NET `Page.PdfAsync`](https://playwright.dev/dotnet/docs/api/class-page#page-pdf-async)
 - [Playwright .NET Docker guidance](https://playwright.dev/dotnet/docs/docker)
