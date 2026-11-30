@@ -1,14 +1,29 @@
-# Shared component contracts
+---
+title: Shared Component Contracts
+description: See the component gallery for markup examples shown beside their rendered target appearance.
+type: design-system
+status: current
+icon: 🧩
+area: design-system
+audience: [designers, developers]
+owner: Scott McKenzie
+tags: [nexus, nexus/design-system]
+aliases: [Components, Component contracts]
+updated: 2026-11-27
+related: ["[[design-system/README]]", "[[design-system/component-gallery]]", "[[design-system/foundations]]"]
+---
 
-> [FVSD Nexus](../../README.md) / [Documentation](../README.md) / [Design system](README.md) / Components
+# 🧩 Shared Component Contracts
 
-**Status:** Shared foundation implemented in Stage 2; feature-by-feature adoption remains pending
+[🏠 Home](../README.md) › [🎨 Design System](README.md) › Shared Component Contracts
+
+**Status:** 🟢 Shared foundation implemented in Stage 2; feature-by-feature adoption remains pending
 
 See the [component gallery](component-gallery.md) for markup examples shown beside their rendered target appearance.
 
 The contracts below describe responsibilities and states, not final implementation names. A shared component is successful when feature code supplies content and behaviour without redefining its typography, spacing, focus, disabled, or status treatment.
 
-## Core controls
+## 🎨 Core controls
 
 | Component | Required variants and states |
 |---|---|
@@ -20,7 +35,7 @@ The contracts below describe responsibilities and states, not final implementati
 | Dialog | One header/body/footer shell; focus trap, return focus, unsaved-change confirmation and responsive sizing. |
 | Confirm dialog | Styled replacement for browser-native confirms; destructive and non-destructive variants. |
 
-## Content and status
+## 🎨 Content and status
 
 | Component | Contract |
 |---|---|
@@ -28,23 +43,24 @@ The contracts below describe responsibilities and states, not final implementati
 | Status badge | Text plus semantic colour; never colour-only. |
 | Panel/card | Standard border, radius and spacing; selectable and static variants. |
 | Section header | Title, optional description, optional eyebrow and aligned actions. |
+| Plan module group header | Full-width structural-blue band with white, bold 13px text and standard control-radius corners. Labels retain their supplied case and wrap for longer section names; module cards sit below each band. |
 | Data table | Consistent header, row, empty state, responsive alternative and accessible actions heading. |
 | Record card | Document-aligned record hierarchy for narrow screens and non-tabular module records. |
 | Empty state | Title, explanation and optional primary action. |
 | Loading state | Consistent spinner/skeleton choice based on whether layout is known. |
 
-## Application layout primitives
+## 📐 Application layout primitives
 
 | Component | Purpose |
 |---|---|
 | App shell | Expanded navigation, compact workspace navigation and responsive content boundary. |
 | Page header | Standard capability page title, description and actions. |
-| Workspace header | Compact breadcrumb/context/action row for high-density tasks. |
+| Workspace header | Compact breadcrumb/context/action row for high-density tasks. All breadcrumb segments share the 1rem heading-small size, semibold weight, 1.4 line height, and baseline alignment across dashboard, teacher, and student-plan views. |
 | Context chip | Shows the active school, section/course and other essential context. |
 | Context drawer | Workspace-specific filters and, where relevant, student roster. |
 | Section navigation | Grouped, scrollable IEP/IPP module list with required and progress states. |
 
-## Document-aligned module rendering
+## 📄 Document-aligned module rendering
 
 IEP/IPP module components should be driven by a canonical view model and expose explicit render modes:
 
@@ -68,7 +84,7 @@ Generated HTML is an output, not the operational source of truth. Where descript
 
 The code contract is defined in `src/FVSDNexus.Web/src/design-system/modulePresentation.ts`. Interactive controls are deliberately absent from `ModulePresentationModel`, preventing buttons, form state and dialogs from entering compiled output.
 
-## Acceptance criteria for every shared component
+## 🧪 Acceptance criteria for every shared component
 
 - Keyboard operable with a visible focus state.
 - Screen-reader name, role and state are correct.
@@ -77,3 +93,7 @@ The code contract is defined in `src/FVSDNexus.Web/src/design-system/modulePrese
 - Uses semantic tokens instead of feature-local colour or spacing literals.
 - Has desktop and touch sizing rules.
 - Has a visual regression example before broad adoption.
+
+---
+
+*🏫 FVSD Nexus · Fort Vermilion School Division · Design system*

@@ -282,7 +282,7 @@ export function App() {
             <div className="brand-copy">
               <strong>FVSD Nexus</strong>
               <span className="brand-division">Fort Vermilion School Division</span>
-              <span className="brand-tagline">From Insights To Action</span>
+              <span className="brand-tagline">Archive Preview</span>
             </div>
             <button
               className="sidebar-collapse-toggle"
@@ -351,6 +351,10 @@ export function App() {
           })}
         </nav>
 
+        <a className="nav-item" href="/" title="Return to FVSD Nexus">
+          <Home size={17} aria-hidden="true" />
+          <span>Return to Nexus</span>
+        </a>
         <button
           className={activePage === 'settings' ? 'sidebar-settings active' : 'sidebar-settings'}
           type="button"
@@ -425,7 +429,7 @@ export function App() {
                   <span>Fabric RLS: {user.rlsIdentity}</span>
                 </div>
               ) : null}
-              <a className="outline-button" href="/api/auth/signout">Sign out</a>
+              <a className="outline-button" href="/api/auth/signout?returnUrl=%2Farchive-preview">Sign out</a>
             </div>
           ) : null}
         </header>
@@ -436,7 +440,7 @@ export function App() {
             <span className="eyebrow">Private FVSD analytics</span>
             <h2>Use your FVSD account to continue</h2>
             <p>Your signed-in identity is passed to the Fabric semantic model so its permissions and row-level security remain authoritative.</p>
-            <a className="primary-button" href="/api/auth/signin"><LogIn size={18} /> Sign in with Microsoft</a>
+            <a className="primary-button" href="/api/auth/signin?returnUrl=%2Farchive-preview"><LogIn size={18} /> Sign in with Microsoft</a>
           </section>
         ) : (
           activePage === 'executive' ? <>

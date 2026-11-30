@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed - FMCS Foundations and Goal Modules Release
+> **Status:** Deployed — Nexus shell default and Archive Preview
 
 Generated: 2026-08-25
 
@@ -210,6 +210,19 @@ Quota CLI was invoked first for each provider. `Microsoft.Web` returned a non-ap
 
 - [x] Invoke azure-validate skill
 - [x] All validation checks pass
+  - [x] Shell default and Archive Preview release — 2026-11-27
+    - [x] 1. AZD Installation
+    - [x] 2. Schema Validation
+    - [x] 3. Environment Setup
+    - [x] 4. Authentication Check
+    - [x] 5. Subscription/Location Check
+    - [x] 6. Aspire Pre-Provisioning Checks (not applicable)
+    - [x] 7. Provision Preview
+    - [x] 8. Build Verification
+    - [x] 9. Docker Build Context Validation (not applicable)
+    - [x] 10. Package Validation
+    - [x] 11. Azure Policy Validation
+    - [x] 12. Aspire Post-Provisioning Checks (not applicable)
   - [x] Revalidate the responsive role-aware sidebar navigation UX release
     - [x] 1. AZD Installation
     - [x] 2. Schema Validation
@@ -1318,3 +1331,39 @@ ScottM approved the matrix-specific Assessment Group selector. Overview charts w
 | Entra sign-in | `GET /api/auth/signin` returned HTTP 302 to the FVSD Microsoft Entra tenant with `https://app-fvsd-insights-iwmpkez4.azurewebsites.net/signin-oidc` as the production callback and delegated Dataverse scope |
 | Key Vault reference | `AzureAd__ClientSecret` reports `Resolved` through the App Service system-assigned identity against `kv-fvsdi-iwmpkez4` |
 | Live RBAC | App Service identity `3ac2acd7-3412-4161-b4bf-af96c4051a85` retains one `Key Vault Secrets User` assignment scoped only to `kv-fvsdi-iwmpkez4` |
+
+### Shell Default and Archive Preview Release — 2026-11-27
+
+The new Nexus shell becomes the default entry point in local development and Azure. The former application remains available at `/archive-preview` and `/?archive-preview`; old shell-preview URLs continue to open the current shell. Sign-in and sign-out return to the appropriate experience. The complete current application is packaged for the existing App Service, including the previously committed shell and feature changes.
+
+#### Validation Proof — 2026-11-27
+
+| Check | Command or evidence | Result |
+|-------|---------------------|--------|
+| Azure context | `az account show`, `azd version`, targeted environment checks, resource-group and service inventory | Pay-As-You-Go subscription `64b2bfe8-fb82-4105-991c-95a36ad469c5`; Canada Central; AZD 1.38.0. Corrected the local environment resource-group target from `rg-FabricIQ` to the existing `rg-fvsd-insights-fvsd-insights-dev`; exactly one tagged web target exists. |
+| Runtime | `node --version`, project/runtime configuration, `az webapp list-runtimes --os linux` | Node 22.17.1 builds Vite; the application and infrastructure target .NET 10. Azure currently uses .NET 8 and must be aligned to the available `DOTNETCORE:10.0` stack during deployment. No Aspire or Docker build context. |
+| Frontend | `npm run build --prefix src/FVSDNexus.Web`, `npm audit --prefix src/FVSDNexus.Web --audit-level=high` | Passed; zero vulnerabilities. |
+| Entry routes | Temporary Node/TypeScript entry-point smoke check, plus local HTTP requests | All 10 route cases passed, including the Azure hostname, default shell, archive path/query, and legacy preview aliases. Local `/`, `/archive-preview`, `/shell-preview`, and API health return HTTP 200. |
+| Backend | `dotnet test FVSDNexus.sln --configuration Release`, `dotnet list FVSDNexus.sln package --vulnerable --include-transitive` | 211 tests passed; no known vulnerable packages. |
+| Documentation | `npm run docs:check --prefix tools/docs` | Passed; 71 pages. Existing screenshot placeholders remain. |
+| Infrastructure and RBAC | `az bicep build --file infra/main.bicep --stdout`, `az bicep lint --file infra/main.bicep`, static role review | Passed; system identity retains vault-scoped Key Vault Secrets User. Fabric and Dataverse remain delegated. |
+| Policy | Subscription policy assignments and target compliance inventory | Only the existing Defender for Cloud initiative is assigned. Four pre-existing audit findings concern App Service/Key Vault resource logs and Key Vault network configuration. No deny policy blocks the application update; this release does not change those resources or their access. |
+| Packaging | `azd package web --no-prompt`; inspected ZIP entries | Passed; both shell and archive chunks are included in `fvsd-insights-web-azddeploy-1795803606.zip`, SHA-256 `4BF71203ADB9AA428754F118C0670FC6DBD7A1B21A2ED9DF2519C8D8F3D54823`. Only the web service is in scope; the separate Copilot agent is not redeployed. |
+| Provision preview / MFA | `azd provision --preview --no-prompt` with a process-scoped validation placeholder | Passed after selecting the existing Azure CLI session with MFA claims via `azd config set auth.useAzCliAuth true`. The separate AZD session lacked MFA after device login. The preview succeeded in 27 seconds; no resources were created or deleted. Only the required .NET 10 runtime setting will be applied for this application release. |
+
+Validation is complete. Deployment uses the previously validated package without rebuilding. Authenticated browser workflows have not been manually exercised for this release.
+#### Deployment Proof — 2026-11-27
+
+| Check | Result |
+|-------|--------|
+| Source release | Commit `536146b1f2befdd8f4ffdf147920005e0ba09d2d` on `documentation`, pushed to GitHub before deployment. |
+| App Service runtime | Set only `linuxFxVersion` to `DOTNETCORE|10.0`, matching the existing infrastructure and current .NET 10 application. No infrastructure reprovisioning or secret replacement was performed. |
+| Package deployment | `azd deploy web --from-package` used the validated ZIP. Azure Kudu deployment `b72765d4-6597-4fc6-b93b-2711bf74245d` is status **4**, `complete: true`, `active: true`; server reports completion at `2026-11-27T18:31:30Z`. |
+| Startup monitoring | After the runtime change, the old .NET 8 application failed startup on the .NET 10 image before the new package arrived. Restarted the site after installation of the new package. The new .NET 10 application is healthy. AZD continued polling an outdated startup status; stopped that local monitor after independently confirming successful deployment and live health. |
+| Production endpoint | `azd show` confirms `https://app-fvsd-insights-iwmpkez4.azurewebsites.net/`. |
+| Health and entry points | Live `/health`, `/`, `/archive-preview`, and `/shell-preview` return HTTP 200. The frontend loads `assets/index-CqoLPs8p.js`. |
+| Exact frontend release | SHA-256 hashes of all five entry, archive, and shell JS/CSS assets exactly match the validated local build: `index-CqoLPs8p.js`, `index-CHWaXtDR.css`, `App-CCHVibwI.js`, `HighDensityShellPreview-BoaoVf3A.js`, and `HighDensityShellPreview-DLKWtu3x.css`. |
+| Authentication | Unauthenticated `/api/me` and shell/archive sign-in endpoints return HTTP 302 to `login.microsoftonline.com`. Signed-in feature workflows require user review. |
+| Live RBAC | The unchanged App Service identity `3ac2acd7-3412-4161-b4bf-af96c4051a85` retains vault-scoped **Key Vault Secrets User** on `kv-fvsdi-iwmpkez4`. |
+
+The default Nexus shell and Archive Preview are live. Continue functional and design review area by area in the current shell.
