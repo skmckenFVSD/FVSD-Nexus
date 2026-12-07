@@ -2,6 +2,13 @@ namespace FVSDNexus.Api.Dataverse;
 
 public interface IDataverseAssessmentWorkspaceClient
 {
+    Task<StudentPlanGoalsResponse> GetStudentPlanGoalsAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId,
+        CancellationToken cancellationToken = default);
+    Task<StudentPlanGoalsResponse> ChangeStudentPlanGoalsAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId,
+        string currentSchoolYear, StudentPlanGoalsChange command, CancellationToken cancellationToken = default);
+
     Task<EmpowerClassOverview> GetEmpowerClassOverviewAsync(
         DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
         Guid? schoolId, Guid teacherId, string? sectionGroup, string schoolYear,
@@ -533,6 +540,17 @@ public interface IDataverseAssessmentWorkspaceClient
         Guid studentId,
         Guid planId,
         Guid documentId,
+        CancellationToken cancellationToken = default);
+
+    Task<StudentPlanModulesResponse> UpdateStudentPlanConsentSupportAsync(
+        DataverseAccessContext accessContext,
+        string? developmentRole,
+        bool isDeveloper,
+        Guid teacherSectionId,
+        Guid studentId,
+        Guid planId,
+        StudentPlanConsentSupportCommand command,
+        string eTag,
         CancellationToken cancellationToken = default);
 
     Task<StudentPlanModulesResponse> UpdateStudentPlanAttendanceAsync(

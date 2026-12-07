@@ -53,7 +53,7 @@ export function EmpowerClassOverview({ open, onClose, schoolId, teacherId, teach
     resultsByGoal: new Map(row.results.map((result) => [result.goalId, result])),
   })).sort((a, b) => a.displayName.localeCompare(b.displayName, 'en', { numeric: true }))
 
-  return <Dialog open={open} onClose={onClose} title={<><small>Student program plans</small><span>Class overview</span></>}
+  return <Dialog open={open} onClose={onClose} title={<><small>Student Program Plans</small><span>Class overview</span></>}
     description={`${teacherName} · ${schoolYear}${sectionGroup ? ` · ${sectionGroup}` : ''} · ${ippSection}`}
     className="hd-empower-overview"
     headerActions={<>

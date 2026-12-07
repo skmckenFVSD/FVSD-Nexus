@@ -71,4 +71,36 @@ public sealed class StudentPlanPdfPreviewTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => renderer.RenderAsync(
             Source(Plan(Module(1)), new(null, null)), new CancellationToken(canceled: true)));
     }
+
+    [Fact]
+    public void Details_and_signatures_share_the_first_document_section_without_merging_the_modules()
+    {
+        var details = Module(3) with { Name = "Student Details" };
+        var signatures = Module(8) with { Name = "Signatures" };
+        var other = Module(1);
+        var sections = Source(Plan(other, signatures, details), new(null, null)).DocumentSections;
+        Assert.Equal("opening", sections[0].Key);
+        Assert.Equal([details.Id, signatures.Id], sections[0].Modules.Select(module => module.Id));
+        Assert.Equal([other.Id], sections[1].Modules.Select(module => module.Id));
+        Assert.Equal(3, sections.SelectMany(section => section.Modules).Select(module => module.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void Excluding_signatures_from_export_retains_student_details_in_the_opening_section()
+    {
+        var details = Module(1) with { Name = "Student Details" };
+        var signatures = Module(2) with { Name = "Signatures" };
+        var source = Source(Plan(details, signatures), new([signatures.Id], null));
+        Assert.Single(source.DocumentSections);
+        Assert.Equal([details.Id], source.DocumentSections[0].Modules.Select(module => module.Id));
+    }
+
+    [Fact]
+    public void A_plan_without_signatures_does_not_add_a_signature_module_for_display()
+    {
+        var details = Module(1) with { Name = "Student Details" };
+        var source = Source(Plan(details, Module(2)), new(null, null));
+        Assert.Single(source.DocumentSections[0].Modules);
+        Assert.DoesNotContain(source.DocumentSections.SelectMany(section => section.Modules), module => module.Name == "Signatures");
+    }
 }

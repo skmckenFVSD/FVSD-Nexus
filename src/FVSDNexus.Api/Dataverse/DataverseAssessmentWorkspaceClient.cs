@@ -1548,10 +1548,9 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         var schoolYear = await GetPlanSchoolYearAsync(subject.StudentId, planId, cancellationToken);
         EnsureCurrentPlan(schoolYear, currentSchoolYear);
         var normalized = await ValidateStudentPlanSignatureCommandAsync(command, cancellationToken);
+        using var counterDocument = await GetJsonAsync(
+            $"fvsd_studentipps({planId:D})?$select=fvsd_lastsignatoryaddedorder", cancellationToken);
         var current = await LoadStudentPlanSignaturesAsync(planId, schoolYear, cancellationToken);
-        var addedOrder = current.Signatures.Count == 0
-            ? 1
-            : current.Signatures.Max(signature => signature.SignatoryAddedOrder) + 1;
         var schoolYearStart = GetSchoolYearStart(schoolYear);
         if (schoolYearStart == int.MinValue)
         {
@@ -1559,10 +1558,13 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         }
 
         var school = await GetPlanSchoolContextAsync(subject.SchoolId, cancellationToken);
+        var addedOrder = StudentPlanSignatureOrdering.NextAddedOrder(
+            ReadInteger(counterDocument.RootElement, "fvsd_lastsignatoryaddedorder") ?? 0,
+            current.Signatures);
         var recordName = $"{schoolYearStart}|{subject.StudentAsn}|{school.Alias}|IPP|SIG|{addedOrder:00}";
-        await SendJsonAsync(
-            HttpMethod.Post,
-            "fvsd_studentippsignatures",
+        var writes = BuildSignatureDesignationWrites(planId, counterDocument.RootElement, addedOrder,
+            current.Signatures, null, normalized.DesignatedInPersonAccount);
+        writes.Add(new SignatureWrite(HttpMethod.Post, "fvsd_studentippsignatures",
             new Dictionary<string, object?>
             {
                 ["fvsd_name"] = recordName,
@@ -1573,10 +1575,10 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 ["fvsd_signatoryemail"] = normalized.SignatoryEmail,
                 ["fvsd_signatoryorder"] = normalized.SignatoryOrder,
                 ["fvsd_signatoryaddedorder"] = addedOrder,
-                ["fvsd_allowcomments"] = normalized.AllowComments
-            },
-            null,
-            cancellationToken);
+                ["fvsd_allowcomments"] = normalized.AllowComments,
+                ["fvsd_designatedinpersonaccount"] = normalized.DesignatedInPersonAccount
+            }));
+        await SendSignatureChangeSetAsync(writes, cancellationToken);
         return await LoadStudentPlanSignaturesAsync(planId, schoolYear, cancellationToken);
     }
 
@@ -1607,15 +1609,18 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         }
 
         var normalized = await ValidateStudentPlanSignatureCommandAsync(command, cancellationToken);
+        using var counterDocument = await GetJsonAsync(
+            $"fvsd_studentipps({planId:D})?$select=fvsd_lastsignatoryaddedorder", cancellationToken);
         var current = await LoadStudentPlanSignaturesAsync(planId, schoolYear, cancellationToken);
         var existing = current.Signatures.FirstOrDefault(signature => signature.Id == signatureId)
             ?? throw new AssessmentWorkspaceAccessException(
                 "The selected signature is not available for this annual plan.");
         EnsureSignatureCanBeChanged(existing);
 
-        await SendJsonAsync(
-            HttpMethod.Patch,
-            $"fvsd_studentippsignatures({signatureId:D})",
+        var writes = BuildSignatureDesignationWrites(planId, counterDocument.RootElement,
+            ReadInteger(counterDocument.RootElement, "fvsd_lastsignatoryaddedorder") ?? 0,
+            current.Signatures, signatureId, normalized.DesignatedInPersonAccount);
+        writes.Add(new SignatureWrite(HttpMethod.Patch, $"fvsd_studentippsignatures({signatureId:D})",
             new Dictionary<string, object?>
             {
                 ["fvsd_recipienttype"] = normalized.RecipientType,
@@ -1623,11 +1628,50 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 ["fvsd_signatoryname"] = normalized.SignatoryName,
                 ["fvsd_signatoryemail"] = normalized.SignatoryEmail,
                 ["fvsd_signatoryorder"] = normalized.SignatoryOrder,
-                ["fvsd_allowcomments"] = normalized.AllowComments
+                ["fvsd_allowcomments"] = normalized.AllowComments,
+                ["fvsd_designatedinpersonaccount"] = normalized.DesignatedInPersonAccount
             },
-            command.ETag,
-            cancellationToken);
+            command.ETag));
+        await SendSignatureChangeSetAsync(writes, cancellationToken);
         return await LoadStudentPlanSignaturesAsync(planId, schoolYear, cancellationToken);
+    }
+
+    private static List<SignatureWrite> BuildSignatureDesignationWrites(
+        Guid planId, JsonElement parent, int addedOrder, IReadOnlyList<StudentPlanSignature> current,
+        Guid? targetId, bool designated)
+    {
+        // Updating the same parent version serializes designation switches within Nexus.
+        var writes = new List<SignatureWrite>
+        {
+            new(HttpMethod.Patch, $"fvsd_studentipps({planId:D})",
+                new Dictionary<string, object?> { ["fvsd_lastsignatoryaddedorder"] = addedOrder },
+                ReadString(parent, "@odata.etag")
+                    ?? throw new AssessmentWorkspaceConflictException("Reload the annual plan before changing signatures."))
+        };
+        foreach (var signature in StudentPlanSignatureDesignation.AccountsToClear(current, targetId, designated))
+        {
+            writes.Add(new SignatureWrite(HttpMethod.Patch, $"fvsd_studentippsignatures({signature.Id:D})",
+                new Dictionary<string, object?> { ["fvsd_designatedinpersonaccount"] = false },
+                signature.ETag ?? throw new AssessmentWorkspaceConflictException("Reload the signatures before changing the designated account.")));
+        }
+        return writes;
+    }
+
+    private async Task SendSignatureChangeSetAsync(IReadOnlyList<SignatureWrite> writes, CancellationToken cancellationToken)
+    {
+        var batch = $"batch_{Guid.NewGuid():N}";
+        var changeSet = $"changeset_{Guid.NewGuid():N}";
+        var body = DataverseSignatureChangeSet.Build(_options.ApiBaseUrl, batch, changeSet, writes);
+        var accessToken = await tokenAcquisition.GetAccessTokenForUserAsync([_options.Scope]);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(_options.ApiBaseUrl, "$batch"));
+        request.Content = new StringContent(body, System.Text.Encoding.UTF8);
+        request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse($"multipart/mixed; boundary={batch}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        request.Headers.TryAddWithoutValidation("OData-MaxVersion", "4.0");
+        request.Headers.TryAddWithoutValidation("OData-Version", "4.0");
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode) throw await CreateDataverseWriteExceptionAsync(response, cancellationToken);
+        DataverseSignatureChangeSet.EnsureSuccess(await response.Content.ReadAsStringAsync(cancellationToken), writes.Count);
     }
 
     public async Task<StudentPlanSignaturesResponse> ReorderStudentPlanSignaturesAsync(
@@ -1701,14 +1745,35 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             ?? throw new AssessmentWorkspaceAccessException(
                 "The selected signature is not available for this annual plan.");
         EnsureSignatureCanBeChanged(existing);
-        await SendJsonAsync(
-            HttpMethod.Delete,
-            $"fvsd_studentippsignatures({signatureId:D})",
-            null,
-            eTag,
-            cancellationToken);
-        return await LoadStudentPlanSignaturesAsync(planId, schoolYear, cancellationToken);
+        var warnings = await StudentPlanSignatureOrdering.DeleteAndCompactAsync(
+            () => SendJsonAsync(HttpMethod.Delete, $"fvsd_studentippsignatures({signatureId:D})",
+                null, eTag, cancellationToken),
+            async () => (await LoadStudentPlanSignaturesAsync(planId, schoolYear, cancellationToken)).Signatures,
+            async () =>
+            {
+                using var counterDocument = await GetJsonAsync(
+                    $"fvsd_studentipps({planId:D})?$select=fvsd_lastsignatoryaddedorder", cancellationToken);
+                var remaining = await LoadStudentPlanSignaturesAsync(planId, schoolYear, cancellationToken);
+                await SaveSignatureAddedOrderCounterAsync(planId,
+                    StudentPlanSignatureOrdering.LastAddedOrder(remaining.Signatures),
+                    counterDocument.RootElement, cancellationToken);
+            },
+            (signature, order) => SendJsonAsync(HttpMethod.Patch,
+                $"fvsd_studentippsignatures({signature.Id:D})",
+                new Dictionary<string, object?> { ["fvsd_signatoryorder"] = order },
+                signature.ETag ?? throw new AssessmentWorkspaceConflictException("Reload the signatures before changing their order."),
+                cancellationToken));
+        var updated = await LoadStudentPlanSignaturesAsync(planId, schoolYear, cancellationToken);
+        return updated with { Warnings = warnings };
     }
+
+    private Task SaveSignatureAddedOrderCounterAsync(
+        Guid planId, int addedOrder, JsonElement parent, CancellationToken cancellationToken) =>
+        SendJsonAsync(HttpMethod.Patch, $"fvsd_studentipps({planId:D})",
+            new Dictionary<string, object?> { ["fvsd_lastsignatoryaddedorder"] = addedOrder },
+            ReadString(parent, "@odata.etag")
+                ?? throw new AssessmentWorkspaceConflictException("Reload the annual plan before changing signatures."),
+            cancellationToken);
 
     public async Task<StudentPlanCodingResponse> GetStudentPlanCodingAsync(
         DataverseAccessContext accessContext,
@@ -1758,14 +1823,10 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         var additionalOne = NormalizeCodingGroupCommand(command.AdditionalOne);
         var additionalTwo = NormalizeCodingGroupCommand(command.AdditionalTwo);
         var additionalThree = NormalizeCodingGroupCommand(command.AdditionalThree);
-        if (additionalTwo.CategoryId is not null && additionalOne.CategoryId is null)
-        {
-            throw new ArgumentException("Select the first additional category before selecting the second.");
-        }
-        if (additionalThree.CategoryId is not null && additionalTwo.CategoryId is null)
-        {
-            throw new ArgumentException("Select the second additional category before selecting the third.");
-        }
+        var fourthGroup = current.AdditionalGroups[3];
+        var additionalFour = NormalizeCodingGroupCommand(command.AdditionalFour ?? new StudentPlanCodingGroupCommand(
+            fourthGroup.CategoryId, fourthGroup.Conditions, fourthGroup.Observations));
+        ValidateAdditionalCodingSequence([additionalOne.CategoryId, additionalTwo.CategoryId, additionalThree.CategoryId, additionalFour.CategoryId]);
 
         var primaryConditions = ValidateCodingConditions(
             NormalizeConditionNames(command.PrimaryConditions),
@@ -1776,7 +1837,9 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         var one = ValidateCodingGroup(additionalOne, current.AdditionalGroups[0], current);
         var two = ValidateCodingGroup(additionalTwo, current.AdditionalGroups[1], current);
         var three = ValidateCodingGroup(additionalThree, current.AdditionalGroups[2], current);
+        var four = ValidateCodingGroup(additionalFour, current.AdditionalGroups[3], current);
 
+        var accommodations = ValidateAccommodationSelections(command.Accommodations, current.Accommodations, current.AccommodationOptions);
         await SendJsonAsync(
             HttpMethod.Patch,
             $"fvsd_studentdetails({studentId:D})",
@@ -1791,7 +1854,11 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 ["fvsd_additionalspedobservationstwo"] = two.Observations,
                 ["fvsd_additionalspedcategorythree@odata.bind"] = CodingCategoryBind(three.CategoryId),
                 ["fvsd_additionalspedconditionsthree"] = SerializeConditionNames(three.Conditions),
-                ["fvsd_additionalspedobservationsthree"] = three.Observations
+                ["fvsd_additionalspedobservationsthree"] = three.Observations,
+                ["fvsd_additionalspedcategoryfour@odata.bind"] = CodingCategoryBind(four.CategoryId),
+                ["fvsd_additionalspedconditionsfour"] = SerializeConditionNames(four.Conditions),
+                ["fvsd_additionalspedobservationsfour"] = four.Observations,
+                ["fvsd_accomodations"] = SerializeConditionNames(accommodations)
             },
             eTag,
             cancellationToken);
@@ -1870,6 +1937,55 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 "The selected compiled document contains an invalid file payload.",
                 exception);
         }
+    }
+
+    public async Task<StudentPlanModulesResponse> UpdateStudentPlanConsentSupportAsync(
+        DataverseAccessContext accessContext,
+        string? developmentRole,
+        bool isDeveloper,
+        Guid teacherSectionId,
+        Guid studentId,
+        Guid planId,
+        StudentPlanConsentSupportCommand command,
+        string eTag,
+        CancellationToken cancellationToken = default)
+    {
+        if (command.ParentalGuardianConsent is null || command.BehaviourSupportPlanInPlace is null)
+        {
+            throw new ArgumentException("Choose Yes or No for parent or guardian consent and behaviour support plan in place.");
+        }
+        if (string.IsNullOrWhiteSpace(eTag))
+        {
+            throw new ArgumentException("Reload the plan before updating consent and support.");
+        }
+
+        var subject = await GetPlanSubjectAsync(
+            accessContext,
+            developmentRole,
+            isDeveloper,
+            teacherSectionId,
+            studentId,
+            cancellationToken);
+        using var planDocument = await GetJsonAsync(
+            BuildStudentPlanValidationQuery(subject.StudentId, planId),
+            cancellationToken);
+        if (planDocument.RootElement.GetProperty("value").GetArrayLength() != 1)
+        {
+            throw new AssessmentWorkspaceAccessException(
+                "The selected IEP / IPP is not available for this student.");
+        }
+
+        await SendJsonAsync(
+            HttpMethod.Patch,
+            $"fvsd_studentipps({planId:D})",
+            new Dictionary<string, object?>
+            {
+                ["fvsd_parentalguardianconsent"] = command.ParentalGuardianConsent,
+                ["fvsd_behavioursupportplaninplace"] = command.BehaviourSupportPlanInPlace
+            },
+            eTag,
+            cancellationToken);
+        return await LoadStudentPlanModulesAsync(subject, planId, cancellationToken);
     }
 
     public async Task<StudentPlanModulesResponse> UpdateStudentPlanAttendanceAsync(
@@ -2326,7 +2442,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         "$select=fvsd_studentippid,fvsd_name,fvsd_ippsections,fvsd_schoolyear,fvsd_gradeatipp," +
         "fvsd_schoolatipp,fvsd_coursename,fvsd_teacheratipp,fvsd_principalatipp," +
         "fvsd_parentorguardianname,fvsd_parentorguardianemail,fvsd_fallattendance,fvsd_winterattendance," +
-        "fvsd_springattendance,modifiedon&" +
+        "fvsd_springattendance,fvsd_parentalguardianconsent,fvsd_behavioursupportplaninplace,modifiedon&" +
         $"$filter={Uri.EscapeDataString($"statecode eq 0 and fvsd_studentippid eq {planId:D} and _fvsd_student_value eq {studentId:D}")}&$top=1";
 
     internal static string BuildStudentPlanCodingQuery(Guid studentId) =>
@@ -2334,11 +2450,13 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         "$select=fvsd_studentdetailid,fvsd_spedseriesname,fvsd_spedconditions," +
         "_fvsd_additionalspedcategoryone_value,fvsd_additionalspedconditionsone,fvsd_additionalspedobservationsone," +
         "_fvsd_additionalspedcategorytwo_value,fvsd_additionalspedconditionstwo,fvsd_additionalspedobservationstwo," +
-        "_fvsd_additionalspedcategorythree_value,fvsd_additionalspedconditionsthree,fvsd_additionalspedobservationsthree&" +
+        "_fvsd_additionalspedcategorythree_value,fvsd_additionalspedconditionsthree,fvsd_additionalspedobservationsthree," +
+        "_fvsd_additionalspedcategoryfour_value,fvsd_additionalspedconditionsfour,fvsd_additionalspedobservationsfour,fvsd_accomodations&" +
         $"$filter={Uri.EscapeDataString($"statecode eq 0 and fvsd_studentdetailid eq {studentId:D}")}&" +
         "$expand=fvsd_additionalspedcategoryone($select=fvsd_powerschoolcodemappingid,fvsd_name)," +
         "fvsd_additionalspedcategorytwo($select=fvsd_powerschoolcodemappingid,fvsd_name)," +
-        "fvsd_additionalspedcategorythree($select=fvsd_powerschoolcodemappingid,fvsd_name)&$top=1";
+        "fvsd_additionalspedcategorythree($select=fvsd_powerschoolcodemappingid,fvsd_name)," +
+        "fvsd_additionalspedcategoryfour($select=fvsd_powerschoolcodemappingid,fvsd_name)&$top=1";
 
     internal static string BuildSpedCategoryOptionsQuery() =>
         "fvsd_powerschoolcodemappings?" +
@@ -2422,9 +2540,25 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         "fvsd_studentippsignatures?" +
         "$select=fvsd_studentippsignatureid,fvsd_name,fvsd_recipienttype,fvsd_signatoryrole," +
         "fvsd_signatoryname,fvsd_signatoryemail,fvsd_signatoryorder,fvsd_signatoryaddedorder," +
-        "fvsd_allowcomments,fvsd_daterequested,fvsd_datesigned,statecode,statuscode,modifiedon&" +
+        "fvsd_allowcomments,fvsd_designatedinpersonaccount,fvsd_daterequested,fvsd_datesigned,statecode,statuscode,modifiedon&" +
         $"$filter={Uri.EscapeDataString($"_fvsd_studentipp_value eq {planId:D}")}&" +
         "$orderby=fvsd_signatoryorder asc,fvsd_signatoryaddedorder asc&$top=5000";
+
+    internal static string BuildStudentPlanSignatureEnvelopeQuery(Guid planId) =>
+        $"fvsd_studentipps({planId:D})?$select=fvsd_docusignenvelopeid,fvsd_signaturerequestdate,fvsd_signaturecompleteddate";
+
+    internal static StudentPlanSignatureEnvelope ParseStudentPlanSignatureEnvelope(JsonElement root) =>
+        new(NormalizeOptionalText(ReadString(root, "fvsd_docusignenvelopeid")),
+            ReadSignatureEnvelopeDate(root, "fvsd_signaturerequestdate"),
+            ReadSignatureEnvelopeDate(root, "fvsd_signaturecompleteddate"));
+
+    private static DateOnly? ReadSignatureEnvelopeDate(JsonElement root, string property)
+    {
+        var value = ReadString(root, property);
+        return value is { Length: >= 10 }
+            && DateOnly.TryParseExact(value[..10], "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var date) ? date : null;
+    }
 
     internal static string BuildStudentPlanOralReadingFluencyQuery(Guid planId) =>
         "fvsd_studentipplevels?" +
@@ -3528,12 +3662,14 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 ReadFormattedString(row, "statecode") ?? (stateCode == 0 ? "Active" : "Inactive"),
                 statusCode,
                 ReadFormattedString(row, "statuscode") ?? $"Status {statusCode}",
-                ReadString(row, "@odata.etag")));
+                ReadString(row, "@odata.etag"),
+                ReadBoolean(row, "fvsd_designatedinpersonaccount") ?? false));
         }
 
         return signatures
             .OrderBy(signature => signature.SignatoryOrder)
             .ThenBy(signature => signature.SignatoryAddedOrder)
+            .ThenBy(signature => signature.Id.ToString("D"), StringComparer.Ordinal)
             .ToArray();
     }
 
@@ -4360,13 +4496,18 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         string schoolYear,
         CancellationToken cancellationToken)
     {
-        using var signaturesDocument = await GetJsonAsync(
+        var signaturesTask = GetJsonAsync(
             BuildStudentPlanSignaturesQuery(planId),
             cancellationToken);
+        var envelopeTask = GetJsonAsync(BuildStudentPlanSignatureEnvelopeQuery(planId), cancellationToken);
+        await Task.WhenAll(signaturesTask, envelopeTask);
+        using var signaturesDocument = await signaturesTask;
+        using var envelopeDocument = await envelopeTask;
         return new StudentPlanSignaturesResponse(
             planId,
             schoolYear,
-            ParseStudentPlanSignatures(signaturesDocument.RootElement));
+            ParseStudentPlanSignatures(signaturesDocument.RootElement),
+            Envelope: ParseStudentPlanSignatureEnvelope(envelopeDocument.RootElement));
     }
 
     private async Task<StudentPlanSignatureOptionsResponse> LoadStudentPlanSignatureOptionsAsync(
@@ -4416,6 +4557,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         StudentPlanSignatureCommand command,
         CancellationToken cancellationToken)
     {
+        StudentPlanSignatureDesignation.Validate(command);
         var name = NormalizeOptionalText(command.SignatoryName);
         var email = NormalizeOptionalText(command.SignatoryEmail);
         if (name is null)
@@ -4712,7 +4854,9 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             ReadDecimal(plan, "fvsd_fallattendance"),
             ReadDecimal(plan, "fvsd_winterattendance"),
             ReadDecimal(plan, "fvsd_springattendance"),
-            ReadDateTimeOffset(plan, "modifiedon"));
+            ReadDateTimeOffset(plan, "modifiedon"),
+            ReadBoolean(plan, "fvsd_parentalguardianconsent"),
+            ReadBoolean(plan, "fvsd_behavioursupportplaninplace"));
         return new StudentPlanModulesResponse(planId, eTag, details, modules);
     }
 
@@ -4743,18 +4887,52 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             cancellationToken);
     }
 
+    private async Task<(string EntitySet, string PrimaryId)> LoadAccommodationSchemaAsync(CancellationToken cancellationToken)
+    {
+        using var table = await GetJsonAsync("EntityDefinitions(LogicalName='fvsd_spedaccomodation')?$select=EntitySetName,PrimaryIdAttribute", cancellationToken);
+        return (ReadString(table.RootElement, "EntitySetName") ?? throw new InvalidOperationException("Accommodation table is not configured."),
+            ReadString(table.RootElement, "PrimaryIdAttribute") ?? throw new InvalidOperationException("Accommodation identifier is not configured."));
+    }
+
+    internal static string BuildAccommodationOptionsQuery(string entitySet, string primaryId) =>
+        $"{entitySet}?$select={primaryId},fvsd_name,fvsd_accommodationcategory&$filter=statecode eq 0&$orderby=fvsd_accommodationcategory asc,fvsd_name asc&$top=5000";
+
+    internal static IReadOnlyList<StudentPlanAccommodationOption> ParseAccommodationOptions(JsonElement root, string primaryId) =>
+        root.GetProperty("value").EnumerateArray()
+            .Select(row => new StudentPlanAccommodationOption(
+                ReadGuid(row, primaryId) ?? Guid.Empty,
+                ReadString(row, "fvsd_name") ?? string.Empty,
+                ReadFormattedString(row, "fvsd_accommodationcategory") ?? ReadString(row, "fvsd_accommodationcategory") ?? "Other"))
+            .Where(option => option.Id != Guid.Empty && !string.IsNullOrWhiteSpace(option.Name))
+            .OrderBy(option => option.Category, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(option => option.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    internal static IReadOnlyList<string> ValidateAccommodationSelections(IReadOnlyList<string>? requested, IReadOnlyList<string> current, IReadOnlyList<StudentPlanAccommodationOption> options)
+    {
+        if (requested is null) throw new ArgumentException("Reload the accommodations before saving.");
+        var available = options.Select(option => option.Name).Concat(current)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(name => name, StringComparer.OrdinalIgnoreCase);
+        var names = NormalizeConditionNames(requested);
+        if (names.Any(name => !available.ContainsKey(name))) throw new ArgumentException("Select available accommodations.");
+        return names.Select(name => available[name]).ToArray();
+    }
+
     private async Task<StudentPlanCodingResponse> LoadStudentPlanCodingAsync(
         Guid studentId,
         Guid planId,
         CancellationToken cancellationToken)
     {
+        var accommodationSchema = await LoadAccommodationSchemaAsync(cancellationToken);
         var documents = await Task.WhenAll(
             GetJsonAsync(BuildStudentPlanCodingQuery(studentId), cancellationToken),
             GetJsonAsync(BuildSpedCategoryOptionsQuery(), cancellationToken),
-            GetJsonAsync(BuildSpedConditionOptionsQuery(), cancellationToken));
+            GetJsonAsync(BuildSpedConditionOptionsQuery(), cancellationToken),
+            GetJsonAsync(BuildAccommodationOptionsQuery(accommodationSchema.EntitySet, accommodationSchema.PrimaryId), cancellationToken));
         using var studentDocument = documents[0];
         using var categoriesDocument = documents[1];
         using var conditionsDocument = documents[2];
+        using var accommodationsDocument = documents[3];
         var studentRows = studentDocument.RootElement.GetProperty("value");
         if (studentRows.GetArrayLength() != 1)
         {
@@ -4762,14 +4940,15 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         }
 
         var student = studentRows[0];
+        var accommodations = ParseConditionNames(ReadString(student, "fvsd_accomodations"));
+        var accommodationOptions = ParseAccommodationOptions(accommodationsDocument.RootElement, accommodationSchema.PrimaryId);
         var categories = ParseSpedCategoryOptions(categoriesDocument.RootElement);
         var conditionOptions = ParseSpedConditionOptions(conditionsDocument.RootElement);
         var primaryCategoryName = ReadString(student, "fvsd_spedseriesname");
-        var primaryCategoryId = categories.FirstOrDefault(category =>
-            string.Equals(category.Name, primaryCategoryName, StringComparison.OrdinalIgnoreCase))?.Id;
+        var primaryCategoryId = ResolvePrimarySpedCategory(primaryCategoryName, categories)?.Id;
         var primary = new StudentPlanCodingGroup(
             "Primary",
-            "Primary SPED",
+            "Primary SPED coding",
             primaryCategoryId,
             primaryCategoryName,
             ParseConditionNames(ReadString(student, "fvsd_spedconditions")),
@@ -4779,24 +4958,31 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             CreateCodingGroup(
                 student,
                 "One",
-                "First Additional",
+                "1st additional SPED coding",
                 "fvsd_additionalspedcategoryone",
                 "fvsd_additionalspedconditionsone",
                 "fvsd_additionalspedobservationsone"),
             CreateCodingGroup(
                 student,
                 "Two",
-                "Second Additional",
+                "2nd additional SPED coding",
                 "fvsd_additionalspedcategorytwo",
                 "fvsd_additionalspedconditionstwo",
                 "fvsd_additionalspedobservationstwo"),
             CreateCodingGroup(
                 student,
                 "Three",
-                "Third Additional",
+                "3rd additional SPED coding",
                 "fvsd_additionalspedcategorythree",
                 "fvsd_additionalspedconditionsthree",
-                "fvsd_additionalspedobservationsthree")
+                "fvsd_additionalspedobservationsthree"),
+            CreateCodingGroup(
+                student,
+                "Four",
+                "4th additional SPED coding",
+                "fvsd_additionalspedcategoryfour",
+                "fvsd_additionalspedconditionsfour",
+                "fvsd_additionalspedobservationsfour")
         };
         var eTag = ReadString(student, "@odata.etag")
             ?? throw new InvalidOperationException("Dataverse did not return a concurrency token for the student details record.");
@@ -4806,7 +4992,17 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             primary,
             additionalGroups,
             categories,
-            conditionOptions);
+            conditionOptions,
+            accommodations,
+            accommodationOptions);
+    }
+
+    internal static StudentPlanCodingCategoryOption? ResolvePrimarySpedCategory(string? savedName, IReadOnlyList<StudentPlanCodingCategoryOption> categories)
+    {
+        var exact = categories.FirstOrDefault(category => string.Equals(category.Name, savedName, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null || string.IsNullOrWhiteSpace(savedName)) return exact;
+        var match = Regex.Match(savedName, @"^\s*Code\s+(\d+)\s*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return match.Success ? categories.FirstOrDefault(category => category.Code.Trim() == match.Groups[1].Value) : null;
     }
 
     private static IReadOnlyList<StudentPlanCodingCategoryOption> ParseSpedCategoryOptions(JsonElement root) =>
@@ -4851,6 +5047,17 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 ?? ReadFormattedString(student, $"_{categoryProperty}_value"),
             ParseConditionNames(ReadString(student, conditionsProperty)),
             ReadString(student, observationsProperty));
+
+    internal static void ValidateAdditionalCodingSequence(IReadOnlyList<Guid?> categoryIds)
+    {
+        for (var index = 1; index < categoryIds.Count; index++)
+        {
+            if (categoryIds[index] is not null && categoryIds[index - 1] is null)
+            {
+                throw new ArgumentException($"Select additional SPED category {index} before selecting category {index + 1}.");
+            }
+        }
+    }
 
     private static NormalizedCodingGroup NormalizeCodingGroupCommand(StudentPlanCodingGroupCommand? command) =>
         command?.CategoryId is Guid categoryId

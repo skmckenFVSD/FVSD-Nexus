@@ -110,13 +110,19 @@ public sealed record StudentPlanDetails(
     decimal? FallAttendance,
     decimal? WinterAttendance,
     decimal? SpringAttendance,
-    DateTimeOffset? ModifiedOn);
+    DateTimeOffset? ModifiedOn,
+    bool? ParentalGuardianConsent = null,
+    bool? BehaviourSupportPlanInPlace = null);
 
 public sealed record StudentPlanModulesResponse(
     Guid PlanId,
     string ETag,
     StudentPlanDetails Details,
     IReadOnlyList<StudentPlanModuleState> Modules);
+
+public sealed record StudentPlanConsentSupportCommand(
+    bool? ParentalGuardianConsent,
+    bool? BehaviourSupportPlanInPlace);
 
 public sealed record StudentPlanAttendanceCommand(
     int? FallAttendance,
@@ -145,12 +151,32 @@ public sealed record StudentPlanSignature(
     string StateLabel,
     int StatusCode,
     string StatusLabel,
-    string? ETag);
+    string? ETag,
+    bool DesignatedInPersonAccount = false);
 
 public sealed record StudentPlanSignaturesResponse(
     Guid PlanId,
     string SchoolYear,
-    IReadOnlyList<StudentPlanSignature> Signatures);
+    IReadOnlyList<StudentPlanSignature> Signatures,
+    IReadOnlyList<string>? Warnings = null,
+    StudentPlanSignatureEnvelope? Envelope = null)
+{
+    public bool CanSendForSignature => SignatureReadinessIssues.Count == 0 && Envelope?.HasActiveEnvelope != true;
+    public IReadOnlyList<string> SignatureReadinessIssues => StudentPlanSignatureDesignation.ReadinessIssues(Signatures);
+}
+
+public sealed record StudentPlanSignatureEnvelope(
+    [property: System.Text.Json.Serialization.JsonIgnore] string? DocuSignEnvelopeId,
+    DateOnly? SignatureRequestDate,
+    DateOnly? SignatureCompletedDate)
+{
+    public bool HasActiveEnvelope => !string.IsNullOrWhiteSpace(DocuSignEnvelopeId);
+    public bool CanCheckStatus => HasActiveEnvelope && SignatureRequestDate.HasValue;
+    public string? RunVersion => HasActiveEnvelope
+        ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+            $"{DocuSignEnvelopeId}|{SignatureRequestDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}")))
+        : null;
+}
 
 public sealed record StudentPlanSignatureChoiceOption(
     int Value,
@@ -167,7 +193,8 @@ public sealed record StudentPlanSignatureCommand(
     string SignatoryEmail,
     int SignatoryOrder,
     bool AllowComments,
-    string? ETag = null);
+    string? ETag = null,
+    bool DesignatedInPersonAccount = false);
 
 public sealed record StudentPlanSignatureOrderItem(
     Guid Id,
@@ -524,13 +551,17 @@ public sealed record StudentPlanCodingGroup(
     IReadOnlyList<string> Conditions,
     string? Observations);
 
+public sealed record StudentPlanAccommodationOption(Guid Id, string Name, string Category);
+
 public sealed record StudentPlanCodingResponse(
     Guid PlanId,
     string ETag,
     StudentPlanCodingGroup Primary,
     IReadOnlyList<StudentPlanCodingGroup> AdditionalGroups,
     IReadOnlyList<StudentPlanCodingCategoryOption> Categories,
-    IReadOnlyList<StudentPlanCodingConditionOption> ConditionOptions);
+    IReadOnlyList<StudentPlanCodingConditionOption> ConditionOptions,
+    IReadOnlyList<string> Accommodations,
+    IReadOnlyList<StudentPlanAccommodationOption> AccommodationOptions);
 
 public sealed record StudentPlanCodingGroupCommand(
     Guid? CategoryId,
@@ -541,7 +572,9 @@ public sealed record StudentPlanCodingCommand(
     IReadOnlyList<string>? PrimaryConditions,
     StudentPlanCodingGroupCommand? AdditionalOne,
     StudentPlanCodingGroupCommand? AdditionalTwo,
-    StudentPlanCodingGroupCommand? AdditionalThree);
+    StudentPlanCodingGroupCommand? AdditionalThree,
+    StudentPlanCodingGroupCommand? AdditionalFour = null,
+    [property: System.Text.Json.Serialization.JsonRequired] IReadOnlyList<string>? Accommodations = null);
 
 public sealed record StudentPlanDocument(
     Guid Id,

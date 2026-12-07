@@ -27,7 +27,7 @@ The contracts below describe responsibilities and states, not final implementati
 
 | Component | Required variants and states |
 |---|---|
-| Button | Primary, secondary, ghost, danger, danger-soft; small and medium sizes; hover, focus, busy and disabled. |
+| Button | Primary, secondary, ghost, danger, danger-soft; small and medium sizes; hover, focus, busy and disabled. Icons use 16px sizing and labels inherit the shared control typography, including inside feature headers. Small controls have a 36px desktop minimum and 44px touch minimum. Feature-specific legacy button selectors must exclude `.ui-button`. |
 | Icon button | Standard and compact; accessible name; tooltip; selected/pressed where applicable. |
 | Field | Text, number, date, email, select and text area; label, required, helper, error and disabled. |
 | Checkbox/toggle | Labelled binary state; neutral styling unless the state is genuinely success/danger. |

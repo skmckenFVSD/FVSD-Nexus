@@ -19,6 +19,10 @@ public sealed record StudentPlanPdfSource(
     IReadOnlyList<StudentPlanModuleState> IncludedModules,
     IReadOnlySet<Guid> NotesAfterSectionModuleIds)
 {
+    // The opening document section contains two independently selected modules.
+    // Renderers use this composition so the screen and exported document agree.
+    public IReadOnlyList<StudentPlanDocumentSection> DocumentSections => StudentPlanDocumentSections.Compose(IncludedModules);
+
     public static StudentPlanPdfSource Create(
         DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
         Guid teacherSectionId, Guid studentId, StudentPlanModulesResponse plan,
@@ -36,6 +40,24 @@ public sealed record StudentPlanPdfSource(
         notes.ExceptWith(excluded);
         return new(accessContext, developmentRole, isDeveloper, teacherSectionId, studentId, plan, included, notes);
     }
+}
+
+public sealed record StudentPlanDocumentSection(string Key, IReadOnlyList<StudentPlanModuleState> Modules);
+
+public static class StudentPlanDocumentSections
+{
+    public static IReadOnlyList<StudentPlanDocumentSection> Compose(IReadOnlyList<StudentPlanModuleState> modules)
+    {
+        var opening = modules.Where(module => IsOpeningModule(module.Name))
+            .OrderBy(module => module.Name == "Student Details" ? 0 : 1).ToArray();
+        var sections = new List<StudentPlanDocumentSection>();
+        if (opening.Length > 0) sections.Add(new("opening", opening));
+        sections.AddRange(modules.Where(module => !IsOpeningModule(module.Name))
+            .Select(module => new StudentPlanDocumentSection(module.Id.ToString("D"), [module])));
+        return sections;
+    }
+
+    private static bool IsOpeningModule(string name) => name is "Student Details" or "Signatures";
 }
 
 public sealed record StudentPlanPdfDocument(byte[] Content);

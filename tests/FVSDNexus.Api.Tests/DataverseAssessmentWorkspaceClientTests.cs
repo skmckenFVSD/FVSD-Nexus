@@ -514,11 +514,38 @@ public sealed class DataverseAssessmentWorkspaceClientTests
         Assert.Contains("fvsd_spedseriesname", student, StringComparison.Ordinal);
         Assert.Contains("fvsd_additionalspedcategoryone", student, StringComparison.Ordinal);
         Assert.Contains("fvsd_additionalspedobservationsthree", student, StringComparison.Ordinal);
+        Assert.Contains("_fvsd_additionalspedcategoryfour_value", student, StringComparison.Ordinal);
+        Assert.Contains("fvsd_additionalspedconditionsfour", student, StringComparison.Ordinal);
+        Assert.Contains("fvsd_additionalspedobservationsfour", student, StringComparison.Ordinal);
+        Assert.Contains("fvsd_additionalspedcategoryfour($select=", student, StringComparison.Ordinal);
         Assert.Contains("fvsd_powerschoolcodemappings", categories, StringComparison.Ordinal);
         Assert.Contains("fvsd_mappingtype eq 1", categories, StringComparison.Ordinal);
         Assert.Contains("fvsd_spedconditions", conditions, StringComparison.Ordinal);
         Assert.Contains("fvsd_conditiondetails", conditions, StringComparison.Ordinal);
         Assert.Contains("$expand=fvsd_spedcategory", conditions, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Additional_coding_accepts_up_to_four_contiguous_categories(int selectedCount)
+    {
+        var ids = Enumerable.Range(0, 4).Select(index => index < selectedCount ? (Guid?)Guid.NewGuid() : null).ToArray();
+        DataverseAssessmentWorkspaceClient.ValidateAdditionalCodingSequence(ids);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Additional_coding_rejects_a_gap_before_a_later_category(int missingIndex)
+    {
+        var ids = Enumerable.Range(0, 4).Select(_ => (Guid?)Guid.NewGuid()).ToArray();
+        ids[missingIndex] = null;
+        Assert.Throws<ArgumentException>(() => DataverseAssessmentWorkspaceClient.ValidateAdditionalCodingSequence(ids));
     }
 
     [Fact]

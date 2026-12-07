@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { DragEvent, FormEvent } from 'react'
+import type { DragEvent, FormEvent, ReactNode } from 'react'
 import {
   Accessibility,
   ArrowLeft,
@@ -19,6 +19,7 @@ import {
   GripVertical,
   ImageIcon,
   LockKeyhole,
+  ListChecks,
   PanelsTopLeft,
   Paperclip,
   PencilLine,
@@ -37,6 +38,7 @@ import {
 import type { IppPreviewContext } from './IppPreview'
 import { Button } from './components/ui'
 import { StudentPlanDocumentPreview } from './StudentPlanDocumentPreview'
+import { StudentPlanGoals } from './StudentPlanGoals'
 
 type StudentPlanHistoryRecord = {
   id: string
@@ -68,6 +70,8 @@ type StudentPlanDetails = {
   principalAtPlan?: string | null
   parentOrGuardianName?: string | null
   parentOrGuardianEmail?: string | null
+  parentalGuardianConsent?: boolean | null
+  behaviourSupportPlanInPlace?: boolean | null
   fallAttendance?: number | null
   winterAttendance?: number | null
   springAttendance?: number | null
@@ -79,6 +83,11 @@ type StudentPlanModulesResponse = {
   eTag: string
   details: StudentPlanDetails
   modules: StudentPlanModule[]
+}
+
+type StudentPlanConsentSupportCommand = {
+  parentalGuardianConsent: boolean
+  behaviourSupportPlanInPlace: boolean
 }
 
 type StudentPlanAttendanceCommand = {
@@ -98,6 +107,7 @@ type StudentPlanSignatureRecord = {
   signatoryEmail: string
   signatoryOrder: number
   signatoryAddedOrder: number
+  designatedInPersonAccount: boolean
   allowComments: boolean
   dateRequested?: string | null
   dateSigned?: string | null
@@ -112,7 +122,19 @@ type StudentPlanSignaturesResponse = {
   planId: string
   schoolYear: string
   signatures: StudentPlanSignatureRecord[]
+  warnings?: string[] | null
+  canSendForSignature: boolean
+  signatureReadinessIssues: string[]
+  envelope?: {
+    signatureRequestDate: string | null
+    signatureCompletedDate: string | null
+    hasActiveEnvelope: boolean
+    canCheckStatus: boolean
+    runVersion: string | null
+  } | null
 }
+
+type StudentPlanEnvelopeStatusResponse = { status: string; checkedAt: string; runVersion: string }
 
 type StudentPlanSignatureChoiceOption = {
   value: number
@@ -131,6 +153,7 @@ type StudentPlanSignatureCommand = {
   signatoryEmail: string
   signatoryOrder: number
   allowComments: boolean
+  designatedInPersonAccount: boolean
 }
 
 type StudentPlanScreenerResult = {
@@ -482,6 +505,8 @@ type StudentPlanCodingGroup = {
   observations?: string | null
 }
 
+type StudentPlanAccommodationOption = { id: string; name: string; category: string }
+
 type StudentPlanCodingResponse = {
   planId: string
   eTag: string
@@ -489,6 +514,8 @@ type StudentPlanCodingResponse = {
   additionalGroups: StudentPlanCodingGroup[]
   categories: StudentPlanCodingCategoryOption[]
   conditionOptions: StudentPlanCodingConditionOption[]
+  accommodations: string[]
+  accommodationOptions: StudentPlanAccommodationOption[]
 }
 
 type StudentPlanCodingGroupCommand = {
@@ -502,6 +529,8 @@ type StudentPlanCodingCommand = {
   additionalOne: StudentPlanCodingGroupCommand
   additionalTwo: StudentPlanCodingGroupCommand
   additionalThree: StudentPlanCodingGroupCommand
+  additionalFour: StudentPlanCodingGroupCommand
+  accommodations: string[]
 }
 
 type StudentPlanDocument = {
@@ -547,7 +576,8 @@ function formatAttendance(value?: number | null) {
 
 function formatPlanDate(value?: string | null) {
   if (!value) return '—'
-  const date = new Date(value)
+  // Date-only Dataverse values represent a calendar day, not UTC midnight.
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value)
   if (Number.isNaN(date.getTime())) return '—'
   return new Intl.DateTimeFormat('en-CA', {
     month: 'long',
@@ -639,9 +669,12 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [codingLoading, setCodingLoading] = useState(false)
   const [codingError, setCodingError] = useState<string | null>(null)
   const [codingDialogOpen, setCodingDialogOpen] = useState(false)
+  const [consentSupportDialogOpen, setConsentSupportDialogOpen] = useState(false)
   const [attendanceDialogOpen, setAttendanceDialogOpen] = useState(false)
   const [signatures, setSignatures] = useState<StudentPlanSignaturesResponse | null>(null)
   const [signaturesLoading, setSignaturesLoading] = useState(false)
+  const [signatureManagerOpen, setSignatureManagerOpen] = useState(false)
+  const manageSignaturesButtonRef = useRef<HTMLButtonElement>(null)
   const [signaturesError, setSignaturesError] = useState<string | null>(null)
   const [signatureOptions, setSignatureOptions] = useState<StudentPlanSignatureOptionsResponse | null>(null)
   const [signatureOptionsLoading, setSignatureOptionsLoading] = useState(false)
@@ -683,6 +716,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     setPlanId(context.planId)
     setModuleState(null)
     setActiveModuleId(null)
+    setSignatureManagerOpen(false)
     setManageOpen(false)
     setError(null)
     setNotice(null)
@@ -728,6 +762,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     setCodingError(null)
     setCodingDialogOpen(false)
     setAttendanceDialogOpen(false)
+    setConsentSupportDialogOpen(false)
     setSignatures(null)
     setSignaturesError(null)
     setSignatureOptions(null)
@@ -756,7 +791,15 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     () => moduleState?.modules.filter((module) => module.selected) ?? [],
     [moduleState],
   )
-  const activeModule = selectedModules.find((module) => module.id === activeModuleId) ?? selectedModules[0]
+  const navigationModules = selectedModules.filter((module) => module.name !== 'Signatures')
+  const activeModule = navigationModules.find((module) => module.id === activeModuleId) ?? navigationModules[0]
+  const studentDetailsModule = selectedModules.find(module => module.name === 'Student Details')
+  const signaturesModule = selectedModules.find(module => module.name === 'Signatures')
+  const isOpeningSection = activeModule?.name === 'Student Details' || activeModule?.name === 'Signatures'
+  const signatureManagerVisible = signatureManagerOpen && isOpeningSection
+  useEffect(() => {
+    if (!isOpeningSection) setSignatureManagerOpen(false)
+  }, [isOpeningSection])
   const activeModuleDescription = activeModule
     ? normalizePlanDescription(activeModule.frontFacingDescription || activeModule.description)
     : ''
@@ -943,7 +986,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   }, [activeModule?.name, context.studentId, context.teacherSectionId, interventions?.planId, planId])
 
   useEffect(() => {
-    if (!planId || activeModule?.name !== 'Signatures' || signatures?.planId === planId) return
+    if (!planId || !isOpeningSection || !signaturesModule || signatures?.planId === planId) return
     const controller = new AbortController()
     setSignaturesLoading(true)
     setSignaturesError(null)
@@ -952,13 +995,17 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       { credentials: 'include', signal: controller.signal },
     ).then(async (response) => {
       if (!response.ok) throw new Error(await readError(response))
-      setSignatures(await response.json() as StudentPlanSignaturesResponse)
+      const next = await response.json() as StudentPlanSignaturesResponse
+      if (!controller.signal.aborted) {
+        setSignaturesLoading(false)
+        setSignatures(next)
+      }
     }).catch((requestError) => {
-      if (requestError instanceof DOMException && requestError.name === 'AbortError') return
+      if (controller.signal.aborted) return
       setSignaturesError(requestError instanceof Error ? requestError.message : 'Signatures could not be loaded.')
-    }).finally(() => setSignaturesLoading(false))
+    }).finally(() => { if (!controller.signal.aborted) setSignaturesLoading(false) })
     return () => controller.abort()
-  }, [activeModule?.name, context.studentId, context.teacherSectionId, planId, signatures?.planId])
+  }, [isOpeningSection, signaturesModule?.id, context.studentId, context.teacherSectionId, planId, signatures?.planId])
 
   useEffect(() => {
     if (!planId || activeModule?.name !== 'Student Conditions and Coding' || coding?.planId === planId) return
@@ -1053,7 +1100,9 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
         return nextNotes
       })
       if (add) {
-        setActiveModuleId(module.id)
+        setActiveModuleId(module.name === 'Signatures'
+          ? next.modules.find((item) => item.selected && item.name === 'Student Details')?.id ?? null
+          : module.id)
         setNotice(`${module.name} was added to the plan.`)
       } else {
         setActiveModuleId((current) => current === module.id
@@ -1120,6 +1169,36 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
 
   const documentContentUrl = (documentId: string, download: boolean) =>
     `/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/documents/${documentId}/content?download=${download}`
+
+  const saveConsentSupport = async (command: StudentPlanConsentSupportCommand) => {
+    if (!planId || !moduleState) throw new Error('Reload the plan before updating consent and support.')
+
+    const response = await fetch(
+      `/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/consent-support`,
+      {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'If-Match': moduleState.eTag,
+        },
+        body: JSON.stringify(command),
+      },
+    )
+    if (!response.ok) {
+      const message = await readError(response)
+      if (response.status === 409) {
+        await loadModules(planId)
+        throw new Error(`${message} The current consent and support values have been reloaded.`)
+      }
+      throw new Error(message)
+    }
+
+    const next = await response.json() as StudentPlanModulesResponse
+    setModuleState(next)
+    setNotice('Consent and support were updated.')
+    setError(null)
+  }
 
   const saveAttendance = async (command: StudentPlanAttendanceCommand) => {
     if (!planId || !moduleState) throw new Error('Reload the plan before updating attendance.')
@@ -1225,10 +1304,11 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       throw new Error(message)
     }
 
-    setSignatures(await response.json() as StudentPlanSignaturesResponse)
+    const next = await response.json() as StudentPlanSignaturesResponse
+    setSignatures(next)
     setSignaturesError(null)
     setNotice('The signature was removed from the annual plan.')
-    setError(null)
+    setError(next.warnings?.length ? next.warnings.join(' ') : null)
   }
 
   const reorderSignatures = async (ordered: StudentPlanSignatureRecord[]) => {
@@ -1260,6 +1340,20 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     setNotice('The signature routing order was updated.')
     setError(null)
     return next
+  }
+
+  const checkSignatureEnvelopeStatus = async (signal: AbortSignal) => {
+    if (!planId) throw new Error('Open the annual plan before checking signature status.')
+    const response = await fetch(
+      `/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/signatures/envelope-status`,
+      { credentials: 'include', signal },
+    )
+    if (!response.ok) {
+      const message = await readError(response)
+      if (response.status === 409) setSignatures(null)
+      throw new Error(message)
+    }
+    return await response.json() as StudentPlanEnvelopeStatusResponse
   }
 
   const loadOralReadingFluencyOptions = async () => {
@@ -1653,6 +1747,29 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     setError(null)
   }
 
+  const fetchCurrentCoding = async () => {
+    if (!planId) throw new Error('Reload the plan before editing coding and conditions.')
+    const response = await fetch(
+      `/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/coding`,
+      { credentials: 'include' },
+    )
+    if (!response.ok) throw new Error(await readError(response))
+    return await response.json() as StudentPlanCodingResponse
+  }
+
+  const openCodingDialog = async () => {
+    setCodingLoading(true)
+    setCodingError(null)
+    try {
+      setCoding(await fetchCurrentCoding())
+      setCodingDialogOpen(true)
+    } catch (requestError) {
+      setCodingError(requestError instanceof Error ? requestError.message : 'Coding and conditions could not be loaded.')
+    } finally {
+      setCodingLoading(false)
+    }
+  }
+
   const saveCoding = async (command: StudentPlanCodingCommand) => {
     if (!planId || !coding) throw new Error('Reload the coding and conditions section before saving changes.')
 
@@ -1787,11 +1904,11 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
           </dl>
           {error ? <div className="error-banner"><CircleAlert size={18} />{error}</div> : null}
           <div className="ipp-create-actions">
-            <button type="button" className="outline-button" onClick={onBackToClassAssignment}>Cancel</button>
-            <button type="button" className="primary-button" onClick={() => void createPlan()} disabled={creating}>
-              {creating ? <RefreshCw className="spin" size={17} /> : <FilePlus2 size={17} />}
+            <Button variant="secondary" size="small" type="button"  onClick={onBackToClassAssignment}>Cancel</Button>
+            <Button variant="primary" size="small" type="button"  onClick={() => void createPlan()} disabled={creating}>
+              {creating ? <RefreshCw className="spin" size={16} /> : <FilePlus2 size={16} />}
               {creating ? 'Creating annual plan…' : 'Create annual plan'}
-            </button>
+            </Button>
           </div>
         </article>
       </section>
@@ -1850,7 +1967,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
 
         {loading && !moduleState ? <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading plan modules…</div> : (
           <nav className="ipp-module-tabs" aria-label="Selected plan modules">
-            {selectedModules.map((module) => (
+            {navigationModules.map((module) => (
               <Button
                 variant={module.id === activeModule?.id ? 'primary' : 'secondary'} size="small"
                 key={module.id}
@@ -1858,7 +1975,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
                 aria-current={module.id === activeModule?.id ? 'page' : undefined}
                 disabled={documentsOpen}
                 title={documentsOpen ? 'Close the document panel before changing sections.' : undefined}
-                onClick={() => setActiveModuleId(module.id)}
+                onClick={() => { setSignatureManagerOpen(false); setActiveModuleId(module.id) }}
               >
                 {module.name}
               </Button>
@@ -1907,21 +2024,21 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
                         </div>
                         <div className="ipp-module-option-actions">
                             {module.selected ? (
-                              <button
+                              <Button variant={includedInExport ? 'primary' : 'danger-soft'} size="small"
                                 type="button"
-                                className={`ipp-module-export-toggle ${includedInExport ? 'included' : 'excluded'}`}
+
                                 aria-pressed={includedInExport}
                                 aria-label={`${module.name}: ${includedInExport ? 'included in' : 'excluded from'} the final document`}
                                 title={includedInExport ? 'Included in final document' : 'Excluded from final document'}
                                 onClick={() => toggleModuleExport(module.id)}
                               >
-                                {includedInExport ? <FileCheck2 size={15} /> : <FileX2 size={15} />}
-                              </button>
+                                {includedInExport ? <FileCheck2 size={16} /> : <FileX2 size={16} />}
+                              </Button>
                             ) : null}
                             {module.selected && sectionNoteModuleNames.has(module.name) ? (
-                              <button
+                              <Button variant={notesAfterSection ? 'primary' : 'secondary'} size="small"
                                 type="button"
-                                className={`ipp-module-notes-toggle ${notesAfterSection ? 'after-section' : 'with-comments'}`}
+
                                 aria-pressed={notesAfterSection}
                                 aria-label={`${module.name} notes: ${notesAfterSection ? 'print after this section' : 'print within Teacher Comments and Next Steps'}`}
                                 title={notesAfterSection
@@ -1929,29 +2046,29 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
                                   : 'Notes print within Teacher Comments and Next Steps'}
                                 onClick={() => toggleModuleNotesPlacement(module.id)}
                               >
-                                {notesAfterSection ? <StickyNoteCheck size={15} /> : <StickyNoteOff size={15} />}
-                              </button>
+                                {notesAfterSection ? <StickyNoteCheck size={16} /> : <StickyNoteOff size={16} />}
+                              </Button>
                             ) : null}
                           {module.selected ? (
-                            <button
+                            <Button variant={module.locked ? 'secondary' : 'danger-soft'} size="small"
                               type="button"
-                              className="ipp-module-remove"
+
                               disabled={!module.canRemove || changingModuleId === module.id}
                               onClick={() => void changeModule(module, false)}
                             >
-                              {changingModuleId === module.id ? <RefreshCw className="spin" size={15} /> : module.locked ? <LockKeyhole size={15} /> : <Trash2 size={15} />}
+                              {changingModuleId === module.id ? <RefreshCw className="spin" size={16} /> : module.locked ? <LockKeyhole size={16} /> : <Trash2 size={16} />}
                               {module.locked ? 'Required' : 'Remove'}
-                            </button>
+                            </Button>
                           ) : (
-                            <button
+                            <Button variant="primary" size="small"
                               type="button"
-                              className="ipp-module-add"
+
                               disabled={!module.available || changingModuleId === module.id}
                               onClick={() => void changeModule(module, true)}
                             >
-                              {changingModuleId === module.id ? <RefreshCw className="spin" size={15} /> : <Plus size={15} />}
+                              {changingModuleId === module.id ? <RefreshCw className="spin" size={16} /> : <Plus size={16} />}
                               Add
-                            </button>
+                            </Button>
                           )}
                         </div>
                       </article>
@@ -1965,12 +2082,14 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
         ) : null}
       </section>
 
-      <div className={`ipp-document-layout${documentsOpen ? ' documents-open' : ''}`} hidden={manageOpen && Boolean(moduleState)}>
+      <div className={`ipp-document-layout${documentsOpen ? ' documents-open' : ''}${signatureManagerVisible ? ' signature-manager-open' : ''}`} hidden={manageOpen && Boolean(moduleState)}>
       {activeModule ? (
-        <article className="ipp-active-module">
-          <header>
-            <div className="ipp-active-module-icon">
-              {activeModule.name === 'Screener Results'
+        <article className={isOpeningSection ? 'ipp-active-module ipp-plan-opening' : 'ipp-active-module ipp-plan-single'}>
+          <div className={isOpeningSection ? 'ipp-opening-content' : 'ipp-single-module'}>
+          {!isOpeningSection ? <PlanSectionHeader
+            title={activeModule.name}
+            description={activeModuleDescription || (activeModule.name === 'Empower Reading' ? empowerReading?.sectionDescription : activeModule.name === 'Mathematics' ? mathematics?.sectionDescription : activeModule.name === 'FMCS Foundations' ? fmcsFoundations?.sectionDescription : activeModule.name === 'Goals and Objectives' ? 'Long-term goals and short-term objectives that guide learning, support, and progress.' : '') || ''}
+            icon={activeModule.name === 'Screener Results'
                 ? <ChartNoAxesCombined size={20} />
                 : activeModule.name === 'Oral Reading Fluency (ORF)'
                   ? <BookOpen size={20} />
@@ -1986,54 +2105,76 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
                   ? <Star size={20} />
                 : activeModule.name === 'Teacher Comment and Next Steps'
                   ? <StickyNoteCheck size={20} />
-                : activeModule.name === 'Intervention Focus'
+                : activeModule.name === 'Intervention Focus' || activeModule.name === 'Goals and Objectives'
                   ? <Target size={20} />
                 : activeModule.name === 'Student Conditions and Coding'
                   ? <Accessibility size={20} />
                 : activeModule.name === 'Signatures'
                   ? <Signature size={20} />
                   : <UserRound size={20} />}
+            action={
+              activeModule.name === 'Student Conditions and Coding' ? <Button variant="secondary" size="small" icon={<PencilLine size={16} />} onClick={() => void openCodingDialog()} disabled={codingLoading}>Update coding and conditions</Button> :
+              activeModule.name === 'Oral Reading Fluency (ORF)' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openOralReadingFluencyDialog(null)}>Add ORF result</Button> :
+              activeModule.name === 'Word Study' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openWordStudyDialog(null)}>Add Word Study record</Button> :
+              activeModule.name === 'Writing Snapshot' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openWritingSnapshotDialog(null)}>Add writing snapshot</Button> :
+              activeModule.name === 'Teacher Comment and Next Steps' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openTeacherCommentDialog(null)} disabled={teacherCommentSectionOptions.length === 0}>Add comment</Button> :
+              activeModule.name === 'Intervention Focus' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openInterventionDialog(null)}>Add intervention</Button> : null
+            }
+          /> : null}
+          {isOpeningSection ? (
+            <div className="ipp-opening-sections">
+              {studentDetailsModule ? <section className="ipp-opening-section ipp-opening-details" aria-labelledby="ipp-opening-details-heading">
+                <PlanSectionHeader title="Student Details" titleId="ipp-opening-details-heading" icon={<UserRound size={20} aria-hidden="true" />} description={normalizePlanDescription(studentDetailsModule.frontFacingDescription || studentDetailsModule.description)} />
+                <StudentDetailsDocument
+                  context={context}
+                  details={moduleState?.details}
+                  onUpdateAttendance={() => setAttendanceDialogOpen(true)}
+                  onUpdateConsentSupport={() => setConsentSupportDialogOpen(true)}
+                />
+              </section> : null}
+              {signaturesModule ? <section className="ipp-opening-section ipp-opening-signatures" aria-labelledby="ipp-opening-signatures-heading">
+                <PlanSectionHeader title="Signatures" titleId="ipp-opening-signatures-heading" icon={<Signature size={20} aria-hidden="true" />} description={normalizePlanDescription(signaturesModule.frontFacingDescription || signaturesModule.description)} action={!signatureManagerVisible ? <Button ref={manageSignaturesButtonRef} variant="secondary" size="small" icon={<Signature size={16} aria-hidden="true" />} aria-expanded={false} onClick={() => setSignatureManagerOpen(true)}>Manage signatures</Button> : null} />
+                <SignaturesDocument
+                  managerOpen={signatureManagerVisible}
+                  onManagerOpenChange={(open) => {
+                    setSignatureManagerOpen(open)
+                    if (!open) {
+                      setActiveModuleId(studentDetailsModule?.id ?? null)
+                      requestAnimationFrame(() => manageSignaturesButtonRef.current?.focus({ preventScroll: true }))
+                    }
+                  }}
+                  onCheckStatus={checkSignatureEnvelopeStatus}
+                  response={signatures}
+                  loading={signaturesLoading || (!signatures && !signaturesError)}
+                  error={signaturesError}
+                  onAdd={() => openSignatureDialog(null)}
+                  onEdit={openSignatureDialog}
+                  onReorder={reorderSignatures}
+                />
+              </section> : null}
             </div>
-            <div>
-              <h3>{activeModule.name}</h3>
-            </div>
-            {activeModule.locked ? <strong><LockKeyhole size={13} /> Locked in plan</strong> : null}
-          </header>
-          {activeModule.name === 'Student Details' ? (
-            <StudentDetailsDocument
-              context={context}
-              details={moduleState?.details}
-              description={activeModuleDescription}
-              onUpdateAttendance={() => setAttendanceDialogOpen(true)}
-            />
           ) : activeModule.name === 'Screener Results' ? (
             <ScreenerResultsDocument
-              description={activeModuleDescription}
               response={screeners}
               loading={screenersLoading}
               error={screenersError}
             />
           ) : activeModule.name === 'Oral Reading Fluency (ORF)' ? (
             <OralReadingFluencyDocument
-              description={activeModuleDescription}
               response={oralReadingFluency}
               loading={oralReadingFluencyLoading}
               error={oralReadingFluencyError}
-              onAdd={() => openOralReadingFluencyDialog(null)}
               onEdit={openOralReadingFluencyDialog}
             />
           ) : activeModule.name === 'Word Study' ? (
             <WordStudyDocument
-              description={activeModuleDescription}
               response={wordStudy}
               loading={wordStudyLoading}
               error={wordStudyError}
-              onAdd={() => openWordStudyDialog(null)}
               onEdit={openWordStudyDialog}
             />
           ) : activeModule.name === 'Empower Reading' ? (
             <EmpowerReadingDocument
-              description={activeModuleDescription || empowerReading?.sectionDescription || ''}
               response={empowerReading}
               loading={empowerReadingLoading}
               error={empowerReadingError}
@@ -2042,7 +2183,6 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
             />
           ) : activeModule.name === 'Mathematics' ? (
             <MathematicsDocument
-              description={activeModuleDescription || mathematics?.sectionDescription || ''}
               preferredGrade={moduleState?.details.gradeAtPlan}
               response={mathematics}
               loading={mathematicsLoading}
@@ -2052,7 +2192,6 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
             />
           ) : activeModule.name === 'FMCS Foundations' ? (
             <FmcsFoundationsDocument
-              description={activeModuleDescription || fmcsFoundations?.sectionDescription || ''}
               response={fmcsFoundations}
               loading={fmcsFoundationsLoading}
               error={fmcsFoundationsError}
@@ -2063,54 +2202,37 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
             />
           ) : activeModule.name === 'Writing Snapshot' ? (
             <WritingSnapshotDocument
-              description={activeModuleDescription}
               response={writingSnapshots}
               loading={writingSnapshotsLoading}
               error={writingSnapshotsError}
-              onAdd={() => openWritingSnapshotDialog(null)}
               onEdit={openWritingSnapshotDialog}
               contentUrl={writingSnapshotContentUrl}
             />
           ) : activeModule.name === 'Teacher Comment and Next Steps' ? (
             <TeacherCommentsDocument
-              description={activeModuleDescription}
               response={teacherComments}
               loading={teacherCommentsLoading}
               error={teacherCommentsError}
               sections={teacherCommentSectionOptions}
-              onAdd={() => openTeacherCommentDialog(null)}
               onEdit={openTeacherCommentDialog}
             />
           ) : activeModule.name === 'Student Conditions and Coding' ? (
             <CodingConditionsDocument
-              description={activeModuleDescription}
               response={coding}
               loading={codingLoading}
               error={codingError}
-              onEdit={() => setCodingDialogOpen(true)}
             />
-          ) : activeModule.name === 'Signatures' ? (
-            <SignaturesDocument
-              description={activeModuleDescription}
-              response={signatures}
-              loading={signaturesLoading}
-              error={signaturesError}
-              onAdd={() => openSignatureDialog(null)}
-              onEdit={(signature) => openSignatureDialog(signature)}
-              onReorder={reorderSignatures}
-            />
+          ) : activeModule.name === 'Goals and Objectives' ? (
+            <StudentPlanGoals key={`${context.teacherSectionId}:${context.studentId}:${planId}`} baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} />
           ) : activeModule.name === 'Intervention Focus' ? (
             <InterventionFocusDocument
-              description={activeModuleDescription}
               response={interventions}
               loading={interventionsLoading}
               error={interventionsError}
-              onAdd={() => openInterventionDialog(null)}
               onEdit={(intervention) => openInterventionDialog(intervention)}
             />
           ) : (
             <div className="ipp-module-document-body">
-              {activeModuleDescription ? <p className="ipp-module-front-description">{activeModuleDescription}</p> : null}
               <div className="ipp-module-content-placeholder">
                 <PanelsTopLeft size={24} />
                 <div>
@@ -2120,6 +2242,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               </div>
             </div>
           )}
+          </div>
         </article>
       ) : !loading ? (
         <div className="ipp-module-content-placeholder"><CircleAlert size={22} /><span>No selected module is available to open.</span></div>
@@ -2150,6 +2273,10 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       ) : null}
       </div>
 
+      {consentSupportDialogOpen && moduleState ? (
+        <ConsentSupportDialog details={moduleState.details} onClose={() => setConsentSupportDialogOpen(false)} onSave={saveConsentSupport} />
+      ) : null}
+
       {attendanceDialogOpen && moduleState ? (
         <AttendanceDialog
           details={moduleState.details}
@@ -2161,6 +2288,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       {signatureDialogOpen ? (
         <SignatureDialog
           signature={editingSignature}
+          existingDesignatedName={signatures?.signatures.find((signer) => signer.designatedInPersonAccount && signer.id !== editingSignature?.id)?.signatoryName ?? null}
           options={signatureOptions}
           optionsLoading={signatureOptionsLoading}
           optionsError={signatureOptionsError}
@@ -2234,6 +2362,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       {codingDialogOpen && coding ? (
         <CodingConditionsDialog
           response={coding}
+          onLoadAccommodationOptions={async () => (await fetchCurrentCoding()).accommodationOptions}
           onClose={() => setCodingDialogOpen(false)}
           onSave={saveCoding}
         />
@@ -2345,7 +2474,7 @@ function CompiledDocumentsPanel({
       <footer>
         {selectedDocument ? (
           <a
-            className="primary-button"
+            className="ui-button ui-button--primary ui-button--small"
             href={selectedDocumentDownloadUrl ?? undefined}
             target="_blank"
             rel="noreferrer"
@@ -2353,14 +2482,14 @@ function CompiledDocumentsPanel({
             <Download size={16} /> Download PDF
           </a>
         ) : (
-          <button
+          <Button variant="primary" size="small"
             type="button"
-            className="primary-button"
+
             disabled
             title="Document compilation will be connected after the remaining plan modules are complete."
           >
             <FilePlus2 size={16} /> Request document
-          </button>
+          </Button>
         )}
         <Button variant="secondary" size="small" onClick={onClose}>Close</Button>
       </footer>
@@ -2390,11 +2519,30 @@ function DocumentFileIcon({ fileName, mimeType }: { fileName: string; mimeType: 
   )
 }
 
-function StudentDetailsDocument({ context, details, description, onUpdateAttendance }: {
+function PlanSectionHeader({ title, titleId, description, icon, action }: {
+  title: string
+  titleId?: string
+  description: string
+  icon: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <header className="ipp-section-header">
+      <div className="ipp-active-module-icon">{icon}</div>
+      <div className="ipp-section-header-copy">
+        <h3 id={titleId}>{title}</h3>
+        {description ? <p>{description}</p> : null}
+      </div>
+      {action ? <div className="ipp-section-header-actions ipp-no-print">{action}</div> : null}
+    </header>
+  )
+}
+
+function StudentDetailsDocument({ context, details, onUpdateAttendance, onUpdateConsentSupport }: {
   context: IppPreviewContext
   details?: StudentPlanDetails
-  description: string
   onUpdateAttendance: () => void
+  onUpdateConsentSupport: () => void
 }) {
   const display = (value?: string | null) => value?.trim() || '—'
   const rows = [
@@ -2406,7 +2554,6 @@ function StudentDetailsDocument({ context, details, description, onUpdateAttenda
 
   return (
     <div className="ipp-module-document-body ipp-student-details-document">
-      {description ? <p className="ipp-module-front-description">{description}</p> : null}
       <dl className="ipp-student-detail-rows">
         {rows.map(([leftLabel, leftValue, rightLabel, rightValue]) => (
           <div className="ipp-student-detail-row" key={leftLabel}>
@@ -2415,6 +2562,20 @@ function StudentDetailsDocument({ context, details, description, onUpdateAttenda
           </div>
         ))}
       </dl>
+      <section className="ipp-attendance" aria-labelledby="ipp-consent-support-title">
+        <div className="ipp-attendance-heading">
+          <h4 id="ipp-consent-support-title">Consent and support</h4>
+          <Button variant="secondary" size="small" className="ipp-no-print" icon={<PencilLine size={16} aria-hidden="true" />} onClick={onUpdateConsentSupport}>
+            Update consent and support
+          </Button>
+        </div>
+        <dl className="ipp-student-detail-rows">
+          <div className="ipp-student-detail-row">
+            <dt>Parent or guardian consent</dt><dd>{details?.parentalGuardianConsent == null ? '—' : details.parentalGuardianConsent ? 'Yes' : 'No'}</dd>
+            <dt>Behaviour support plan in place</dt><dd>{details?.behaviourSupportPlanInPlace == null ? '—' : details.behaviourSupportPlanInPlace ? 'Yes' : 'No'}</dd>
+          </div>
+        </dl>
+      </section>
       <section className="ipp-attendance" aria-labelledby="ipp-attendance-title">
         <div className="ipp-attendance-heading">
           <h4 id="ipp-attendance-title">Attendance</h4>
@@ -2433,12 +2594,10 @@ function StudentDetailsDocument({ context, details, description, onUpdateAttenda
   )
 }
 
-function CodingConditionsDocument({ description, response, loading, error, onEdit }: {
-  description: string
+function CodingConditionsDocument({ response, loading, error }: {
   response: StudentPlanCodingResponse | null
   loading: boolean
   error: string | null
-  onEdit: () => void
 }) {
   const groups = response
     ? [response.primary, ...response.additionalGroups].filter((group) => group.categoryName)
@@ -2446,12 +2605,6 @@ function CodingConditionsDocument({ description, response, loading, error, onEdi
 
   return (
     <div className="ipp-module-document-body ipp-coding-document">
-      <div className="ipp-coding-intro">
-        {description ? <p className="ipp-module-front-description">{description}</p> : <span />}
-        <button type="button" className="ipp-no-print" onClick={onEdit} disabled={!response || loading}>
-          <PencilLine size={14} /> Update coding and conditions
-        </button>
-      </div>
       {loading ? (
         <div className="ipp-module-content-placeholder"><RefreshCw className="spin" size={20} /><span>Loading student coding and conditions…</span></div>
       ) : error ? (
@@ -2464,17 +2617,17 @@ function CodingConditionsDocument({ description, response, loading, error, onEdi
       ) : (
         <div className="ipp-coding-groups">
           {groups.map((group) => (
-            <section className="ipp-coding-group" key={group.key}>
+            <section className={`ipp-coding-group${group.key === 'Primary' ? ' ipp-coding-group-primary' : ''}`} key={group.key}>
               <h4>{group.title}</h4>
               <dl>
-                <div><dt>Category</dt><dd>{group.categoryName}</dd></div>
+                <div><dt>Coding</dt><dd>{group.categoryName}</dd></div>
                 {group.conditions.length > 0 ? (
                   <div><dt>Conditions</dt><dd>{group.conditions.join(', ')}</dd></div>
                 ) : null}
               </dl>
               {plainTextFromHtml(group.observations) ? (
                 <div className="ipp-coding-observations">
-                  <strong>Observations</strong>
+                  <strong>Goals</strong>
                   <p>{plainTextFromHtml(group.observations)}</p>
                 </div>
               ) : null}
@@ -2482,6 +2635,12 @@ function CodingConditionsDocument({ description, response, loading, error, onEdi
           ))}
         </div>
       )}
+      {response && !loading && !error ? (
+        <section className="ipp-coding-group ipp-coding-accommodations" aria-labelledby="ipp-accommodations-title">
+          <h4 id="ipp-accommodations-title">Accommodations</h4>
+          {response.accommodations?.length ? <ul className="ipp-coding-selected-names">{response.accommodations.map((name) => <li key={name}>{name}</li>)}</ul> : <p className="ipp-coding-picker-hint">Not recorded</p>}
+        </section>
+      ) : null}
     </div>
   )
 }
@@ -2492,14 +2651,15 @@ type CodingEditorGroup = {
   observations: string
 }
 
-function CodingConditionsDialog({ response, onClose, onSave }: {
+function CodingConditionsDialog({ response, onClose, onSave, onLoadAccommodationOptions }: {
   response: StudentPlanCodingResponse
+  onLoadAccommodationOptions: () => Promise<StudentPlanAccommodationOption[]>
   onClose: () => void
   onSave: (command: StudentPlanCodingCommand) => Promise<void>
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [primaryConditions, setPrimaryConditions] = useState([...response.primary.conditions])
-  const [groups, setGroups] = useState<CodingEditorGroup[]>(() => [0, 1, 2].map((index) => {
+  const [groups, setGroups] = useState<CodingEditorGroup[]>(() => [0, 1, 2, 3].map((index) => {
     const group = response.additionalGroups[index]
     return {
       categoryId: group?.categoryId ?? '',
@@ -2507,6 +2667,45 @@ function CodingConditionsDialog({ response, onClose, onSave }: {
       observations: plainTextFromHtml(group?.observations),
     }
   }))
+  const [accommodations, setAccommodations] = useState<string[]>(response.accommodations ?? [])
+  const [picker, setPicker] = useState<'primary' | 'accommodations' | number | null>(null)
+  const [pickerSearch, setPickerSearch] = useState('')
+  const pickerId = useId()
+  const pickerCloseRef = useRef<HTMLButtonElement>(null)
+  const pickerTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const openPicker = (target: 'primary' | 'accommodations' | number, trigger: HTMLButtonElement) => {
+    pickerTriggerRef.current = trigger
+    setPickerSearch('')
+    setPicker(target)
+    if (target === 'accommodations') void refreshAccommodationOptions()
+  }
+  const closePicker = () => {
+    setPicker(null)
+    requestAnimationFrame(() => pickerTriggerRef.current?.focus({ preventScroll: true }))
+  }
+  useEffect(() => {
+    if (picker !== null) pickerCloseRef.current?.focus({ preventScroll: true })
+  }, [picker])
+  const [loadedAccommodationOptions, setLoadedAccommodationOptions] = useState(response.accommodationOptions ?? [])
+  const [accommodationOptionsLoading, setAccommodationOptionsLoading] = useState(false)
+  const [accommodationOptionsError, setAccommodationOptionsError] = useState<string | null>(null)
+  const refreshAccommodationOptions = async () => {
+    setAccommodationOptionsLoading(true)
+    setAccommodationOptionsError(null)
+    try {
+      setLoadedAccommodationOptions(await onLoadAccommodationOptions())
+    } catch (error) {
+      setAccommodationOptionsError(error instanceof Error ? error.message : 'Accommodation choices could not be loaded.')
+    } finally {
+      setAccommodationOptionsLoading(false)
+    }
+  }
+  const accommodationOptions = [...loadedAccommodationOptions]
+  for (const name of response.accommodations ?? []) {
+    if (!accommodationOptions.some((option) => option.name.toLocaleLowerCase() === name.toLocaleLowerCase())) accommodationOptions.push({ id: name, name, category: 'Previously selected' })
+  }
+  const visibleAccommodations = accommodationOptions.filter((option) => `${option.category} ${option.name}`.toLocaleLowerCase().includes(pickerSearch.trim().toLocaleLowerCase()))
+  const accommodationCategories = [...new Set(visibleAccommodations.map((option) => option.category))].sort((a, b) => a.localeCompare(b))
   const [saving, setSaving] = useState(false)
   const [dialogError, setDialogError] = useState<string | null>(null)
 
@@ -2525,6 +2724,17 @@ function CodingConditionsDialog({ response, onClose, onSave }: {
       if (!names.has(name)) merged.push({ id: name, categoryId, categoryName: categoryName ?? '', name, details: null })
     }
     return merged
+  }
+
+  const highestAdditionalIndex = groups.reduce((highest, group, index) => group.categoryId ? index : highest, -1)
+  const codingSelectRefs = useRef<Array<HTMLSelectElement | null>>([])
+  const removeAdditionalCoding = (index: number) => {
+    if (saving || index !== highestAdditionalIndex) return
+    setGroups((current) => current.some((group, groupIndex) => groupIndex > index && group.categoryId)
+      ? current
+      : current.map((group, groupIndex) => groupIndex === index ? { categoryId: '', conditions: [], observations: '' } : group))
+    if (picker === index) setPicker(null)
+    requestAnimationFrame(() => codingSelectRefs.current[index]?.focus({ preventScroll: true }))
   }
 
   const togglePrimaryCondition = (name: string) => {
@@ -2558,9 +2768,11 @@ function CodingConditionsDialog({ response, onClose, onSave }: {
       setSaving(true)
       await onSave({
         primaryConditions,
+        accommodations,
         additionalOne: commandGroup(groups[0]),
         additionalTwo: commandGroup(groups[1]),
         additionalThree: commandGroup(groups[2]),
+        additionalFour: commandGroup(groups[3]),
       })
       dialogRef.current?.close()
       onClose()
@@ -2579,34 +2791,34 @@ function CodingConditionsDialog({ response, onClose, onSave }: {
     onClose()
   }
 
-  const renderConditions = (
-    options: StudentPlanCodingConditionOption[],
-    selected: string[],
-    toggle: (name: string) => void,
-  ) => options.length > 0 ? (
-    <div className="ipp-coding-condition-options">
-      {options.map((condition) => (
-        <label key={`${condition.id}-${condition.name}`}>
-          <input
-            type="checkbox"
-            checked={selected.includes(condition.name)}
-            onChange={() => toggle(condition.name)}
-            disabled={saving}
-          />
-          <span><strong>{condition.name}</strong>{condition.details ? <small>{condition.details}</small> : null}</span>
-        </label>
-      ))}
+  const renderSelectedConditions = (target: 'primary' | number, selected: string[], hasOptions: boolean, label: string) => (
+    <div className="ipp-coding-selection">
+      <div className="ipp-coding-selection-heading">
+        <span className="ipp-coding-field-label">{label}</span>
+        {hasOptions ? <Button variant="secondary" size="small" icon={<ListChecks size={16} aria-hidden="true" />} aria-label={target === 'primary' ? 'Choose primary conditions' : `Choose additional conditions ${target + 1}`} aria-expanded={picker === target} aria-controls={picker === target ? pickerId : undefined} onClick={(event) => openPicker(target, event.currentTarget)} disabled={saving}>Choose conditions</Button> : null}
+      </div>
+      {selected.length ? <ul className="ipp-coding-selected-names">{selected.map((name) => <li key={name}>{name}</li>)}</ul> : <p className="ipp-coding-picker-hint">No conditions selected.</p>}
     </div>
-  ) : <p className="ipp-coding-no-conditions">No governed conditions are configured for this category.</p>
+  )
+  const pickerGroup = typeof picker === 'number' ? groups[picker] : null
+  const pickerCategory = pickerGroup ? response.categories.find((category) => category.id === pickerGroup.categoryId) : null
+  const pickerConditions = picker === 'primary'
+    ? conditionOptions(response.primary.categoryId, response.primary.categoryName, primaryConditions)
+    : pickerGroup ? conditionOptions(pickerGroup.categoryId, pickerCategory?.name, pickerGroup.conditions) : []
+  const selectedConditions = picker === 'primary' ? primaryConditions : pickerGroup?.conditions ?? []
+  const visibleConditions = pickerConditions.filter((condition) => `${condition.name} ${plainTextFromHtml(condition.details)}`.toLocaleLowerCase().includes(pickerSearch.trim().toLocaleLowerCase()))
+  const pickerTitle = picker === 'accommodations' ? 'Choose accommodations' : picker === 'primary' ? 'Primary SPED conditions' : `${typeof picker === 'number' ? ['1st', '2nd', '3rd', '4th'][picker] : ''} additional SPED conditions`
 
   return (
     <dialog
       ref={dialogRef}
-      className="ipp-attendance-dialog ipp-coding-dialog"
+      className={`ipp-attendance-dialog ipp-coding-dialog${picker !== null ? ' has-picker' : ''}`}
       aria-labelledby="ipp-coding-dialog-title"
       onCancel={(event) => {
         event.preventDefault()
-        close()
+        if (saving) return
+        if (picker !== null) closePicker()
+        else close()
       }}
     >
       <form method="dialog" onSubmit={(event) => void submit(event)}>
@@ -2615,58 +2827,50 @@ function CodingConditionsDialog({ response, onClose, onSave }: {
             <span>Student Conditions and Coding</span>
             <h2 id="ipp-coding-dialog-title">Update coding and conditions</h2>
           </div>
-          <button type="button" aria-label="Close coding and conditions form" onClick={close} disabled={saving}><X size={18} /></button>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close coding and conditions form" onClick={close} disabled={saving}><X size={16} /></Button>
         </header>
+        <div className="ipp-coding-dialog-layout">
         <div className="ipp-attendance-dialog-body ipp-coding-dialog-body">
-          <p>The primary category is synchronized from Student Details. Select its conditions and add up to three additional category groups.</p>
+          <p>The primary category is synchronized from Student Details. Select its conditions and add up to four additional SPED coding groups.</p>
           {dialogError ? <div className="error-banner" role="alert"><CircleAlert size={18} />{dialogError}</div> : null}
 
           <section className="ipp-coding-editor-group">
-            <div className="ipp-coding-editor-heading"><strong>Primary SPED</strong><span>{response.primary.categoryName ?? 'Not recorded'}</span></div>
-            {response.primary.categoryName
-              ? renderConditions(
-                conditionOptions(response.primary.categoryId, response.primary.categoryName, response.primary.conditions),
-                primaryConditions,
-                togglePrimaryCondition,
-              )
-              : <p className="ipp-coding-no-conditions">A primary SPED category has not been synchronized for this student.</p>}
+            <div className="ipp-coding-editor-heading"><strong>Primary SPED coding</strong><span>{response.primary.categoryName ?? 'Not recorded'}</span></div>
+            {renderSelectedConditions('primary', primaryConditions, Boolean(response.primary.categoryName) && conditionOptions(response.primary.categoryId, response.primary.categoryName).length > 0, 'Conditions')}
           </section>
 
+          <div className="ipp-coding-additional-grid">
           {groups.map((group, index) => {
-            if (index > 0 && !groups[index - 1].categoryId) return null
+            if (index > 0 && !groups[index - 1].categoryId && !group.categoryId) return null
             const category = response.categories.find((item) => item.id === group.categoryId)
-            const existingGroup = response.additionalGroups[index]
             return (
               <section className="ipp-coding-editor-group" key={index}>
                 <div className="ipp-coding-editor-heading">
-                  <strong>{index === 0 ? 'First' : index === 1 ? 'Second' : 'Third'} Additional</strong>
+                  <strong>{['1st', '2nd', '3rd', '4th'][index]} additional SPED coding</strong>
                   {group.categoryId ? <span>{group.conditions.length} conditions selected</span> : null}
                 </div>
                 <label className="ipp-coding-category-field">
-                  <span>SPED Category</span>
+                  <span>Coding</span>
                   <select
+                    ref={(element) => { codingSelectRefs.current[index] = element }}
                     value={group.categoryId}
                     disabled={saving}
-                    onChange={(event) => updateGroup(index, { categoryId: event.target.value, conditions: [] })}
+                    onChange={(event) => {
+                      const categoryId = event.target.value
+                      if (!categoryId) return
+                      setPicker(null)
+                      updateGroup(index, { categoryId, conditions: [] })
+                    }}
                   >
-                    <option value="">No additional category</option>
-                    {response.categories.map((option) => <option value={option.id} key={option.id}>{option.name}</option>)}
+                    <option value="" disabled>Select coding</option>
+                    {response.categories.map((option) => <option value={option.id} key={option.id}>{/^Code\s+\d+\s*:/i.test(option.name) || !option.code?.trim() ? option.name : `Code ${option.code.trim()}: ${option.name}`}</option>)}
                   </select>
                 </label>
                 {group.categoryId ? (
                   <>
-                    <div className="ipp-coding-field-label">Conditions</div>
-                    {renderConditions(
-                      conditionOptions(
-                        group.categoryId,
-                        category?.name,
-                        existingGroup?.categoryId === group.categoryId ? existingGroup.conditions : [],
-                      ),
-                      group.conditions,
-                      (name) => toggleGroupCondition(index, name),
-                    )}
+                    {renderSelectedConditions(index, group.conditions, conditionOptions(group.categoryId, category?.name).length > 0, 'Conditions')}
                     <label className="ipp-coding-observations-field">
-                      <span>Additional observations</span>
+                      <span>Goals</span>
                       <textarea
                         rows={4}
                         value={group.observations}
@@ -2674,18 +2878,66 @@ function CodingConditionsDialog({ response, onClose, onSave }: {
                         onChange={(event) => updateGroup(index, { observations: event.target.value })}
                       />
                     </label>
+                    {index === highestAdditionalIndex ? (
+                      <Button variant="danger-soft" size="small" className="ipp-coding-remove" icon={<Trash2 size={16} aria-hidden="true" />} aria-label={`Remove additional coding ${index + 1}`} onClick={() => removeAdditionalCoding(index)} disabled={saving}>
+                        Remove coding
+                      </Button>
+                    ) : null}
                   </>
                 ) : null}
               </section>
             )
           })}
+          </div>
+          <section className="ipp-coding-editor-group" aria-labelledby="ipp-accommodation-picker-title">
+            <div className="ipp-coding-selection-heading">
+              <strong id="ipp-accommodation-picker-title">Accommodations</strong>
+              <Button variant="secondary" size="small" icon={<ListChecks size={16} aria-hidden="true" />} aria-expanded={picker === 'accommodations'} aria-controls={picker === 'accommodations' ? pickerId : undefined} onClick={(event) => openPicker('accommodations', event.currentTarget)} disabled={saving}>Choose accommodations</Button>
+            </div>
+            {accommodations.length ? <ul className="ipp-coding-selected-names">{accommodations.map((name) => <li key={name}>{name}</li>)}</ul> : <p className="ipp-coding-picker-hint">No accommodations selected.</p>}
+          </section>
+        </div>
+        {picker !== null ? (
+          <aside id={pickerId} className="ipp-coding-picker-rail" aria-labelledby={`${pickerId}-title`}>
+            <header>
+              <div><h3 id={`${pickerId}-title`}>{pickerTitle}</h3><p>{picker === 'accommodations' ? 'Tick or untick accommodations to update the selected names.' : 'Tick or untick conditions to update the selected names.'}</p></div>
+              <Button ref={pickerCloseRef} variant="ghost" size="small" className="ipp-button-on-dark" icon={<X size={16} aria-hidden="true" />} aria-label="Close selection picker" onClick={closePicker} disabled={saving} />
+            </header>
+            <div className="ipp-coding-picker-search">
+              <label className="ipp-coding-category-field"><span>Search {picker === 'accommodations' ? 'accommodations' : 'conditions'}</span><input type="search" value={pickerSearch} onChange={(event) => setPickerSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} disabled={saving} /></label>
+            </div>
+            <div className="ipp-coding-picker-options">
+              {picker === 'accommodations' && accommodationOptionsLoading ? <p className="ipp-coding-picker-hint" role="status">Loading accommodation choices…</p> : null}
+              {picker === 'accommodations' && accommodationOptionsError ? <div className="error-banner" role="alert">{accommodationOptionsError}<Button variant="secondary" size="small" onClick={() => void refreshAccommodationOptions()} disabled={accommodationOptionsLoading}>Retry</Button></div> : null}
+              {picker === 'accommodations' ? accommodationCategories.map((category) => (
+                <fieldset className="ipp-accommodation-options-group" key={category}>
+                  <legend>{category}</legend>
+                  <div className="ipp-coding-condition-options">
+                    {visibleAccommodations.filter((option) => option.category === category).sort((a, b) => a.name.localeCompare(b.name)).map((option) => (
+                      <label key={option.id} className={accommodations.some((name) => name.toLocaleLowerCase() === option.name.toLocaleLowerCase()) ? 'is-selected' : undefined}><input type="checkbox" checked={accommodations.some((name) => name.toLocaleLowerCase() === option.name.toLocaleLowerCase())} onChange={() => setAccommodations((current) => current.some((name) => name.toLocaleLowerCase() === option.name.toLocaleLowerCase()) ? current.filter((name) => name.toLocaleLowerCase() !== option.name.toLocaleLowerCase()) : [...current, option.name])} disabled={saving} /><span><strong>{option.name}</strong></span></label>
+                    ))}
+                  </div>
+                </fieldset>
+              )) : <div className="ipp-coding-condition-options">
+                {visibleConditions.map((condition) => (
+                  <label key={`${condition.id}-${condition.name}`} className={selectedConditions.includes(condition.name) ? 'is-selected' : undefined}>
+                    <input type="checkbox" checked={selectedConditions.includes(condition.name)} onChange={() => picker === 'primary' ? togglePrimaryCondition(condition.name) : typeof picker === 'number' && toggleGroupCondition(picker, condition.name)} disabled={saving} />
+                    <span><strong>{condition.name}</strong>{condition.details ? <small>{plainTextFromHtml(condition.details)}</small> : null}</span>
+                  </label>
+                ))}
+              </div>}
+              {(picker === 'accommodations' ? visibleAccommodations.length : visibleConditions.length) === 0 && !(picker === 'accommodations' && (accommodationOptionsLoading || accommodationOptionsError)) ? <p className="ipp-coding-no-conditions">{picker === 'accommodations' && !pickerSearch.trim() ? 'No active accommodations are available in SPED Accommodation.' : 'No matching options.'}</p> : null}
+            </div>
+            <div className="ipp-coding-picker-footer"><span>Selections are saved with the form.</span><Button variant="secondary" size="small" onClick={closePicker} disabled={saving}>Done</Button></div>
+          </aside>
+        ) : null}
         </div>
         <footer>
-          <button type="button" className="outline-button" onClick={close} disabled={saving}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={saving}>
+          <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving}>
             {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
             {saving ? 'Saving…' : 'Save coding and conditions'}
-          </button>
+          </Button>
         </footer>
       </form>
     </dialog>
@@ -2820,9 +3072,9 @@ function InterventionDialog({
             <span>Intervention Focus</span>
             <h2 id="ipp-intervention-dialog-title">{editing ? 'Update Intervention' : 'Add Intervention'}</h2>
           </div>
-          <button type="button" aria-label="Close intervention form" onClick={close} disabled={saving || deleting}>
-            <X size={18} />
-          </button>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close intervention form" onClick={close} disabled={saving || deleting}>
+            <X size={16} />
+          </Button>
         </header>
         <div className="ipp-attendance-dialog-body ipp-intervention-dialog-body">
           <p>{editing
@@ -2837,7 +3089,7 @@ function InterventionDialog({
             <div className="error-banner" role="alert">
               <CircleAlert size={18} />
               <span>{optionsError}</span>
-              <button type="button" className="outline-button" onClick={onRetryOptions}>Try again</button>
+              <Button variant="secondary" size="small" type="button"  onClick={onRetryOptions}>Try again</Button>
             </div>
           ) : null}
           {dialogError ? <div className="error-banner" role="alert"><CircleAlert size={18} />{dialogError}</div> : null}
@@ -2942,17 +3194,87 @@ function InterventionDialog({
         </div>
         <footer>
           {intervention ? (
-            <button type="button" className="ipp-danger-button" onClick={() => void remove()} disabled={saving || deleting}>
+            <Button variant="danger-soft" size="small" type="button"  onClick={() => void remove()} disabled={saving || deleting}>
               {deleting ? <RefreshCw className="spin" size={16} /> : <Trash2 size={16} />}
               {deleting ? 'Deleting…' : 'Delete'}
-            </button>
+            </Button>
           ) : null}
           <span className="ipp-dialog-footer-spacer" />
-          <button type="button" className="outline-button" onClick={close} disabled={saving || deleting}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={saving || deleting || !options}>
+          <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving || deleting}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving || deleting || !options}>
             {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
             {saving ? 'Saving…' : editing ? 'Save intervention' : 'Add intervention'}
-          </button>
+          </Button>
+        </footer>
+      </form>
+    </dialog>
+  )
+}
+
+function ConsentSupportDialog({ details, onClose, onSave }: {
+  details: StudentPlanDetails
+  onClose: () => void
+  onSave: (command: StudentPlanConsentSupportCommand) => Promise<void>
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const [consent, setConsent] = useState(details.parentalGuardianConsent == null ? '' : String(details.parentalGuardianConsent))
+  const [support, setSupport] = useState(details.behaviourSupportPlanInPlace == null ? '' : String(details.behaviourSupportPlanInPlace))
+  const [saving, setSaving] = useState(false)
+  const [dialogError, setDialogError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal()
+  }, [])
+
+  const close = () => {
+    if (saving) return
+    dialogRef.current?.close()
+    onClose()
+  }
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!consent || !support || saving) return
+    setDialogError(null)
+    setSaving(true)
+    try {
+      await onSave({ parentalGuardianConsent: consent === 'true', behaviourSupportPlanInPlace: support === 'true' })
+      dialogRef.current?.close()
+      onClose()
+    } catch (error) {
+      setDialogError(error instanceof Error ? error.message : 'Consent and support could not be updated.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <dialog ref={dialogRef} className="ipp-attendance-dialog" aria-labelledby="ipp-consent-support-dialog-title" onCancel={(event) => { event.preventDefault(); close() }}>
+      <form method="dialog" onSubmit={(event) => void submit(event)}>
+        <header>
+          <div><span>Student Details</span><h2 id="ipp-consent-support-dialog-title">Update consent and support</h2></div>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close consent and support form" onClick={close} disabled={saving} icon={<X size={16} />} />
+        </header>
+        <div className="ipp-attendance-dialog-body">
+          <p>Update the consent and support recorded for this student’s plan.</p>
+          {dialogError ? <div className="error-banner" role="alert"><CircleAlert size={18} />{dialogError}</div> : null}
+          <div className="ipp-signature-fields">
+            <label><span>Parent or guardian consent</span>
+              <select required value={consent} onChange={(event) => setConsent(event.target.value)} disabled={saving}>
+                <option value="" disabled>Select Yes or No</option><option value="true">Yes</option><option value="false">No</option>
+              </select>
+            </label>
+            <label><span>Behaviour support plan in place</span>
+              <select required value={support} onChange={(event) => setSupport(event.target.value)} disabled={saving}>
+                <option value="" disabled>Select Yes or No</option><option value="true">Yes</option><option value="false">No</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <footer>
+          <Button variant="secondary" size="small" type="button" onClick={close} disabled={saving}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit" disabled={saving || !consent || !support} icon={saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}>
+            {saving ? 'Saving…' : 'Save consent and support'}
+          </Button>
         </footer>
       </form>
     </dialog>
@@ -3027,9 +3349,9 @@ function AttendanceDialog({ details, onClose, onSave }: {
             <span>Student Details</span>
             <h2 id="ipp-attendance-dialog-title">Update Student Attendance</h2>
           </div>
-          <button type="button" aria-label="Close attendance form" onClick={close} disabled={saving}>
-            <X size={18} />
-          </button>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close attendance form" onClick={close} disabled={saving}>
+            <X size={16} />
+          </Button>
         </header>
         <div className="ipp-attendance-dialog-body">
           <p>Enter a whole-number attendance percentage for each reporting period. Leave a field blank when no value is available.</p>
@@ -3077,19 +3399,20 @@ function AttendanceDialog({ details, onClose, onSave }: {
           </div>
         </div>
         <footer>
-          <button type="button" className="outline-button" onClick={close} disabled={saving}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={saving}>
+          <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving}>
             {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
             {saving ? 'Saving…' : 'Save attendance'}
-          </button>
+          </Button>
         </footer>
       </form>
     </dialog>
   )
 }
 
-function SignatureDialog({ signature, options, optionsLoading, optionsError, onRetryOptions, onClose, onSave, onDelete }: {
+function SignatureDialog({ signature, existingDesignatedName, options, optionsLoading, optionsError, onRetryOptions, onClose, onSave, onDelete }: {
   signature: StudentPlanSignatureRecord | null
+  existingDesignatedName: string | null
   options: StudentPlanSignatureOptionsResponse | null
   optionsLoading: boolean
   optionsError: string | null
@@ -3105,6 +3428,8 @@ function SignatureDialog({ signature, options, optionsLoading, optionsError, onR
   const [signatoryEmail, setSignatoryEmail] = useState(signature?.signatoryEmail ?? '')
   const [signatoryOrder, setSignatoryOrder] = useState(String(signature?.signatoryOrder ?? 1))
   const [allowComments, setAllowComments] = useState(signature?.allowComments ?? true)
+  const [designatedInPersonAccount, setDesignatedInPersonAccount] = useState(signature?.designatedInPersonAccount ?? false)
+  const canDesignate = signatoryRole === 2 || signatoryRole === 3
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [dialogError, setDialogError] = useState<string | null>(null)
@@ -3142,6 +3467,7 @@ function SignatureDialog({ signature, options, optionsLoading, optionsError, onR
         signatoryEmail: normalizedEmail,
         signatoryOrder: normalizedOrder,
         allowComments,
+        designatedInPersonAccount: canDesignate && designatedInPersonAccount,
       }, signature)
       dialogRef.current?.close()
       onClose()
@@ -3189,9 +3515,9 @@ function SignatureDialog({ signature, options, optionsLoading, optionsError, onR
             <span>Signatures</span>
             <h2 id="ipp-signature-dialog-title">{signature ? 'Update Signature' : 'Add Signature'}</h2>
           </div>
-          <button type="button" aria-label="Close signature form" onClick={close} disabled={saving || deleting}>
-            <X size={18} />
-          </button>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close signature form" onClick={close} disabled={saving || deleting}>
+            <X size={16} />
+          </Button>
         </header>
         <div className="ipp-attendance-dialog-body">
           <p>Assign a recipient and routing order for the annual plan. DocuSign status and dates will be updated by automation.</p>
@@ -3199,7 +3525,7 @@ function SignatureDialog({ signature, options, optionsLoading, optionsError, onR
           {optionsError ? (
             <div className="error-banner" role="alert">
               <CircleAlert size={18} /><span>{optionsError}</span>
-              <button type="button" onClick={onRetryOptions}>Retry</button>
+              <Button variant="secondary" size="small" type="button" onClick={onRetryOptions}>Retry</Button>
             </div>
           ) : null}
           <div className="ipp-signature-fields">
@@ -3211,7 +3537,11 @@ function SignatureDialog({ signature, options, optionsLoading, optionsError, onR
             </label>
             <label>
               <span>Signatory Role</span>
-              <select value={signatoryRole} onChange={(event) => setSignatoryRole(Number(event.target.value))} disabled={saving || deleting || optionsLoading || !options}>
+              <select value={signatoryRole} onChange={(event) => {
+                const nextRole = Number(event.target.value)
+                setSignatoryRole(nextRole)
+                if (nextRole !== 2 && nextRole !== 3) setDesignatedInPersonAccount(false)
+              }} disabled={saving || deleting || optionsLoading || !options}>
                 {options?.signatoryRoles.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
               </select>
             </label>
@@ -3251,6 +3581,17 @@ function SignatureDialog({ signature, options, optionsLoading, optionsError, onR
                 <small>Adds a comment area to the rendered document and the future DocuSign payload.</small>
               </span>
             </label>
+            {canDesignate ? (
+              <label className="ipp-signature-checkbox">
+                <input type="checkbox" checked={designatedInPersonAccount} onChange={(event) => setDesignatedInPersonAccount(event.target.checked)} disabled={saving || deleting} />
+                <span>
+                  Designated in-person account
+                  <small>{existingDesignatedName
+                    ? `Selecting this account replaces ${existingDesignatedName} as the designated in-person account for this IPP.`
+                    : 'Designate this Teacher or Principal account for in-person signing. Only one account can be designated per IPP.'}</small>
+                </span>
+              </label>
+            ) : null}
             {signature ? (
               <div className="ipp-signature-record-meta">
                 <span>Added order <strong>{signature.signatoryAddedOrder}</strong></span>
@@ -3263,17 +3604,17 @@ function SignatureDialog({ signature, options, optionsLoading, optionsError, onR
         </div>
         <footer>
           {signature ? (
-            <button type="button" className="ipp-danger-button" onClick={() => void remove()} disabled={saving || deleting}>
+            <Button variant="danger-soft" size="small" type="button"  onClick={() => void remove()} disabled={saving || deleting}>
               {deleting ? <RefreshCw className="spin" size={16} /> : <Trash2 size={16} />}
               {deleting ? 'Removing…' : 'Remove'}
-            </button>
+            </Button>
           ) : null}
           <span className="ipp-dialog-footer-spacer" />
-          <button type="button" className="outline-button" onClick={close} disabled={saving || deleting}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={saving || deleting || optionsLoading || !options}>
+          <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving || deleting}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving || deleting || optionsLoading || !options}>
             {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
             {saving ? 'Saving…' : signature ? 'Save signature' : 'Add signature'}
-          </button>
+          </Button>
         </footer>
       </form>
     </dialog>
@@ -3290,15 +3631,13 @@ const screenerRows = [
 
 const screenerPeriods = ['Fall', 'Winter', 'Spring'] as const
 
-function ScreenerResultsDocument({ description, response, loading, error }: {
-  description: string
+function ScreenerResultsDocument({ response, loading, error }: {
   response: StudentPlanScreenersResponse | null
   loading: boolean
   error: string | null
 }) {
   return (
     <div className="ipp-module-document-body ipp-screener-document">
-      {description ? <p className="ipp-module-front-description">{description}</p> : null}
       <p className="ipp-screener-legend">Standard score · descriptive term · assessment date</p>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading screener results…</div>
@@ -3347,24 +3686,16 @@ function ScreenerResultsDocument({ description, response, loading, error }: {
   )
 }
 
-function OralReadingFluencyDocument({ description, response, loading, error, onAdd, onEdit }: {
-  description: string
+function OralReadingFluencyDocument({ response, loading, error, onEdit }: {
   response: StudentPlanOralReadingFluencyResponse | null
   loading: boolean
   error: string | null
-  onAdd: () => void
   onEdit: (result: StudentPlanOralReadingFluencyResult) => void
 }) {
   const results = response?.results ?? []
 
   return (
     <div className="ipp-module-document-body ipp-orf-document">
-      <div className="ipp-intervention-intro">
-        {description ? <p className="ipp-module-front-description">{description}</p> : <span />}
-        <button type="button" className="ipp-module-action-button primary ipp-inline-edit ipp-no-print" onClick={onAdd}>
-          <Plus size={14} /> Add ORF result
-        </button>
-      </div>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading oral reading fluency results…</div>
       ) : error ? (
@@ -3414,9 +3745,9 @@ function OralReadingFluencyDocument({ description, response, loading, error, onA
                         )}
                       </td>
                       <td className="ipp-no-print">
-                        <button type="button" className="ipp-module-action-button" onClick={() => onEdit(result)}>
-                          <PencilLine size={13} /> Edit
-                        </button>
+                        <Button variant="secondary" size="small" type="button"  onClick={() => onEdit(result)}>
+                          <PencilLine size={16} /> Edit
+                        </Button>
                       </td>
                     </tr>
                   )
@@ -3536,9 +3867,9 @@ function OralReadingFluencyDialog({
             <span>Oral Reading Fluency (ORF)</span>
             <h2 id="ipp-orf-dialog-title">{result ? 'Update ORF Result' : 'Add ORF Result'}</h2>
           </div>
-          <button type="button" aria-label="Close oral reading fluency form" onClick={close} disabled={saving || deleting}>
-            <X size={18} />
-          </button>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close oral reading fluency form" onClick={close} disabled={saving || deleting}>
+            <X size={16} />
+          </Button>
         </header>
         <div className="ipp-attendance-dialog-body ipp-intervention-dialog-body">
           <p>Record the student’s reading level and the number of words read correctly in one minute.</p>
@@ -3548,7 +3879,7 @@ function OralReadingFluencyDialog({
             <div className="error-banner" role="alert">
               <CircleAlert size={18} />
               <span>{optionsError}</span>
-              <button type="button" className="outline-button" onClick={onRetryOptions}>Try again</button>
+              <Button variant="secondary" size="small" type="button"  onClick={onRetryOptions}>Try again</Button>
             </div>
           ) : null}
           {dialogError ? <div className="error-banner" role="alert"><CircleAlert size={18} />{dialogError}</div> : null}
@@ -3584,41 +3915,33 @@ function OralReadingFluencyDialog({
         </div>
         <footer>
           {result ? (
-            <button type="button" className="ipp-danger-button" onClick={() => void remove()} disabled={saving || deleting}>
+            <Button variant="danger-soft" size="small" type="button"  onClick={() => void remove()} disabled={saving || deleting}>
               {deleting ? <RefreshCw className="spin" size={16} /> : <Trash2 size={16} />}
               {deleting ? 'Deleting…' : 'Delete'}
-            </button>
+            </Button>
           ) : null}
           <span className="ipp-dialog-footer-spacer" />
-          <button type="button" className="outline-button" onClick={close} disabled={saving || deleting}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={saving || deleting || !options}>
+          <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving || deleting}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving || deleting || !options}>
             {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
             {saving ? 'Saving…' : result ? 'Save result' : 'Add result'}
-          </button>
+          </Button>
         </footer>
       </form>
     </dialog>
   )
 }
 
-function WordStudyDocument({ description, response, loading, error, onAdd, onEdit }: {
-  description: string
+function WordStudyDocument({ response, loading, error, onEdit }: {
   response: StudentPlanWordStudyResponse | null
   loading: boolean
   error: string | null
-  onAdd: () => void
   onEdit: (record: StudentPlanWordStudyRecord) => void
 }) {
   const records = response?.records ?? []
 
   return (
     <div className="ipp-module-document-body ipp-word-study-document">
-      <div className="ipp-intervention-intro">
-        {description ? <p className="ipp-module-front-description">{description}</p> : <span />}
-        <button type="button" className="ipp-module-action-button primary ipp-inline-edit ipp-no-print" onClick={onAdd}>
-          <Plus size={14} /> Add Word Study record
-        </button>
-      </div>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading Word Study records…</div>
       ) : error ? (
@@ -3659,9 +3982,9 @@ function WordStudyDocument({ description, response, loading, error, onAdd, onEdi
                     ) : <span className="ipp-intervention-dash">—</span>}
                   </td>
                   <td className="ipp-no-print">
-                    <button type="button" className="ipp-module-action-button" onClick={() => onEdit(record)}>
-                      <PencilLine size={13} /> Edit
-                    </button>
+                    <Button variant="secondary" size="small" type="button"  onClick={() => onEdit(record)}>
+                      <PencilLine size={16} /> Edit
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -3687,8 +4010,7 @@ function WordStudyStageDetail({ name, section, expectedGrade }: {
   )
 }
 
-function EmpowerReadingDocument({ description, response, loading, error, savingGoalId, onSave }: {
-  description: string
+function EmpowerReadingDocument({ response, loading, error, savingGoalId, onSave }: {
   response: StudentPlanEmpowerResponse | null
   loading: boolean
   error: string | null
@@ -3727,7 +4049,6 @@ function EmpowerReadingDocument({ description, response, loading, error, savingG
 
   return (
     <div className="ipp-module-document-body ipp-empower-document">
-      {description ? <p className="ipp-module-front-description">{description}</p> : null}
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading Empower Reading goals…</div>
       ) : error ? (
@@ -3860,15 +4181,15 @@ function EmpowerGoalCard({ goal, levels, saving, disabled, onSave }: {
             onChange={(event) => setDateAchieved(event.target.value)}
           />
         </label>
-        <button
+        <Button variant="primary" size="small"
           type="button"
-          className="ipp-module-action-button primary"
+
           disabled={saving || disabled || !levelId || !dateAchieved}
           onClick={() => void save()}
         >
-          {saving ? <RefreshCw className="spin" size={14} /> : <Save size={14} />}
+          {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
           {saving ? 'Saving…' : goal.currentLevelId ? 'Save progress' : 'Add progress'}
-        </button>
+        </Button>
         {cardError ? <span className="ipp-empower-card-error" role="alert">{cardError}</span> : null}
       </div>
     </article>
@@ -3891,8 +4212,7 @@ function EmpowerLevelValue({ label, level, date, fill, font }: {
   )
 }
 
-function MathematicsDocument({ description, preferredGrade, response, loading, error, savingGoalId, onSave }: {
-  description: string
+function MathematicsDocument({ preferredGrade, response, loading, error, savingGoalId, onSave }: {
   preferredGrade?: string | null
   response: StudentPlanMathematicsResponse | null
   loading: boolean
@@ -3936,7 +4256,6 @@ function MathematicsDocument({ description, preferredGrade, response, loading, e
 
   return (
     <div className="ipp-module-document-body ipp-mathematics-document">
-      {description ? <p className="ipp-module-front-description">{description}</p> : null}
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading Mathematics goals…</div>
       ) : error ? (
@@ -3960,12 +4279,12 @@ function MathematicsDocument({ description, preferredGrade, response, loading, e
             </div>
             <fieldset className="ipp-mathematics-layout-toggle">
               <legend>Visual and document layout</legend>
-              <button type="button" className={layout === 'single' ? 'active' : ''} onClick={() => setLayout('single')}>
+              <Button variant={layout === 'single' ? 'primary' : 'secondary'} size="small" aria-pressed={layout === 'single'} type="button"  onClick={() => setLayout('single')}>
                 Single Value
-              </button>
-              <button type="button" className={layout === 'dual' ? 'active' : ''} onClick={() => setLayout('dual')}>
+              </Button>
+              <Button variant={layout === 'dual' ? 'primary' : 'secondary'} size="small" aria-pressed={layout === 'dual'} type="button"  onClick={() => setLayout('dual')}>
                 Dual Value
-              </button>
+              </Button>
             </fieldset>
           </div>
 
@@ -4073,15 +4392,15 @@ function MathematicsGoalEntry({ goal, levels, saving, disabled, onSave }: {
         <span>Date Achieved</span>
         <input type="date" value={dateAchieved} disabled={saving || disabled} onChange={(event) => setDateAchieved(event.target.value)} />
       </label>
-      <button
+      <Button variant="primary" size="small"
         type="button"
-        className="ipp-module-action-button primary"
+
         disabled={saving || disabled || !levelId || !dateAchieved}
         onClick={() => void save()}
       >
-        {saving ? <RefreshCw className="spin" size={14} /> : <Save size={14} />}
+        {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
         {saving ? 'Saving…' : goal.currentLevelId ? 'Save' : 'Add'}
-      </button>
+      </Button>
       {entryError ? <span className="ipp-empower-card-error" role="alert">{entryError}</span> : null}
     </article>
   )
@@ -4126,8 +4445,7 @@ function MathematicsPreviewCard({ goal, layout }: {
   )
 }
 
-function FmcsFoundationsDocument({ description, response, loading, error, savingGoalId, initializingOutcome, onSelectOutcome, onSave }: {
-  description: string
+function FmcsFoundationsDocument({ response, loading, error, savingGoalId, initializingOutcome, onSelectOutcome, onSave }: {
   response: StudentPlanFmcsResponse | null
   loading: boolean
   error: string | null
@@ -4164,7 +4482,6 @@ function FmcsFoundationsDocument({ description, response, loading, error, saving
 
   return (
     <div className="ipp-module-document-body ipp-fmcs-document">
-      {description ? <p className="ipp-module-front-description">{description}</p> : null}
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading FMCS Foundations goals…</div>
       ) : error ? (
@@ -4185,12 +4502,12 @@ function FmcsFoundationsDocument({ description, response, loading, error, saving
             </div>
             <fieldset className="ipp-mathematics-layout-toggle">
               <legend>Visual and document layout</legend>
-              <button type="button" className={layout === 'single' ? 'active' : ''} onClick={() => setLayout('single')}>
+              <Button variant={layout === 'single' ? 'primary' : 'secondary'} size="small" aria-pressed={layout === 'single'} type="button"  onClick={() => setLayout('single')}>
                 Single Value
-              </button>
-              <button type="button" className={layout === 'multi' ? 'active' : ''} onClick={() => setLayout('multi')}>
+              </Button>
+              <Button variant={layout === 'multi' ? 'primary' : 'secondary'} size="small" aria-pressed={layout === 'multi'} type="button"  onClick={() => setLayout('multi')}>
                 Multi Value
-              </button>
+              </Button>
             </fieldset>
           </div>
 
@@ -4306,15 +4623,15 @@ function FmcsGoalEntry({ goal, levels, saving, disabled, onSave }: {
         <span>Date Achieved</span>
         <input type="date" value={dateAchieved} disabled={saving || disabled} onChange={(event) => setDateAchieved(event.target.value)} />
       </label>
-      <button
+      <Button variant="primary" size="small"
         type="button"
-        className="ipp-module-action-button primary"
+
         disabled={saving || disabled || !levelId || !dateAchieved}
         onClick={() => void save()}
       >
-        {saving ? <RefreshCw className="spin" size={14} /> : <Save size={14} />}
+        {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
         {saving ? 'Saving…' : goal.currentLevelId ? 'Save' : 'Add'}
-      </button>
+      </Button>
       {entryError ? <span className="ipp-empower-card-error" role="alert">{entryError}</span> : null}
     </article>
   )
@@ -4484,9 +4801,9 @@ function WordStudyDialog({
             <span>Word Study</span>
             <h2 id="ipp-word-study-dialog-title">{record ? 'Update Word Study Record' : 'Add Word Study Record'}</h2>
           </div>
-          <button type="button" aria-label="Close Word Study form" onClick={close} disabled={saving || deleting}>
-            <X size={18} />
-          </button>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close Word Study form" onClick={close} disabled={saving || deleting}>
+            <X size={16} />
+          </Button>
         </header>
         <div className="ipp-attendance-dialog-body ipp-intervention-dialog-body">
           <p>Record the student’s Words Their Way stage at the beginning and, when available, the end of the term.</p>
@@ -4496,7 +4813,7 @@ function WordStudyDialog({
             <div className="error-banner" role="alert">
               <CircleAlert size={18} />
               <span>{optionsError}</span>
-              <button type="button" className="outline-button" onClick={onRetryOptions}>Try again</button>
+              <Button variant="secondary" size="small" type="button"  onClick={onRetryOptions}>Try again</Button>
             </div>
           ) : null}
           {dialogError ? <div className="error-banner" role="alert"><CircleAlert size={18} />{dialogError}</div> : null}
@@ -4531,29 +4848,27 @@ function WordStudyDialog({
         </div>
         <footer>
           {record ? (
-            <button type="button" className="ipp-danger-button" onClick={() => void remove()} disabled={saving || deleting}>
+            <Button variant="danger-soft" size="small" type="button"  onClick={() => void remove()} disabled={saving || deleting}>
               {deleting ? <RefreshCw className="spin" size={16} /> : <Trash2 size={16} />}
               {deleting ? 'Deleting…' : 'Delete'}
-            </button>
+            </Button>
           ) : null}
           <span className="ipp-dialog-footer-spacer" />
-          <button type="button" className="outline-button" onClick={close} disabled={saving || deleting}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={saving || deleting || !options}>
+          <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving || deleting}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving || deleting || !options}>
             {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
             {saving ? 'Saving…' : record ? 'Save record' : 'Add record'}
-          </button>
+          </Button>
         </footer>
       </form>
     </dialog>
   )
 }
 
-function WritingSnapshotDocument({ description, response, loading, error, onAdd, onEdit, contentUrl }: {
-  description: string
+function WritingSnapshotDocument({ response, loading, error, onEdit, contentUrl }: {
   response: StudentPlanWritingSnapshotsResponse | null
   loading: boolean
   error: string | null
-  onAdd: () => void
   onEdit: (snapshot: StudentPlanWritingSnapshotRecord) => void
   contentUrl: (snapshotId: string, kind: 'file' | 'image') => string
 }) {
@@ -4561,12 +4876,6 @@ function WritingSnapshotDocument({ description, response, loading, error, onAdd,
 
   return (
     <div className="ipp-module-document-body ipp-writing-snapshot-document">
-      <div className="ipp-intervention-intro">
-        {description ? <p className="ipp-module-front-description">{description}</p> : <span />}
-        <button type="button" className="ipp-module-action-button primary ipp-inline-edit ipp-no-print" onClick={onAdd}>
-          <Plus size={14} /> Add writing snapshot
-        </button>
-      </div>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading Writing Snapshots…</div>
       ) : error ? (
@@ -4600,9 +4909,9 @@ function WritingSnapshotDocument({ description, response, loading, error, onAdd,
                 <span><strong>Added By:</strong> {snapshot.addedBy || '—'}</span>
                 <span><strong>Evidence Date:</strong> {formatPlanDate(snapshot.commentDate)}</span>
                 {!snapshot.includeInExport ? <em className="ipp-no-print">Excluded from compiled document</em> : null}
-                <button type="button" className="ipp-module-action-button ipp-no-print" onClick={() => onEdit(snapshot)}>
-                  <PencilLine size={13} /> Edit
-                </button>
+                <Button variant="secondary" size="small" type="button" className="ipp-no-print" onClick={() => onEdit(snapshot)}>
+                  <PencilLine size={16} /> Edit
+                </Button>
               </footer>
             </article>
           ))}
@@ -4736,9 +5045,9 @@ function WritingSnapshotDialog({ snapshot, onClose, onSave, onDelete }: {
             <span>Writing Snapshot</span>
             <h2 id="ipp-writing-snapshot-dialog-title">{snapshot ? 'Update Writing Snapshot' : 'Add Writing Snapshot'}</h2>
           </div>
-          <button type="button" aria-label="Close Writing Snapshot form" onClick={close} disabled={saving || deleting}>
-            <X size={18} />
-          </button>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close Writing Snapshot form" onClick={close} disabled={saving || deleting}>
+            <X size={16} />
+          </Button>
         </header>
         <div className="ipp-attendance-dialog-body ipp-intervention-dialog-body">
           <p>Capture evidence of the student’s writing development and optionally attach the writing sample.</p>
@@ -4788,30 +5097,28 @@ function WritingSnapshotDialog({ snapshot, onClose, onSave, onDelete }: {
         </div>
         <footer>
           {snapshot ? (
-            <button type="button" className="ipp-danger-button" onClick={() => void remove()} disabled={saving || deleting}>
+            <Button variant="danger-soft" size="small" type="button"  onClick={() => void remove()} disabled={saving || deleting}>
               {deleting ? <RefreshCw className="spin" size={16} /> : <Trash2 size={16} />}
               {deleting ? 'Deleting…' : 'Delete'}
-            </button>
+            </Button>
           ) : null}
           <span className="ipp-dialog-footer-spacer" />
-          <button type="button" className="outline-button" onClick={close} disabled={saving || deleting}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={saving || deleting}>
+          <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving || deleting}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving || deleting}>
             {saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}
             {saving ? 'Saving…' : snapshot ? 'Save snapshot' : 'Add snapshot'}
-          </button>
+          </Button>
         </footer>
       </form>
     </dialog>
   )
 }
 
-function TeacherCommentsDocument({ description, response, loading, error, sections, onAdd, onEdit }: {
-  description: string
+function TeacherCommentsDocument({ response, loading, error, sections, onEdit }: {
   response: StudentPlanTeacherCommentsResponse | null
   loading: boolean
   error: string | null
   sections: StudentPlanModule[]
-  onAdd: () => void
   onEdit: (comment: StudentPlanTeacherCommentRecord) => void
 }) {
   const comments = response?.comments ?? []
@@ -4827,12 +5134,6 @@ function TeacherCommentsDocument({ description, response, loading, error, sectio
 
   return (
     <div className="ipp-module-document-body ipp-teacher-comments-document">
-      <div className="ipp-intervention-intro">
-        {description ? <p className="ipp-module-front-description">{description}</p> : <span />}
-        <button type="button" className="ipp-module-action-button primary ipp-inline-edit ipp-no-print" onClick={onAdd} disabled={sections.length === 0}>
-          <Plus size={14} /> Add comment
-        </button>
-      </div>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading Teacher Comments…</div>
       ) : error ? (
@@ -4860,9 +5161,9 @@ function TeacherCommentsDocument({ description, response, loading, error, sectio
                       <span><strong>Added By:</strong> {comment.addedBy || '—'}</span>
                       <span><strong>Date of Comment:</strong> {formatPlanDate(comment.commentDate)}</span>
                       {!comment.includeInExport ? <em className="ipp-no-print">Excluded from compiled document</em> : null}
-                      <button type="button" className="ipp-module-action-button ipp-no-print" onClick={() => onEdit(comment)}>
-                        <PencilLine size={13} /> Edit
-                      </button>
+                      <Button variant="secondary" size="small" type="button" className="ipp-no-print" onClick={() => onEdit(comment)}>
+                        <PencilLine size={16} /> Edit
+                      </Button>
                     </footer>
                   </article>
                 ))}
@@ -4961,7 +5262,7 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
             <span>Teacher Comment and Next Steps</span>
             <h2 id="ipp-teacher-comment-dialog-title">{comment ? 'Update Comment' : 'Add Comment'}</h2>
           </div>
-          <button type="button" aria-label="Close Teacher Comment form" onClick={close} disabled={saving || deleting}><X size={18} /></button>
+          <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close Teacher Comment form" onClick={close} disabled={saving || deleting}><X size={16} /></Button>
         </header>
         <div className="ipp-attendance-dialog-body ipp-intervention-dialog-body">
           <p>Record comments and next steps against one of the modules selected for this annual plan.</p>
@@ -4996,30 +5297,65 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
           </div>
         </div>
         <footer>
-          {comment ? <button type="button" className="ipp-danger-button" onClick={() => void remove()} disabled={saving || deleting}>{deleting ? <RefreshCw className="spin" size={16} /> : <Trash2 size={16} />}{deleting ? 'Deleting…' : 'Delete'}</button> : null}
+          {comment ? <Button variant="danger-soft" size="small" type="button"  onClick={() => void remove()} disabled={saving || deleting}>{deleting ? <RefreshCw className="spin" size={16} /> : <Trash2 size={16} />}{deleting ? 'Deleting…' : 'Delete'}</Button> : null}
           <span className="ipp-dialog-footer-spacer" />
-          <button type="button" className="outline-button" onClick={close} disabled={saving || deleting}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={saving || deleting || sections.length === 0}>{saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}{saving ? 'Saving…' : comment ? 'Save comment' : 'Add comment'}</button>
+          <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving || deleting}>Cancel</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving || deleting || sections.length === 0}>{saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}{saving ? 'Saving…' : comment ? 'Save comment' : 'Add comment'}</Button>
         </footer>
       </form>
     </dialog>
   )
 }
 
-function SignaturesDocument({ description, response, loading, error, onAdd, onEdit, onReorder }: {
-  description: string
+function SignaturesDocument({ response, loading, error, onAdd, onEdit, onReorder, managerOpen, onManagerOpenChange, onCheckStatus }: {
   response: StudentPlanSignaturesResponse | null
   loading: boolean
   error: string | null
   onAdd: () => void
   onEdit: (signature: StudentPlanSignatureRecord) => void
   onReorder: (ordered: StudentPlanSignatureRecord[]) => Promise<StudentPlanSignaturesResponse>
+  managerOpen: boolean
+  onManagerOpenChange: (open: boolean) => void
+  onCheckStatus: (signal: AbortSignal) => Promise<StudentPlanEnvelopeStatusResponse>
 }) {
-  const [managerOpen, setManagerOpen] = useState(false)
+  const managerId = useId()
+  const managerCloseRef = useRef<HTMLButtonElement>(null)
+  const statusController = useRef<AbortController | null>(null)
+  const [envelopeStatus, setEnvelopeStatus] = useState<StudentPlanEnvelopeStatusResponse | null>(null)
+  const [checkingStatus, setCheckingStatus] = useState(false)
+  const [statusError, setStatusError] = useState<string | null>(null)
   const [draftSignatures, setDraftSignatures] = useState<StudentPlanSignatureRecord[]>([])
   const [draggedSignatureId, setDraggedSignatureId] = useState<string | null>(null)
   const [reordering, setReordering] = useState(false)
   const [reorderError, setReorderError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (managerOpen) managerCloseRef.current?.focus()
+  }, [managerOpen])
+
+  useEffect(() => {
+    statusController.current?.abort()
+    setEnvelopeStatus(null)
+    setStatusError(null)
+    setCheckingStatus(false)
+    return () => statusController.current?.abort()
+  }, [response?.envelope?.runVersion])
+
+  const checkStatus = async () => {
+    if (!response?.envelope?.canCheckStatus || checkingStatus) return
+    const controller = new AbortController()
+    statusController.current = controller
+    setCheckingStatus(true)
+    setStatusError(null)
+    try {
+      const next = await onCheckStatus(controller.signal)
+      if (!controller.signal.aborted && next.runVersion === response.envelope.runVersion) setEnvelopeStatus(next)
+    } catch (requestError) {
+      if (!controller.signal.aborted) setStatusError(requestError instanceof Error ? requestError.message : 'Envelope status could not be checked.')
+    } finally {
+      if (!controller.signal.aborted) setCheckingStatus(false)
+    }
+  }
 
   useEffect(() => {
     if (!reordering) setDraftSignatures(response?.signatures ?? [])
@@ -5030,6 +5366,9 @@ function SignaturesDocument({ description, response, loading, error, onAdd, onEd
   const rendererSignatures = draftSignatures.filter(
     (signature) => signature.statusLabel.toLocaleLowerCase() !== 'cancelled',
   )
+  const designationIssues = response?.signatureReadinessIssues ?? []
+  const needsDesignation = (signer: StudentPlanSignatureRecord) =>
+    signer.recipientType === 2 && signer.stateCode === 0 && designationIssues.length > 0
 
   const applyOrder = async (ordered: StudentPlanSignatureRecord[]) => {
     if (!canReorder) return
@@ -5077,17 +5416,12 @@ function SignaturesDocument({ description, response, loading, error, onAdd, onEd
   return (
     <div className={`ipp-signature-module-layout${managerOpen ? ' manager-open' : ''}`}>
       <div className="ipp-module-document-body ipp-signature-document">
-        <div className="ipp-intervention-intro">
-          {description ? <p className="ipp-module-front-description">{description}</p> : <span />}
-          <button
-            type="button"
-            className={`ipp-module-action-button primary ipp-inline-edit ipp-no-print${managerOpen ? ' active' : ''}`}
-            aria-expanded={managerOpen}
-            onClick={() => setManagerOpen((current) => !current)}
-          >
-            <Signature size={14} /> {managerOpen ? 'Close signature manager' : 'Manage signatures'}
-          </button>
-        </div>
+        {designationIssues.length > 0 ? (
+          <div className="ipp-signature-designation-warning ipp-no-print" role="alert">
+            <CircleAlert size={18} aria-hidden="true" />
+            <div><strong>In-person signing needs attention</strong>{designationIssues.map((issue) => <p key={issue}>{issue}</p>)}</div>
+          </div>
+        ) : null}
         {loading && !response ? (
           <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading signatures…</div>
         ) : error ? (
@@ -5097,13 +5431,15 @@ function SignaturesDocument({ description, response, loading, error, onAdd, onEd
         ) : (
           <div className="ipp-signer-rows">
             {rendererSignatures.map((signer) => (
-              <section className="ipp-signer-row" key={signer.id}>
+              <section className={`ipp-signer-row${needsDesignation(signer) ? ' ipp-signer-needs-designation' : ''}`} key={signer.id}>
                 <div className="ipp-signer-renderer-heading">
                   <p>
                     <span>{signer.signatoryRoleLabel}: </span>
                     <span className="ipp-signer-name" title={`DocuSign email: ${signer.signatoryEmail}`}>
                       {signer.signatoryName}
                     </span>
+                    {signer.designatedInPersonAccount ? <span className="ipp-designated-account-badge ipp-no-print"><UserRound size={14} aria-hidden="true" />Designated in-person account</span> : null}
+                    {needsDesignation(signer) ? <span className="ipp-inperson-missing-badge ipp-no-print"><CircleAlert size={14} aria-hidden="true" />Designated account required</span> : null}
                   </p>
                 </div>
                 {signer.allowComments ? (
@@ -5126,23 +5462,40 @@ function SignaturesDocument({ description, response, loading, error, onAdd, onEd
       </div>
 
       {managerOpen ? (
-        <aside className="ipp-signature-manager ipp-no-print" aria-label="Manage signatures">
+        <aside id={managerId} className="ipp-signature-manager ipp-no-print" aria-label="Manage signatures">
           <header>
             <div>
               <span>DocuSign routing</span>
               <h4>Manage signatures</h4>
             </div>
-            <button type="button" aria-label="Close signature manager" onClick={() => setManagerOpen(false)}><X size={17} /></button>
+            <Button ref={managerCloseRef} variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close signature manager" icon={<X size={16} aria-hidden="true" />} onClick={() => {
+              onManagerOpenChange(false)
+            }} />
           </header>
+          <div className="ipp-signature-manager-scroll">
           <div className="ipp-signature-manager-toolbar">
             <div>
               <strong>{draftSignatures.length} {draftSignatures.length === 1 ? 'signatory' : 'signatories'}</strong>
               <span>Drag cards to set the routing order.</span>
+              <section className="ipp-signature-run" aria-label="Current signature run">
+                <h5>Current signature run</h5>
+                <p>{response?.envelope?.canCheckStatus ? 'Signature request in progress' : response?.envelope?.hasActiveEnvelope ? 'Envelope saved; signature request date is missing' : 'No active signature request'}</p>
+                <dl>
+                  <div><dt>Signature request date</dt><dd>{formatPlanDate(response?.envelope?.signatureRequestDate)}</dd></div>
+                  <div><dt>Signature completed date</dt><dd>{formatPlanDate(response?.envelope?.signatureCompletedDate)}</dd></div>
+                  <div><dt>Envelope status</dt><dd role="status">{envelopeStatus?.status ? envelopeStatus.status.charAt(0).toUpperCase() + envelopeStatus.status.slice(1) : response?.envelope?.canCheckStatus ? 'Not checked' : '—'}</dd>
+                    {envelopeStatus ? <small>Checked {new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Edmonton' }).format(new Date(envelopeStatus.checkedAt))} MT</small> : null}
+                  </div>
+                </dl>
+                {response?.envelope?.canCheckStatus ? <Button variant="secondary" size="small" icon={<RefreshCw size={16} className={checkingStatus ? 'spin' : undefined} aria-hidden="true" />} disabled={checkingStatus} onClick={() => void checkStatus()}>{checkingStatus ? 'Checking…' : 'Check status'}</Button> : null}
+              </section>
             </div>
-            <button type="button" className="ipp-module-action-button primary" onClick={onAdd}>
-              <Plus size={14} /> Add signature
-            </button>
+            <Button variant="primary" size="small" type="button" icon={<Plus size={16} aria-hidden="true" />} onClick={onAdd}>
+              Add signature
+            </Button>
           </div>
+          {statusError ? <div className="error-banner" role="alert"><CircleAlert size={17} aria-hidden="true" />{statusError}</div> : null}
+          {designationIssues.length > 0 ? <div className="ipp-signature-designation-warning" role="alert"><CircleAlert size={18} aria-hidden="true" /><div>{designationIssues.map(issue => <p key={issue}>{issue}</p>)}</div></div> : null}
           {reorderError ? <div className="error-banner"><CircleAlert size={17} />{reorderError}</div> : null}
           {!allAssigned && draftSignatures.length > 1 ? (
             <div className="ipp-signature-order-notice"><LockKeyhole size={14} />Routing order is locked after signature requests begin.</div>
@@ -5155,7 +5508,7 @@ function SignaturesDocument({ description, response, loading, error, onAdd, onEd
                 const canEdit = signer.stateCode === 0 && signer.statusCode === 1
                 return (
                   <article
-                    className={`ipp-signature-card${draggedSignatureId === signer.id ? ' dragging' : ''}`}
+                    className={`ipp-signature-card${draggedSignatureId === signer.id ? ' dragging' : ''}${needsDesignation(signer) ? ' ipp-signature-card-needs-designation' : ''}`}
                     draggable={canReorder}
                     onDragStart={(event) => {
                       setDraggedSignatureId(signer.id)
@@ -5178,20 +5531,28 @@ function SignaturesDocument({ description, response, loading, error, onAdd, onEd
                     </div>
                     <div className="ipp-signature-card-copy">
                       <strong>{signer.signatoryName}</strong>
+                      {signer.designatedInPersonAccount ? <span className="ipp-designated-account-badge"><UserRound size={14} aria-hidden="true" />Designated in-person account</span> : null}
+                      {needsDesignation(signer) ? <span className="ipp-inperson-missing-badge"><CircleAlert size={14} aria-hidden="true" />Designated account required</span> : null}
                       <span>{signer.signatoryRoleLabel} · {signer.recipientTypeLabel}</span>
                       <small>{signer.statusLabel}{signer.allowComments ? ' · Comments allowed' : ''}</small>
                     </div>
+                    <dl className="ipp-signature-card-dates">
+                      <div>
+                        <dt>Date requested</dt>
+                        <dd>{signer.dateRequested ? formatPlanDate(signer.dateRequested) : 'Not requested'}</dd>
+                      </div>
+                      <div>
+                        <dt>Date signed</dt>
+                        <dd>{signer.dateSigned ? formatPlanDate(signer.dateSigned) : 'Not signed'}</dd>
+                      </div>
+                    </dl>
                     <div className="ipp-signature-card-actions">
-                      <button type="button" aria-label={`Move ${signer.signatoryName} earlier`} disabled={!canReorder || index === 0} onClick={() => moveSignature(signer.id, -1)}>
-                        <ChevronUp size={14} />
-                      </button>
-                      <button type="button" aria-label={`Move ${signer.signatoryName} later`} disabled={!canReorder || index === draftSignatures.length - 1} onClick={() => moveSignature(signer.id, 1)}>
-                        <ChevronDown size={14} />
-                      </button>
+                      <Button variant="secondary" size="small" type="button" aria-label={`Move ${signer.signatoryName} earlier`} icon={<ChevronUp size={16} aria-hidden="true" />} disabled={!canReorder || index === 0} onClick={() => moveSignature(signer.id, -1)} />
+                      <Button variant="secondary" size="small" type="button" aria-label={`Move ${signer.signatoryName} later`} icon={<ChevronDown size={16} aria-hidden="true" />} disabled={!canReorder || index === draftSignatures.length - 1} onClick={() => moveSignature(signer.id, 1)} />
                       {canEdit ? (
-                        <button type="button" className="edit" aria-label={`Edit ${signer.signatoryName}`} onClick={() => onEdit(signer)}>
-                          <PencilLine size={13} /> Edit
-                        </button>
+                        <Button variant="secondary" size="small" type="button" aria-label={`Edit ${signer.signatoryName}`} icon={<PencilLine size={16} aria-hidden="true" />} onClick={() => onEdit(signer)}>
+                          Edit
+                        </Button>
                       ) : null}
                     </div>
                   </article>
@@ -5200,28 +5561,21 @@ function SignaturesDocument({ description, response, loading, error, onAdd, onEd
               {reordering ? <div className="ipp-signature-order-saving"><RefreshCw className="spin" size={16} />Saving order…</div> : null}
             </div>
           )}
+          </div>
         </aside>
       ) : null}
     </div>
   )
 }
 
-function InterventionFocusDocument({ description, response, loading, error, onAdd, onEdit }: {
-  description: string
+function InterventionFocusDocument({ response, loading, error, onEdit }: {
   response: StudentPlanInterventionsResponse | null
   loading: boolean
   error: string | null
-  onAdd: () => void
   onEdit: (intervention: StudentPlanIntervention) => void
 }) {
   return (
     <div className="ipp-module-document-body ipp-intervention-document">
-      <div className="ipp-intervention-intro">
-        {description ? <p className="ipp-module-front-description">{description}</p> : <span />}
-        <button type="button" className="ipp-module-action-button primary ipp-inline-edit ipp-no-print" onClick={onAdd}>
-          <Plus size={14} /> Add intervention
-        </button>
-      </div>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading interventions…</div>
       ) : error ? (
@@ -5241,11 +5595,11 @@ function InterventionFocusDocument({ description, response, loading, error, onAd
             </colgroup>
             <thead>
               <tr>
-                <th scope="col">Intervention Type</th>
+                <th scope="col">Intervention type</th>
                 <th scope="col">Interventionist</th>
-                <th scope="col">Date Started</th>
-                <th scope="col">Date Withdrawn</th>
-                <th scope="col">Withdrawn Reason</th>
+                <th scope="col">Date started</th>
+                <th scope="col">Date withdrawn</th>
+                <th scope="col">Withdrawal reason</th>
                 <th scope="col" className="ipp-no-print"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -5286,14 +5640,14 @@ function InterventionTableRows({ intervention, onEdit }: {
         <td className="date">{formatPlanDate(intervention.dateWithdrawn)}</td>
         <td>{reason ? <span className={`ipp-withdrawal-reason${reasonClass}`}>{reason}</span> : <span className="ipp-intervention-dash">—</span>}</td>
         <td className="ipp-intervention-actions ipp-no-print">
-          <button
+          <Button variant="secondary" size="small"
             type="button"
-            className="ipp-module-action-button"
+
             aria-label={`Edit ${intervention.interventionType}`}
             onClick={() => onEdit(intervention)}
           >
-            <PencilLine size={13} /> Edit
-          </button>
+            <PencilLine size={16} /> Edit
+          </Button>
         </td>
       </tr>
       {metadata.length > 0 ? (
@@ -5306,7 +5660,7 @@ function InterventionTableRows({ intervention, onEdit }: {
       {intervention.additionalInformation?.trim() ? (
         <tr className="ipp-intervention-notes">
           <td colSpan={6}>
-            <strong>Additional Information</strong>
+            <strong>Additional information</strong>
             <p>{intervention.additionalInformation}</p>
           </td>
         </tr>

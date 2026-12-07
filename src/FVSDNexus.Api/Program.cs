@@ -3,6 +3,7 @@ using Azure.Identity;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using FVSDNexus.Api.Dataverse;
 using FVSDNexus.Api.Documents;
+using FVSDNexus.Api.Docusign;
 using FVSDNexus.Api.DevelopmentRoles;
 using FVSDNexus.Api.Authentication;
 using FVSDNexus.Api.CopilotAccess;
@@ -21,6 +22,7 @@ using System.Security.Claims;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDocusign(builder.Configuration);
 
 builder.Services.AddOptions<FabricSemanticModelOptions>()
     .Bind(builder.Configuration.GetSection(FabricSemanticModelOptions.SectionName))
@@ -156,6 +158,39 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+// Local operator diagnostics: discovery and envelope reads with the shared client
+// and configuration as the API. Never expose an arbitrary tool-call endpoint.
+if ((args.Length == 1 && args[0] == "--docusign-mcp-tools")
+    || (args.Length == 2 && args[0] is "--docusign-envelope-status" or "--docusign-envelope-api-status"))
+{
+    if (!app.Environment.IsDevelopment()) throw new InvalidOperationException("Docusign CLI diagnostics are available only in local development.");
+    try
+    {
+        var client = app.Services.GetRequiredService<IDocusignMcpClient>();
+        if (args[0] is "--docusign-envelope-status" or "--docusign-envelope-api-status")
+        {
+            if (!Guid.TryParse(args[1], out var envelopeId)) throw new ArgumentException("Enter a valid envelope ID.");
+            var status = args[0] == "--docusign-envelope-status"
+                ? await client.GetEnvelopeStatusAsync(envelopeId, CancellationToken.None)
+                : await client.GetEnvelopeStatusViaApiAsync(envelopeId, CancellationToken.None);
+            Console.WriteLine(JsonSerializer.Serialize(new { transport = args[0] == "--docusign-envelope-status" ? "MCP" : "eSignature API", envelope = status }));
+        }
+        else
+        {
+            var tools = await client.ListToolsAsync(CancellationToken.None);
+            Console.WriteLine(JsonSerializer.Serialize(new { connected = true, toolCount = tools.Count,
+                envelopeStatusTool = tools.FirstOrDefault(tool => tool.Name == "getEnvelope") }));
+        }
+    }
+    catch (DocusignConnectionException exception)
+    {
+        Console.WriteLine(JsonSerializer.Serialize(new { connected = false, error = exception.Message }));
+        Environment.ExitCode = 1;
+    }
+    finally { await app.DisposeAsync(); }
+    return;
+}
+app.MapDocusign();
 var postAuthenticationRedirect = builder.Configuration["Frontend:BaseUrl"] ?? "/";
 
 if (app.Environment.IsDevelopment())
@@ -1995,6 +2030,51 @@ app.MapDelete("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/s
     }
 });
 
+app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/goals", async (
+    Guid teacherSectionId, Guid studentId, Guid planId,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetStudentPlanGoalsAsync(
+            accessContext, role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId,
+             cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/goals/changes", async (
+    Guid teacherSectionId, Guid studentId, Guid planId,
+    StudentPlanGoalsChange command,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.ChangeStudentPlanGoalsAsync(
+            accessContext, role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId,
+            schoolYears.GetCurrentSchoolYear(context.User), command, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
+});
+
 app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/signatures", async (
     Guid teacherSectionId,
     Guid studentId,
@@ -2024,6 +2104,32 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
     {
         return Results.Problem(title: exception.Message, statusCode: 409);
     }
+});
+
+app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/signatures/envelope-status", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, IDocusignMcpClient docusign, TimeProvider clock,
+    CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Class Assignment access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await StudentPlanEnvelopeStatusChecks.CheckAsync(
+            token => assessments.GetStudentPlanSignaturesAsync(accessContext, role.ActiveRole, role.IsDeveloper,
+                teacherSectionId, studentId, planId, token),
+            docusign.GetEnvelopeStatusAsync, clock, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (DocusignConnectionException exception) { return Results.Problem(title: exception.Message, statusCode: 503); }
+    catch (HttpRequestException) { return Results.Problem(title: "The signature status service could not be reached. Try again.", statusCode: 502); }
+    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+    { return Results.Problem(title: "The signature status check timed out. Try again.", statusCode: 504); }
 });
 
 app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/signatures/options", async (
@@ -2425,6 +2531,54 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
     catch (InvalidOperationException exception)
     {
         return Results.Problem(title: exception.Message, statusCode: StatusCodes.Status409Conflict);
+    }
+});
+
+app.MapPatch("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/consent-support", async (
+    Guid teacherSectionId,
+    Guid studentId,
+    Guid planId,
+    StudentPlanConsentSupportCommand command,
+    HttpContext context,
+    IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles,
+    CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+    {
+        return Results.Problem(
+            title: "The signed-in user is not enabled for the FVSD Nexus Class Assignment workspace.",
+            statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    try
+    {
+        var developmentContext = developmentRoles.GetContext(context);
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(await assessments.UpdateStudentPlanConsentSupportAsync(
+            accessContext,
+            developmentContext.ActiveRole,
+            developmentContext.IsDeveloper,
+            teacherSectionId,
+            studentId,
+            planId,
+            command,
+            context.Request.Headers.IfMatch.FirstOrDefault() ?? string.Empty,
+            cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: StatusCodes.Status403Forbidden);
+    }
+    catch (AssessmentWorkspaceConflictException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: StatusCodes.Status409Conflict);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 });
 

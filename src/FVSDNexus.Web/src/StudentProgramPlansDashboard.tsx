@@ -24,14 +24,14 @@ type Props = {
 async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { credentials: 'include', cache: 'no-store', signal })
   if (response.status === 401 || (response.redirected && !response.headers.get('content-type')?.includes('application/json'))) {
-    throw new Error('Reconnect your Microsoft session to load student program plans.')
+    throw new Error('Reconnect your Microsoft session to load Student Program Plans.')
   }
   if (!response.ok) {
     const problem = await response.json().catch(() => null)
     throw new Error(problem?.title ?? problem?.error ?? `Request failed (${response.status})`)
   }
   if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new Error('Student program plans could not be loaded. Refresh the page or try again later.')
+    throw new Error('Student Program Plans could not be loaded. Refresh the page or try again later.')
   }
   return response.json()
 }
@@ -114,9 +114,9 @@ export function StudentProgramPlansDashboard({ hidden = false, filtersOpen, setF
 
   return (
           <div hidden={hidden} className="hd-class-assignment hd-program-plans-layout" data-filters={filtersOpen ? 'open' : 'closed'}>
-            <aside className="hd-filter-rail" id="student-program-plans-filter-rail" aria-label="Student program plans filters">
+            <aside className="hd-filter-rail" id="student-program-plans-filter-rail" aria-label="Student Program Plans filters">
               <header className="hd-filter-rail__header">
-                <div><span>Student program plans</span><h2>Filters</h2></div>
+                <div><span>Student Program Plans</span><h2>Filters</h2></div>
                 <button type="button" aria-label="Close filters" title="Close filters" onClick={() => setFiltersOpen(false)}><X aria-hidden="true" /></button>
               </header>
               <form className="hd-filter-rail__body" onSubmit={(event) => event.preventDefault()}>
@@ -185,7 +185,7 @@ export function StudentProgramPlansDashboard({ hidden = false, filtersOpen, setF
 
               <div className="hd-screeners-dashboard__body" data-teacher-selected={singleTeacherSelected && !loading && !error ? 'true' : 'false'}>
                 {error ? <div className="hd-live-workspace-state is-error" role="alert"><AlertTriangle aria-hidden="true" /><span>{error}</span></div> : null}
-                {loading ? <div className="hd-live-workspace-state" role="status"><RefreshCw aria-hidden="true" /><span>Loading student program plans…</span></div> : null}
+                {loading ? <div className="hd-live-workspace-state" role="status"><RefreshCw aria-hidden="true" /><span>Loading Student Program Plans…</span></div> : null}
                 {!loading && !error ? <>
                 {!singleTeacherSelected ? <section className="hd-screeners-summary" aria-label="Student program plan summary">
                   <article><span>Active plans</span><strong>{programPlansView.active}</strong><small>{programPlanSchoolYear}</small><Files aria-hidden="true" /></article>

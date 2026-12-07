@@ -113,6 +113,8 @@ Do not use temporary OneDrive files as the production integration boundary. Temp
 
 ## 📐 Layout and accessibility
 
+The opening document section groups Student Details and Signatures as two separate content blocks, in that order. Signatures remains a distinct module and appears only when included in the export. `StudentPlanPdfSource.DocumentSections` supplies this composition to the future renderer, while retaining each module ID and its export/notes settings. Other included modules follow in their configured order. The on-screen first container uses the same grouping; screen-only controls remain outside exported content.
+
 - Use shared semantic content contracts as the basis for the on-screen plan and the exported document.
 - Use provider-specific print templates with controlled page breaks, repeated headings, and print-safe colour contrast.
 - Bundle approved fonts so output does not change with network or host configuration.

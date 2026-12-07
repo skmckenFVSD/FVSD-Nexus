@@ -87,8 +87,8 @@ export function buildProgramPlansView(data: ProgramPlansData | null, filters: Fi
       status: statuses[plan.statusCode] ?? plan.status, context }
   })
   return { visibleProgramPlanQueue, statusCounts: pipelineCounts, programPlansView: {
-    title: groupBySchool ? 'Division plan progress and governed actions' : filters.audience === 'teacher' ? 'My student program plans and next actions' : 'School plan progress and governed actions',
-    description: 'Monitor student program plans in the selected scope and act on plans waiting for review, signatures, or completion.',
+    title: groupBySchool ? 'Division plan progress and governed actions' : filters.audience === 'teacher' ? 'My Student Program Plans and next actions' : 'School plan progress and governed actions',
+    description: 'Monitor Student Program Plans in the selected scope and act on plans waiting for review, signatures, or completion.',
     scope: groupBySchool ? 'Division view' : filters.audience === 'teacher' ? 'Teacher and support staff view' : 'School view',
     active, attention: statusCounts.Draft + statusCounts['Principal Review'] + statusCounts['Awaiting Signatures'], signed, rate: percentage(signed, active),
     accountabilityTitle: groupBySchool ? 'Plan progress by school' : 'Plan progress by teacher', accountability, actions,

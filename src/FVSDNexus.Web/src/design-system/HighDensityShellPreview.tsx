@@ -3,6 +3,8 @@ import type { Dispatch, SetStateAction } from 'react'
 import { ClassAssignmentWorkspaceV2 } from '../ClassAssignmentWorkspaceV2'
 import { StudentScreenersDashboard } from '../StudentScreenersDashboard'
 import { StudentProgramPlansDashboard } from '../StudentProgramPlansDashboard'
+import { LiteracyAnalyticsLayout } from '../LiteracyAnalyticsLayout'
+import { DocusignConnectionSettings } from '../DocusignConnectionSettings'
 import { IppPreview, type IppPreviewContext } from '../IppPreview'
 import {
   Activity,
@@ -143,7 +145,7 @@ const allNavigationGroups: NavigationGroup[] = [
     items: [
       { id: 'class-assignments', label: 'Class Assignments', icon: UsersRound },
       { id: 'assessments', label: 'Student Screeners', icon: ClipboardCheck },
-      { id: 'individual-plans', label: 'Student program plans', icon: GraduationCap },
+      { id: 'individual-plans', label: 'Student Program Plans', icon: GraduationCap },
     ],
   },
   {
@@ -885,6 +887,7 @@ function HighDensityShellWorkspace({
     filterCount: 0,
   })
   const [liveProgramPlansContext, setLiveProgramPlansContext] = useState<{ breadcrumb: string[]; filterCount: number }>({ breadcrumb: [], filterCount: 0 })
+  const [literacyContext, setLiteracyContext] = useState<{ breadcrumb: string[]; filterCount: number }>({ breadcrumb: [], filterCount: 0 })
   const mobileTriggerRef = useRef<HTMLButtonElement>(null)
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
   const navigationGroups = getNavigationGroups(effectiveRole)
@@ -902,6 +905,7 @@ function HighDensityShellWorkspace({
   const isScreenersDashboard = activeItem === 'assessments'
   const isProgramPlansDashboard = activeItem === 'individual-plans'
   const isAnalyticsOverview = activeItem === 'overview'
+  const isLiteracyAnalytics = activeItem === 'literacy'
   const isSecuritySettings = activeItem === 'settings'
   const availableSectionCount = availableSections.reduce((total, course) => total + course.teachers.length, 0)
   const filterBreadcrumb = [schoolFilter, sectionGroupFilter, courseFilter, teacherFilter, studentFilter].filter(Boolean)
@@ -925,6 +929,8 @@ function HighDensityShellWorkspace({
     ? [selectedStudent.name, 'Student Program Plan']
     : isSecuritySettings
       ? []
+      : isLiteracyAnalytics
+      ? literacyContext.breadcrumb
       : isScreenersDashboard
       ? liveScreenersContext.breadcrumb
       : isProgramPlansDashboard
@@ -936,6 +942,8 @@ function HighDensityShellWorkspace({
             : filterBreadcrumb
   const activeFilterCount = isScreenersDashboard
     ? liveScreenersContext.filterCount
+    : isLiteracyAnalytics
+    ? literacyContext.filterCount
     : isProgramPlansDashboard
       ? liveProgramPlansContext.filterCount
       : isAnalyticsOverview
@@ -943,13 +951,15 @@ function HighDensityShellWorkspace({
         : activeItem === 'class-assignments'
           ? liveClassAssignmentContext.filterCount
           : selectedFilterCount
-  const workspaceArea = isAnalyticsOverview ? 'Analytics' : isSecuritySettings ? 'Security' : 'Administration'
+  const workspaceArea = isAnalyticsOverview || isLiteracyAnalytics ? 'Analytics' : isSecuritySettings ? 'Security' : 'Administration'
   const workspaceTitle = liveIppPreviewContext
     ? 'Student Program Plan'
+    : isLiteracyAnalytics
+    ? 'Literacy'
     : isScreenersDashboard
     ? 'Student Screeners'
     : isProgramPlansDashboard
-      ? 'Student program plans'
+      ? 'Student Program Plans'
       : isAnalyticsOverview
         ? 'Analytics Overview'
         : isSecuritySettings
@@ -1045,7 +1055,7 @@ function HighDensityShellWorkspace({
       setFiltersOpen(true)
       setAssessmentTypeFilter('')
     }
-    if (id === 'overview') setFiltersOpen(true)
+    if (id === 'overview' || id === 'literacy') setFiltersOpen(true)
     setMobileOpen(false)
     setDevelopmentRailOpen(false)
   }
@@ -1207,7 +1217,7 @@ function HighDensityShellWorkspace({
                 ref={filterTriggerRef}
                 type="button"
                 className="hd-workspace__filter-trigger"
-                aria-controls={isScreenersDashboard ? 'student-screeners-filter-rail' : isProgramPlansDashboard ? 'student-program-plans-filter-rail' : isAnalyticsOverview ? 'analytics-overview-filter-rail' : 'class-assignment-filter-rail'}
+                aria-controls={isScreenersDashboard ? 'student-screeners-filter-rail' : isProgramPlansDashboard ? 'student-program-plans-filter-rail' : isLiteracyAnalytics ? 'literacy-analytics-filter-rail' : isAnalyticsOverview ? 'analytics-overview-filter-rail' : 'class-assignment-filter-rail'}
                 aria-expanded={filtersOpen}
                 onClick={() => setFiltersOpen((open) => !open)}
               >
@@ -1542,8 +1552,15 @@ function HighDensityShellWorkspace({
             onContextChange={setLiveProgramPlansContext}
             onOpenIpp={setLiveIppPreviewContext}
           />
-          {liveIppPreviewContext ? <IppPreview context={liveIppPreviewContext} backLabel="Student program plans" onBackToClassAssignment={() => setLiveIppPreviewContext(null)} /> : null}
+          {liveIppPreviewContext ? <IppPreview context={liveIppPreviewContext} backLabel="Student Program Plans" onBackToClassAssignment={() => setLiveIppPreviewContext(null)} /> : null}
           </>
+        ) : isLiteracyAnalytics ? (
+          <LiteracyAnalyticsLayout
+            currentSchoolYear={user.currentSchoolYear}
+            filtersOpen={filtersOpen}
+            setFiltersOpen={setFiltersOpen}
+            onContextChange={setLiteracyContext}
+          />
         ) : isAnalyticsOverview ? (
           <div className="hd-class-assignment hd-analytics-layout" data-filters={filtersOpen ? 'open' : 'closed'}>
             <aside className="hd-filter-rail" id="analytics-overview-filter-rail" aria-label="Analytics Overview filters">
@@ -2220,6 +2237,7 @@ function SecurityAccessView({ user, accessContext, fabricConnection, copilotAcce
 
       {activeView === 'access' ? <>
         <div className="hd-security-grid">
+        {user.isDeveloper ? <DocusignConnectionSettings /> : null}
         <article className="hd-security-card">
           <header><ShieldCheck aria-hidden="true" /><div><span>Microsoft Entra ID</span><h2>Signed-in identity</h2></div></header>
           <dl>
