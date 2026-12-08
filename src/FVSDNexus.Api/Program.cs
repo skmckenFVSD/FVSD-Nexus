@@ -2030,6 +2030,28 @@ app.MapDelete("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/s
     }
 });
 
+app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/goals/curriculum/{level}", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, string level, Guid? parentId, Guid? curriculumId, int? grade,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetStudentPlanCurriculumAsync(
+            accessContext, role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId, level, parentId,
+             cancellationToken, curriculumId, grade));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
+});
+
 app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/goals", async (
     Guid teacherSectionId, Guid studentId, Guid planId,
     HttpContext context, IDataverseAccessContextClient accessContextClient,

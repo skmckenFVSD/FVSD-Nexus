@@ -2,6 +2,10 @@ namespace FVSDNexus.Api.Dataverse;
 
 public interface IDataverseAssessmentWorkspaceClient
 {
+    Task<IReadOnlyList<StudentPlanCurriculumItem>> GetStudentPlanCurriculumAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper, Guid teacherSectionId,
+        Guid studentId, Guid planId, string level, Guid? parentId, CancellationToken cancellationToken = default, Guid? curriculumId = null, int? grade = null);
+
     Task<StudentPlanGoalsResponse> GetStudentPlanGoalsAsync(DataverseAccessContext accessContext,
         string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId,
         CancellationToken cancellationToken = default);

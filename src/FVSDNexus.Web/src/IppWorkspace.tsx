@@ -39,6 +39,7 @@ import type { IppPreviewContext } from './IppPreview'
 import { Button } from './components/ui'
 import { StudentPlanDocumentPreview } from './StudentPlanDocumentPreview'
 import { StudentPlanGoals } from './StudentPlanGoals'
+import { groupPlanModules } from './planModuleGroups'
 
 type StudentPlanHistoryRecord = {
   id: string
@@ -50,6 +51,9 @@ type StudentPlanModule = {
   id: string
   name: string
   group: string
+  moduleGrouping?: string | null
+  moduleGroupingOrder?: number | null
+  canHaveGoals?: boolean
   description: string
   frontFacingDescription: string
   sortOrder: number
@@ -608,6 +612,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
   const moduleManagerId = useId()
+  const moduleGroupNavigationId = useId()
   const documentRailId = useId()
   const [showDescriptions, setShowDescriptions] = useState(false)
   const [loading, setLoading] = useState(Boolean(context.planId))
@@ -793,6 +798,8 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   )
   const navigationModules = selectedModules.filter((module) => module.name !== 'Signatures')
   const activeModule = navigationModules.find((module) => module.id === activeModuleId) ?? navigationModules[0]
+  const navigationGroups = groupPlanModules(navigationModules)
+  const activeNavigationGroup = navigationGroups.find(group => group.modules.some(module => module.id === activeModule?.id)) ?? navigationGroups[0]
   const studentDetailsModule = selectedModules.find(module => module.name === 'Student Details')
   const signaturesModule = selectedModules.find(module => module.name === 'Signatures')
   const isOpeningSection = activeModule?.name === 'Student Details' || activeModule?.name === 'Signatures'
@@ -1026,15 +1033,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     }).finally(() => setCodingLoading(false))
     return () => controller.abort()
   }, [activeModule?.name, coding?.planId, context.studentId, context.teacherSectionId, planId])
-  const moduleGroups = useMemo(() => {
-    const groups = new Map<string, StudentPlanModule[]>()
-    for (const module of moduleState?.modules ?? []) {
-      const entries = groups.get(module.group) ?? []
-      entries.push(module)
-      groups.set(module.group, entries)
-    }
-    return [...groups.entries()]
-  }, [moduleState])
+  const moduleGroups = useMemo(() => groupPlanModules(moduleState?.modules ?? []), [moduleState])
 
   const createPlan = async () => {
     setCreating(true)
@@ -1966,8 +1965,12 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
         </div>
 
         {loading && !moduleState ? <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading plan modules…</div> : (
-          <nav className="ipp-module-tabs" aria-label="Selected plan modules">
-            {navigationModules.map((module) => (
+          <div className="ipp-grouped-module-selector">
+          <nav className="ipp-module-group-tabs" aria-label="Plan module groups">
+            {navigationGroups.map(group => <Button key={group.name} variant={group.name === activeNavigationGroup?.name ? 'primary' : 'secondary'} size="small" aria-current={group.name === activeNavigationGroup?.name ? 'true' : undefined} aria-controls={moduleGroupNavigationId} disabled={documentsOpen} title={documentsOpen ? 'Close the document panel before changing sections.' : undefined} onClick={() => { if (group.name !== activeNavigationGroup?.name) { setSignatureManagerOpen(false); setActiveModuleId(group.modules[0].id) } }}>{group.name} <span className="ipp-group-module-count">{group.modules.length}</span></Button>)}
+          </nav>
+          <nav className="ipp-module-tabs" id={moduleGroupNavigationId} aria-label={`${activeNavigationGroup?.name ?? 'Selected'} plan modules`}>
+            {(activeNavigationGroup?.modules ?? []).map((module) => (
               <Button
                 variant={module.id === activeModule?.id ? 'primary' : 'secondary'} size="small"
                 key={module.id}
@@ -1981,6 +1984,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               </Button>
             ))}
           </nav>
+          </div>
         )}
 
         {manageOpen && moduleState ? (
@@ -2001,7 +2005,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               aria-label="Available plan modules"
               tabIndex={0}
             >
-              {moduleGroups.map(([group, modules]) => (
+              {moduleGroups.map(({ name: group, modules }) => (
                 <section key={group} className="ipp-module-group">
                   <h4>{group}</h4>
                   <div className="ipp-module-options">
@@ -2223,7 +2227,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               error={codingError}
             />
           ) : activeModule.name === 'Goals and Objectives' ? (
-            <StudentPlanGoals key={`${context.teacherSectionId}:${context.studentId}:${planId}`} baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} />
+            <StudentPlanGoals studentGrade={context.grade ?? moduleState?.details.gradeAtPlan} key={`${context.teacherSectionId}:${context.studentId}:${planId}`} baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} />
           ) : activeModule.name === 'Intervention Focus' ? (
             <InterventionFocusDocument
               response={interventions}

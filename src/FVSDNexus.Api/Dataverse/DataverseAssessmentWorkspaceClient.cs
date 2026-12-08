@@ -2486,7 +2486,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         "fvsd_ippsections?" +
         "$select=fvsd_ippsectionid,fvsd_name,fvsd_description,fvsd_frontfacingdescription," +
         "fvsd_includeindropdown,fvsd_showlevelskey,fvsd_lockonselect,fvsd_schoolspecific," +
-        "fvsd_sortorder,_fvsd_curriculum_value,_fvsd_school_value&" +
+        "fvsd_sortorder,fvsd_modulegrouping,fvsd_canhavegoals,_fvsd_curriculum_value,_fvsd_school_value&" +
         "$filter=statecode eq 0&" +
         "$expand=fvsd_curriculum($select=fvsd_name),fvsd_school($select=name)&$top=5000";
 
@@ -5177,7 +5177,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 ?? ReadFormattedString(row, "_fvsd_principal_value"));
     }
 
-    private static IReadOnlyList<IppSectionDefinition> ParseIppSections(JsonElement root) =>
+    internal static IReadOnlyList<IppSectionDefinition> ParseIppSections(JsonElement root) =>
         root.GetProperty("value").EnumerateArray()
             .Select(row => new IppSectionDefinition(
                 ReadGuid(row, "fvsd_ippsectionid") ?? Guid.Empty,
@@ -5189,7 +5189,9 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 ReadBoolean(row, "fvsd_lockonselect") ?? false,
                 ReadBoolean(row, "fvsd_schoolspecific") ?? false,
                 ReadString(row, "fvsd_school", "name"),
-                ParseSortOrder(ReadString(row, "fvsd_sortorder"))))
+                ParseSortOrder(ReadString(row, "fvsd_sortorder")),
+                ReadFormattedString(row, "fvsd_modulegrouping"), ReadInteger(row, "fvsd_modulegrouping"), ReadBoolean(row, "fvsd_canhavegoals") ?? false,
+                ReadGuid(row, "_fvsd_curriculum_value"), ReadString(row, "fvsd_curriculum", "fvsd_name")))
             .Where(module => module.Id != Guid.Empty)
             .OrderBy(module => module.SortOrder)
             .ThenBy(module => module.Name, StringComparer.OrdinalIgnoreCase)
@@ -5248,7 +5250,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             definition.LockOnSelect || required,
             locked,
             selected && !locked,
-            stateReason);
+            stateReason, definition.ModuleGrouping, definition.ModuleGroupingOrder, definition.CanHaveGoals, definition.CurriculumId, definition.CurriculumName);
     }
 
     private static HashSet<Guid> ParseIppSectionIds(string? value) =>
@@ -6113,7 +6115,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         IReadOnlyList<string> Conditions,
         string? Observations);
 
-    private sealed record IppSectionDefinition(
+    internal sealed record IppSectionDefinition(
         Guid Id,
         string Name,
         string Group,
@@ -6123,7 +6125,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         bool LockOnSelect,
         bool SchoolSpecific,
         string? SchoolName,
-        int SortOrder);
+        int SortOrder, string? ModuleGrouping, int? ModuleGroupingOrder, bool CanHaveGoals, Guid? CurriculumId, string? CurriculumName);
 
     private sealed record DescriptiveTermRange(
         Guid Id,

@@ -96,7 +96,12 @@ public sealed record StudentPlanModuleState(
     bool LocksWhenSelected,
     bool Locked,
     bool CanRemove,
-    string? StateReason);
+    string? StateReason,
+    string? ModuleGrouping = null,
+    int? ModuleGroupingOrder = null,
+    bool CanHaveGoals = false,
+    Guid? CurriculumId = null,
+    string? CurriculumName = null);
 
 public sealed record StudentPlanDetails(
     string SchoolYear,

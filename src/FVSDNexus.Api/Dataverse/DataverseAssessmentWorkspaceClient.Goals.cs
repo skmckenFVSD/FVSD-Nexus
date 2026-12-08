@@ -11,10 +11,11 @@ public sealed partial class DataverseAssessmentWorkspaceClient
     {
         var subject = await GetPlanSubjectAsync(accessContext, developmentRole, isDeveloper, teacherSectionId, studentId, cancellationToken);
         await GetPlanSchoolYearAsync(subject.StudentId, planId, cancellationToken);
-        return await LoadGoalsAsync(planId, cancellationToken);
+        var modules = await GetStudentPlanModulesAsync(accessContext, developmentRole, isDeveloper, teacherSectionId, studentId, planId, cancellationToken);
+        return await LoadGoalsAsync(planId, GoalSections(modules), cancellationToken);
     }
 
-    private async Task<StudentPlanGoalsResponse> LoadGoalsAsync(Guid planId, CancellationToken ct)
+    private async Task<StudentPlanGoalsResponse> LoadGoalsAsync(Guid planId, IReadOnlyList<StudentPlanGoalSectionOption> sectionOptions, CancellationToken ct)
     {
         using var parent = await GetJsonAsync($"fvsd_studentipps({planId:D})?$select=fvsd_name", ct);
         using var schema = await GetJsonAsync("EntityDefinitions(LogicalName='fvsd_studentippobjective')/Attributes?$select=LogicalName&$filter=IsCustomAttribute eq true", ct);
@@ -24,14 +25,21 @@ public sealed partial class DataverseAssessmentWorkspaceClient
         using var objectives = await GetAllJsonAsync(ObjectiveQuery(planId, hasOrder), ct);
         var progress = await GoalChoicesAsync("fvsd_objectiveprogress", "PicklistAttributeMetadata", ct);
         var assessment = await GoalChoicesAsync("fvsd_assessmentprocedures", "MultiSelectPicklistAttributeMetadata", ct);
+        var parsedGoals = ParseGoals(goals.RootElement, objectives.RootElement);
+        var assignedIds = parsedGoals.SelectMany(goal => ReadOutcomeIds(goal.LearningOutcomes)).Distinct().ToArray();
+        var assigned = await LoadAssignedOutcomesAsync(assignedIds, ct);
+        var knowledge = await LoadAssignedKnowledgeAsync(parsedGoals.SelectMany(goal => goal.Objectives).SelectMany(objective => ReadOutcomeIds(objective.KnowledgeUnderstandingAndSkills)).Distinct().ToArray(), ct);
+        var grades = await LoadCurriculumGradesAsync(ct);
         return new(planId, ReadString(parent.RootElement, "@odata.etag") ?? "",
-            ParseGoals(goals.RootElement, objectives.RootElement), progress, assessment, hasOrder);
+            parsedGoals.Select(goal => goal with { Objectives = goal.Objectives.Select(objective => objective with { AssignedKnowledge = ReadOutcomeIds(objective.KnowledgeUnderstandingAndSkills).Select(id => knowledge.FirstOrDefault(item => item.Id == id)
+                ?? new StudentPlanCurriculumItem(id, "Unavailable curriculum item", "", "", 0, Active: false)).ToArray() }).ToArray(), AssignedLearningOutcomes = ReadOutcomeIds(goal.LearningOutcomes).Select(id => assigned.FirstOrDefault(item => item.Id == id)
+                ?? new StudentPlanCurriculumItem(id, "Unavailable learning outcome", "", "", 0, Active: false)).ToArray() }).ToArray(), progress, assessment, hasOrder, sectionOptions, grades);
     }
 
-    internal static string GoalQuery(Guid planId) => "fvsd_studentippgoals?$select=fvsd_studentippgoalid,fvsd_name,fvsd_goaladdedorder,fvsd_goalsortorder,fvsd_longtermgoal,fvsd_parentorguardianresponsibilitiesoractions,fvsd_goaldate,statecode&" +
+    internal static string GoalQuery(Guid planId) => "fvsd_studentippgoals?$select=fvsd_studentippgoalid,fvsd_name,fvsd_goaladdedorder,fvsd_goalsortorder,fvsd_longtermgoal,fvsd_parentorguardianresponsibilitiesoractions,fvsd_goaldate,_fvsd_section_value,fvsd_learningoutcomes,statecode&" +
         $"$filter=_fvsd_studentipp_value eq {planId:D}&$orderby=fvsd_goalsortorder asc,fvsd_goaladdedorder asc&$top=5000";
     internal static string ObjectiveQuery(Guid planId, bool hasOrder) =>
-        "fvsd_studentippobjectives?$select=fvsd_studentippobjectiveid,fvsd_name,_fvsd_studentippgoal_value,fvsd_shorttermobjective,fvsd_learningstrategies,fvsd_assessmentprocedures,fvsd_objectiveprogress,fvsd_lastassessmentdate,statecode,createdon" +
+        "fvsd_studentippobjectives?$select=fvsd_studentippobjectiveid,fvsd_name,_fvsd_studentippgoal_value,fvsd_shorttermobjective,fvsd_learningstrategies,fvsd_assessmentprocedures,fvsd_objectiveprogress,fvsd_lastassessmentdate,fvsd_knowledgeunderstandingandskills,statecode,createdon" +
         (hasOrder ? ",fvsd_objectiveaddedorder,fvsd_objectivesortorder" : "") +
         $"&$filter=fvsd_studentippgoal/_fvsd_studentipp_value eq {planId:D}&$orderby=" +
         (hasOrder ? "fvsd_objectivesortorder asc,fvsd_objectiveaddedorder asc" : "createdon asc") + "&$top=5000";
@@ -50,7 +58,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
                 ReadInteger(row, "fvsd_objectiveaddedorder") ?? 0, ReadInteger(row, "fvsd_objectivesortorder") ?? 0,
                 ReadString(row, "fvsd_shorttermobjective") ?? "", ReadString(row, "fvsd_learningstrategies") ?? "",
                 (ReadString(row, "fvsd_assessmentprocedures") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(value => int.Parse(value.Trim(), CultureInfo.InvariantCulture)).ToArray(),
-                ReadInteger(row, "fvsd_objectiveprogress"), ReadString(row, "fvsd_lastassessmentdate"), ReadString(row, "@odata.etag"))))
+                ReadInteger(row, "fvsd_objectiveprogress"), ReadString(row, "fvsd_lastassessmentdate"), ReadString(row, "@odata.etag"), ReadString(row, "fvsd_knowledgeunderstandingandskills"))))
             .ToArray();
         return goals.GetProperty("value").EnumerateArray().Where(row => (ReadInteger(row, "statecode") ?? 0) == 0)
             .Select(row => new StudentPlanGoal(ReadGuid(row, "fvsd_studentippgoalid") ?? Guid.Empty,
@@ -58,7 +66,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
                 ReadInteger(row, "fvsd_goalsortorder") ?? 0, ReadString(row, "fvsd_longtermgoal") ?? "",
                 ReadString(row, "fvsd_parentorguardianresponsibilitiesoractions") ?? "", ReadString(row, "fvsd_goaldate"), ReadString(row, "@odata.etag"),
                 children.Where(child => child.Parent == ReadGuid(row, "fvsd_studentippgoalid")).Select(child => child.Record)
-                    .OrderBy(child => child.SortOrder).ThenBy(child => child.AddedOrder).ThenBy(child => child.Id).ToArray()))
+                    .OrderBy(child => child.SortOrder).ThenBy(child => child.AddedOrder).ThenBy(child => child.Id).ToArray(), ReadGuid(row, "_fvsd_section_value"), ReadFormattedString(row, "_fvsd_section_value"), ReadString(row, "fvsd_learningoutcomes")))
             .OrderBy(goal => goal.SortOrder).ThenBy(goal => goal.AddedOrder).ThenBy(goal => goal.Id).ToArray();
     }
 
@@ -69,7 +77,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient
         var ct = cancellationToken;
         var subject = await GetPlanSubjectAsync(accessContext, developmentRole, isDeveloper, teacherSectionId, studentId, ct);
         EnsureCurrentPlan(await GetPlanSchoolYearAsync(subject.StudentId, planId, ct), currentSchoolYear);
-        var current = await LoadGoalsAsync(planId, ct);
+        var modules = await GetStudentPlanModulesAsync(accessContext, developmentRole, isDeveloper, teacherSectionId, studentId, planId, ct);
+        var current = await LoadGoalsAsync(planId, GoalSections(modules), ct);
         using var parent = await GetJsonAsync($"fvsd_studentipps({planId:D})?$select=fvsd_name", ct);
         StudentPlanGoalRules.Version(command.PlanETag, ReadString(parent.RootElement, "@odata.etag"));
         // Every operation updates the same parent version atomically with its child writes.
@@ -87,6 +96,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient
                 using var all = await GetAllJsonAsync(GoalQuery(planId), ct);
                 var added = NextGoalOrder(all.RootElement, "fvsd_goaladdedorder");
                 var payload = GoalPayload(command.Goal);
+                ApplyGoalSection(payload, command.Goal!, current.SectionOptions ?? [], null);
+                await ApplyLearningOutcomesAsync(payload, command.Goal!, null, ct);
                 payload["fvsd_name"] = StudentPlanGoalRules.GoalName(ReadString(parent.RootElement, "fvsd_name") ?? throw new ArgumentException("The annual plan requires a name."), added);
                 payload["fvsd_goaladdedorder"] = added;
                 payload["fvsd_goalsortorder"] = checked(current.Goals.Select(row => row.SortOrder).DefaultIfEmpty().Max() + 1);
@@ -96,7 +107,10 @@ public sealed partial class DataverseAssessmentWorkspaceClient
             }
             case "update-goal":
                 RequireGoal(goal); StudentPlanGoalRules.Version(command.ETag, goal!.ETag);
-                writes.Add(new(HttpMethod.Patch, $"fvsd_studentippgoals({goal.Id:D})", GoalPayload(command.Goal), command.ETag));
+                var goalPayload = GoalPayload(command.Goal);
+                ApplyGoalSection(goalPayload, command.Goal!, current.SectionOptions ?? [], goal.SectionId);
+                await ApplyLearningOutcomesAsync(goalPayload, command.Goal!, goal.LearningOutcomes, ct);
+                writes.Add(new(HttpMethod.Patch, $"fvsd_studentippgoals({goal.Id:D})", goalPayload, command.ETag));
                 break;
             case "remove-goal":
                 RequireGoal(goal); StudentPlanGoalRules.Version(command.ETag, goal!.ETag);
@@ -116,6 +130,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
                 using var all = await GetAllJsonAsync(ObjectiveQuery(planId, true), ct);
                 var added = checked(all.RootElement.GetProperty("value").EnumerateArray().Where(row => ReadGuid(row, "_fvsd_studentippgoal_value") == goal!.Id).Select(row => ReadInteger(row, "fvsd_objectiveaddedorder") ?? 0).DefaultIfEmpty().Max() + 1);
                 var payload = ObjectivePayload(command.Objective, current);
+                await ApplyObjectiveKnowledgeAsync(payload, command.Objective!, goal!, null, ct);
                 payload["fvsd_name"] = StudentPlanGoalRules.ObjectiveName(goal!.Name, added);
                 payload["fvsd_objectiveaddedorder"] = added;
                 payload["fvsd_objectivesortorder"] = checked(goal.Objectives.Select(row => row.SortOrder).DefaultIfEmpty().Max() + 1);
@@ -125,7 +140,9 @@ public sealed partial class DataverseAssessmentWorkspaceClient
             }
             case "update-objective":
                 RequireObjective(objective); StudentPlanGoalRules.Version(command.ETag, objective!.ETag);
-                writes.Add(new(HttpMethod.Patch, $"fvsd_studentippobjectives({objective.Id:D})", ObjectivePayload(command.Objective, current), command.ETag));
+                var objectivePayload = ObjectivePayload(command.Objective, current);
+                await ApplyObjectiveKnowledgeAsync(objectivePayload, command.Objective!, goal!, objective.KnowledgeUnderstandingAndSkills, ct);
+                writes.Add(new(HttpMethod.Patch, $"fvsd_studentippobjectives({objective.Id:D})", objectivePayload, command.ETag));
                 break;
             case "remove-objective":
                 RequireObjective(objective); StudentPlanGoalRules.Version(command.ETag, objective!.ETag);
@@ -142,7 +159,23 @@ public sealed partial class DataverseAssessmentWorkspaceClient
         }
         try { await SendSignatureChangeSetAsync(writes, ct); }
         catch (AssessmentWorkspaceConflictException) { throw new AssessmentWorkspaceConflictException("Goals or objectives changed. Reload this section before saving again."); }
-        return await LoadGoalsAsync(planId, ct);
+        return await LoadGoalsAsync(planId, GoalSections(modules), ct);
+    }
+
+    internal static IReadOnlyList<StudentPlanGoalSectionOption> GoalSections(StudentPlanModulesResponse modules) =>
+        modules.Modules.Where(module => module.CanHaveGoals && (module.Available || module.Selected)).OrderBy(module => module.SortOrder)
+            .Select(module => new StudentPlanGoalSectionOption(module.Id, module.Name, module.CurriculumId, module.CurriculumName)).ToArray();
+
+    internal static void ApplyGoalSection(Dictionary<string, object?> payload, StudentPlanGoalInput input,
+        IReadOnlyList<StudentPlanGoalSectionOption> options, Guid? existingSectionId)
+    {
+        // Older clients can update goal content without clearing a newly assigned section.
+        if (!input.UpdateSection) return;
+        if (input.SectionId is {} sectionId && (sectionId == Guid.Empty || sectionId != existingSectionId && !options.Any(option => option.Id == sectionId)))
+            throw new ArgumentException("Select an available IPP section.");
+        payload["fvsd_section@odata.bind"] = input.SectionId is {} id ? $"/fvsd_ippsections({id:D})" : null;
+        // Learning outcomes are independently assigned by the forthcoming curriculum picker.
+        // Content/section edits must never rewrite or clear that pipe-separated ID text.
     }
 
     internal static int NextGoalOrder(JsonElement rows, string field) => checked(rows.GetProperty("value").EnumerateArray().Select(row => ReadInteger(row, field) ?? 0).DefaultIfEmpty().Max() + 1);

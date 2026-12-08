@@ -1196,3 +1196,10 @@ tbody tr:nth-child(7n + 7) .bar-track span { background: var(--fvsd-data-7); }
   .ipp-signature-module-layout.manager-open { grid-template-columns: 1fr; }
   .ipp-section { break-inside: avoid; padding: 20px 24px; }
 }
+
+/* Selected module navigation follows the configured Module Grouping choice. */
+.ipp-module-group-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 14px; border-bottom: 1px solid var(--border-strong); background: #e9f1f7; }
+.ipp-module-group-tabs .ui-button > span { display: inline-flex; align-items: center; gap: 8px; }
+.ipp-group-module-count { display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px; background: rgba(30,82,121,.1); color: inherit; font-size: 11px; }
+.ipp-module-group-tabs .ui-button[aria-current="true"] .ipp-group-module-count { background: rgba(255,255,255,.18); }
+.ipp-grouped-module-selector { min-width: 0; }

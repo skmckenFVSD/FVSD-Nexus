@@ -50,6 +50,39 @@ public sealed class StudentPlanGoalTests
     }
 
     [Fact]
+    public void Section_changes_validate_scope_and_leave_outcomes_and_legacy_updates_untouched()
+    {
+        var id = Guid.NewGuid(); var previous = Guid.NewGuid();
+        StudentPlanGoalSectionOption[] options = [new(id, "Empower Reading")];
+        var payload = DataverseAssessmentWorkspaceClient.GoalPayload(new("Read", null, null));
+        DataverseAssessmentWorkspaceClient.ApplyGoalSection(payload, new("Read", null, null, id, true), options, null);
+        Assert.Equal($"/fvsd_ippsections({id:D})", payload["fvsd_section@odata.bind"]);
+        Assert.DoesNotContain("fvsd_learningoutcomes", payload.Keys);
+        Assert.Throws<ArgumentException>(() => DataverseAssessmentWorkspaceClient.ApplyGoalSection(payload, new("Read", null, null, Guid.NewGuid(), true), options, null));
+        DataverseAssessmentWorkspaceClient.ApplyGoalSection(payload, new("Read", null, null, previous, true), options, previous);
+        Assert.Equal($"/fvsd_ippsections({previous:D})", payload["fvsd_section@odata.bind"]);
+        DataverseAssessmentWorkspaceClient.ApplyGoalSection(payload, new("Read", null, null, null, true), options, previous);
+        Assert.Null(payload["fvsd_section@odata.bind"]);
+        var legacy = DataverseAssessmentWorkspaceClient.GoalPayload(new("Read", null, null));
+        DataverseAssessmentWorkspaceClient.ApplyGoalSection(legacy, new("Read", null, null), options, previous);
+        Assert.DoesNotContain("fvsd_section@odata.bind", legacy.Keys);
+    }
+
+    [Fact]
+    public void Goal_reads_preserve_pipe_separated_outcome_ids_as_plain_text()
+    {
+        var section = Guid.NewGuid(); var one = Guid.NewGuid(); var two = Guid.NewGuid();
+        var outcomes = $"{one:D}|{two:D}";
+        using var goals = JsonDocument.Parse($$"""{"value":[{"fvsd_studentippgoalid":"{{Guid.NewGuid()}}","_fvsd_section_value":"{{section}}","_fvsd_section_value@OData.Community.Display.V1.FormattedValue":"Empower Reading","fvsd_learningoutcomes":"{{outcomes}}"}]}""");
+        using var children = JsonDocument.Parse("""{"value":[]}""");
+        var result = Assert.Single(DataverseAssessmentWorkspaceClient.ParseGoals(goals.RootElement, children.RootElement));
+        Assert.Equal(section, result.SectionId);
+        Assert.Equal("Empower Reading", result.SectionName);
+        Assert.Equal(outcomes, result.LearningOutcomes);
+        Assert.Contains("fvsd_learningoutcomes", DataverseAssessmentWorkspaceClient.GoalQuery(Guid.NewGuid()));
+    }
+
+    [Fact]
     public void Objective_choices_use_governed_values_and_multiselect_storage()
     {
         var current = new StudentPlanGoalsResponse(Guid.NewGuid(), "version", [], [new(1, "Not started")], [new(2, "Rubric"), new(3, "Observation")], true);
