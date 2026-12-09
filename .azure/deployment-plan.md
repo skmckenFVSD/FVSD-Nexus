@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Validated — Student Program Plan App Cards release, 2026-12-09
+> **Status:** Deployed — Student Program Plan App Cards release, 2026-12-09
 
 Generated: 2026-08-25
 
@@ -1403,3 +1403,18 @@ Node build runtime is 22.17.1; deployed runtime is .NET 10 and matches the appli
 | Package | azd package web --no-prompt; ZIP and asset manifest inspection | Passed after stopping the verified local Vite process holding a Windows native-module lock. Package fvsd-insights-web-azddeploy-1796845259.zip, SHA-256 93293223c69b53a2c2a3dbe6a29512f3c3d15be02fa18e59f05def45772aac4f. 68 entries include API, shell and archive; seven JS/CSS assets fingerprinted for live verification. No private-key files packaged. |
 
 No schema migrations or data writes are part of deployment. Final authenticated browser verification is limited by the unavailable desktop automation connection. App health, auth redirects and exact deployed assets will be checked after deployment.
+
+#### Deployment Proof — 2026-12-09
+
+| Check | Result |
+|---|---|
+| GitHub application release | `aed2df103d906185260b8fac42826e991f77ca8f` on main was pushed before deployment and matched origin/main. |
+| Azure deployment | `azd deploy web --from-package` published the validated ZIP to the existing App Service. Kudu deployment `e3861aab-8bd7-4370-8117-362077322fa7` reports status 4, complete true, active true, completed 2026-12-09T19:42:55Z. |
+| Endpoint | `azd show` confirms https://app-fvsd-insights-iwmpkez4.azurewebsites.net/. |
+| Health/routes | Live /health returns HTTP 200 and healthy FVSD Nexus JSON. /, /archive-preview and /shell-preview all return HTTP 200. |
+| Exact release | All seven deployed JS/CSS SHA-256 hashes match the validated ZIP, including shell, archive and IPP chunks. |
+| Authentication | Unauthenticated /api/me and /api/auth/signin return HTTP 302 to Microsoft Entra. Full signed-in feature review remains a user acceptance check. |
+| Production integration limit | Production had no DocuSign settings and its default remains disabled. Automatic approval review rejected the attempted transfer of the existing local DocuSign private key to the existing Azure Key Vault (blocked by policy); no transfer or settings update occurred. The released connection/status capability requires production credential configuration before Azure can use it. No keys, tokens or local secret files were committed or packaged. |
+| Infrastructure | Application-only deployment; preview changes were not applied. Existing resource identifiers, runtime, identities and role assignments retained. |
+
+This release records the end-of-day application baseline before output Builder work. The package is verified live; this does not claim final PDF output or all authenticated workflows were tested in production.
