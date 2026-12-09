@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — Nexus shell default and Archive Preview
+> **Status:** Validated — Student Program Plan App Cards release, 2026-12-09
 
 Generated: 2026-08-25
 
@@ -1367,3 +1367,39 @@ Validation is complete. Deployment uses the previously validated package without
 | Live RBAC | The unchanged App Service identity `3ac2acd7-3412-4161-b4bf-af96c4051a85` retains vault-scoped **Key Vault Secrets User** on `kv-fvsdi-iwmpkez4`. |
 
 The default Nexus shell and Archive Preview are live. Continue functional and design review area by area in the current shell.
+
+### Student Program Plan App Cards Release — 2026-12-09
+
+Scope: application-only update of the existing `web` App Service in `fvsd-insights-dev`, Canada Central. Preserve the current subscription, resource group, identity, settings and secrets; no reprovisioning or separate assistant deployment. This release includes all current main-branch work since the November deployment, including Goals/Objectives, curriculum pickers, signature/DocuSign integration and today's module card and Strengths improvements. The output Builder remains tomorrow's work.
+
+#### All validation checks pass
+
+- [x] 1. AZD Installation — AZD 1.38.0 available.
+- [x] 2. Schema Validation
+- [x] 3. Environment Setup — existing fvsd-insights-dev.
+- [x] 4. Authentication Check — existing Azure CLI/AZD school account.
+- [x] 5. Subscription/Location Check — existing Pay-As-You-Go, Canada Central target.
+- [x] 6. Aspire Pre-Provisioning Checks — not applicable, ordinary ASP.NET Core app.
+- [x] 7. Provision Preview
+- [x] 8. Build Verification — Release backend tests 384 passed; frontend build and 26 tests passed; docs 72 pages passed.
+- [x] 9. Docker Build Context Validation — not applicable, no Docker build.
+- [x] 10. Package Validation
+- [x] 11. Azure Policy Validation
+- [x] 12. Aspire Post-Provisioning Checks — not applicable.
+
+Node build runtime is 22.17.1; deployed runtime is .NET 10 and matches the application. Dependency audits report no known vulnerable npm or transitive NuGet packages. The browser automation connection is unavailable for a fresh final visual pass; preceding feature reviews and local build/test results remain the validation boundary.
+
+#### Section 7: Validation Proof — 2026-12-09T12:42:00-07:00
+
+| Check | Command/evidence | Result |
+|---|---|---|
+| Source | main tracking origin/main, working-tree review and credential-pattern check | All requested app changes included; no private keys or local configuration in source. |
+| Context/runtime | az account show; azd env selected values; App Service inventory/config | Existing Pay-As-You-Go subscription and Canada Central resource group; exactly one tagged web target; .NET 10 matches app. Node 22.17.1 is build-only. |
+| Schema | Current official azure.yaml schema with Python yaml/jsonschema; azd show | Passed. |
+| Build/tests | dotnet test FVSDNexus.sln --configuration Release; npm run build; node --test | 384 backend tests and 26 frontend tests passed; production build passed. |
+| Documentation/audit | docs check; npm audit; dotnet list package --vulnerable --include-transitive | 72 pages passed; existing screenshot placeholders remain; no known vulnerable dependencies. |
+| IaC/policy | az bicep build/lint; az policy assignment list; azd provision --preview --no-prompt | Passed. Preview contains only property reconciliation on existing resources; no creates/deletes. App-only deployment will not apply it. Existing Azure CLI MFA session used by AZD. |
+| Static/live RBAC | infra/resources.bicep; az role assignment list for existing App Service identity | Vault-scoped Key Vault Secrets User matches server secret reads. Existing project-scoped Foundry Agent Consumer retained. No roles granted or expanded. |
+| Package | azd package web --no-prompt; ZIP and asset manifest inspection | Passed after stopping the verified local Vite process holding a Windows native-module lock. Package fvsd-insights-web-azddeploy-1796845259.zip, SHA-256 93293223c69b53a2c2a3dbe6a29512f3c3d15be02fa18e59f05def45772aac4f. 68 entries include API, shell and archive; seven JS/CSS assets fingerprinted for live verification. No private-key files packaged. |
+
+No schema migrations or data writes are part of deployment. Final authenticated browser verification is limited by the unavailable desktop automation connection. App health, auth redirects and exact deployed assets will be checked after deployment.

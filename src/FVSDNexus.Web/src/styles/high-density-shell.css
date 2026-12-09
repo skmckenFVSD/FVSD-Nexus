@@ -283,6 +283,11 @@
   .hd-workspace .ipp-plan-single > .ipp-single-module { display: flex; flex-direction: column; flex: 1; min-block-size: 0; }
   .hd-workspace .ipp-single-module > header { flex-shrink: 0; }
   .hd-workspace .ipp-single-module > .ipp-module-document-body { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  /* Keep the body padding fixed; long module content scrolls inside that frame. */
+  .hd-workspace .ipp-single-module > .ipp-module-document-body:has(> .ipp-module-scroll-area) { display: flex; flex-direction: column; overflow: hidden; }
+  .hd-workspace .ipp-single-module > .ipp-module-document-body:has(> .ipp-module-scroll-area) > :not(.ipp-module-scroll-area) { flex-shrink: 0; }
+  .hd-workspace .ipp-single-module > .ipp-module-document-body > .ipp-module-scroll-area { flex: 1; min-block-size: 0; min-inline-size: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+
   .hd-workspace > .ipp-workspace.has-plan > .ipp-document-layout:has(> .ipp-plan-opening) { grid-template-rows: minmax(0, 1fr); align-content: stretch; overflow: hidden; }
   .hd-workspace .ipp-document-layout > .ipp-plan-opening { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; }
   .hd-workspace .ipp-plan-opening .ipp-opening-sections { flex: 1; min-block-size: 0; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }

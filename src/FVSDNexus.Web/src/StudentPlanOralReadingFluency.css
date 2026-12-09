@@ -1,0 +1,35 @@
+@media screen {
+  .ipp-orf-document { container-type: inline-size; container-name: ipp-orf; }
+  .ipp-orf-document .ipp-orf-summary { margin: 0 0 14px; color: #36536b; font-size: 13px; }
+  .ipp-orf-scroll { padding-inline-end: 6px; }
+  .ipp-orf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .ipp-orf-card { min-width: 0; overflow: hidden; border: 1px solid #c4d8e5; border-radius: 8px; background: white; }
+  .ipp-orf-document .ipp-orf-card > header { padding: 8px 12px; background: #1e5279; border-bottom: 1px solid #c2d5e2; }
+  .ipp-orf-document .ipp-orf-card h4 { margin: 0; color: white; font-size: 17px; line-height: 1.4; }
+  .ipp-orf-card-body { padding: 10px 12px; }
+  .ipp-orf-document .ipp-orf-measures { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .ipp-orf-document .ipp-orf-measures th, .ipp-orf-document .ipp-orf-measures td { width: 33.333%; padding: 4px 6px; border: 0; text-align: left; vertical-align: middle; background: transparent; }
+  .ipp-orf-document .ipp-orf-measures th { color: #536d7e; font-size: 12px; font-weight: 500; line-height: 1.4; text-transform: none; letter-spacing: normal; }
+  .ipp-orf-document .ipp-orf-measures td { color: #24465f; font-size: 14px; line-height: 1.4; }
+  .ipp-orf-card-score { color: #143b58; font-size: 24px; }
+  .ipp-orf-card-change { color: #174e70; font-size: 15px; }
+  .ipp-orf-card-first { color: #667b89; font-size: 13px; }
+  .ipp-orf-card > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-top: 1px solid #d7e4ed; background: #f7fafc; }
+  .ipp-orf-card > footer > div { display: grid; gap: 3px; color: #536d7e; font-size: 12px; }
+  .ipp-orf-document .ipp-orf-card-note { margin: 12px 0 0; color: #536d7e; font-size: 12px; line-height: 1.5; }
+  .ipp-orf-dialog .ipp-intervention-dialog-body > p { margin: 0; font-size: 13px; line-height: 1.5; }
+  .ipp-orf-dialog .ipp-orf-fields label { font-size: 13px; }
+  .ipp-orf-dialog .ipp-orf-fields input, .ipp-orf-dialog .ipp-orf-fields select { padding: 10px; font-size: 14px; font-weight: 400; line-height: 1.5; }
+  @container ipp-orf (max-width: 1100px) { .ipp-orf-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container ipp-orf (max-width: 650px) { .ipp-orf-cards { grid-template-columns: 1fr; } }
+}
+@media print {
+  .ipp-orf-summary, .ipp-orf-card > footer .ui-button { display: none !important; }
+  .ipp-orf-card { margin-bottom: 10px; break-inside: avoid; border: 1px solid #dde5ec; }
+  .ipp-orf-card > header { padding: 7px 10px; background: #f2f8fa; }
+  .ipp-orf-card > header h4 { margin: 0; color: #004556; font-size: 12px; }
+  .ipp-orf-measures { width: 100%; border-collapse: collapse; }
+  .ipp-orf-measures th, .ipp-orf-measures td { padding: 7px 10px; text-align: left; font-size: 10px; }
+  .ipp-orf-card > footer { padding: 7px 10px; font-size: 8px; }
+  .ipp-orf-card-note { font-size: 8px; }
+}

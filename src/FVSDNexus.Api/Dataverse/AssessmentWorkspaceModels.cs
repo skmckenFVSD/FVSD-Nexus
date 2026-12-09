@@ -216,12 +216,22 @@ public sealed record StudentPlanScreenerResult(
     int? StandardScore,
     string? DescriptiveTerm,
     string? DescriptiveTermFill,
-    string? DescriptiveTermFont);
+    string? DescriptiveTermFont,
+    bool Exempt = false,
+    string? ExemptReason = null,
+    int? RawScore = null);
+
+public sealed record StudentPlanAssessmentEntryContext(
+    string CurrentSchoolYear, bool CanAddTosrec, string? UnavailableReason,
+    DateTimeOffset? StudentDateOfBirth, string? StudentGrade, string SectionGroup,
+    string SchoolName, string CourseNumber, string CourseName, string TeacherName);
 
 public sealed record StudentPlanScreenersResponse(
     Guid PlanId,
     string SchoolYear,
-    IReadOnlyList<StudentPlanScreenerResult> Results);
+    IReadOnlyList<StudentPlanScreenerResult> Results,
+    StudentPlanAssessmentEntryContext? AssessmentEntry = null,
+    IReadOnlyList<string>? AvailableAssessments = null);
 
 public sealed record StudentPlanOralReadingFluencyResult(
     Guid Id,

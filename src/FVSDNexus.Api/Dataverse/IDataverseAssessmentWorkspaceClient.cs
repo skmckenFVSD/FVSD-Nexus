@@ -105,6 +105,7 @@ public interface IDataverseAssessmentWorkspaceClient
         Guid teacherSectionId,
         Guid studentId,
         Guid planId,
+        string currentSchoolYear,
         CancellationToken cancellationToken = default);
 
     Task<StudentPlanOralReadingFluencyResponse> GetStudentPlanOralReadingFluencyAsync(
@@ -640,5 +641,15 @@ public interface IDataverseAssessmentWorkspaceClient
         Guid studentId,
         Guid assessmentId,
         string? eTag,
+        CancellationToken cancellationToken = default);
+    Task<StudentPlanStrengthsResponse> GetStudentPlanStrengthsAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
+        CancellationToken cancellationToken = default);
+
+    Task<StudentPlanStrengthsResponse> SaveStudentPlanStrengthAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, Guid planId, Guid? strengthId,
+        string currentSchoolYear, StudentPlanStrengthCommand command,
         CancellationToken cancellationToken = default);
 }

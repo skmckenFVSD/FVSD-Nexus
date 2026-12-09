@@ -1,0 +1,56 @@
+/* Match the Goals and Objectives screen hierarchy without changing the coding editor. */
+.ipp-coding-card-toolbar { margin-bottom: 16px; color: #36536b; font-size: 13px; line-height: 1.6; }
+.ipp-coding-document .ipp-coding-card { min-width: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 10px; background: white; overflow-wrap: anywhere; }
+.ipp-coding-document .ipp-coding-card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #c2d5e2; background: #1e5279; }
+.ipp-coding-card-header > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.ipp-coding-document h4, .ipp-coding-document h5, .ipp-coding-document h6 { margin: 0 0 8px; color: #16486a; font-size: 13px; font-weight: 750; line-height: 1.4; text-transform: none; }
+.ipp-coding-document .ipp-coding-primary-card > header h4 { margin: 0; color: white; font-size: 17px; }
+.ipp-coding-document header .ipp-coding-card-code { display: inline-flex; padding: 4px 7px; border: 1px solid #b4cddc; border-radius: 5px; background: white; color: #245879; font-size: 12px; font-weight: 750; line-height: 1.4; letter-spacing: normal; text-transform: none; }
+.ipp-coding-document .ipp-coding-card-header .ui-button > span { color: inherit; font: inherit; letter-spacing: normal; text-transform: none; }
+.ipp-coding-document p, .ipp-coding-document li { margin: 0; color: #143b58; font-size: 13px; line-height: 1.6; }
+.ipp-coding-document p { white-space: pre-wrap; }
+.ipp-coding-document ul { margin: 8px 0 0; padding-left: 20px; }
+.ipp-coding-card-summary { display: grid; gap: 8px; padding: 14px 16px; }
+.ipp-coding-card-field-label { color: #16486a; font-size: 13px; font-weight: 750; }
+.ipp-coding-card-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; color: #4a6375; font-size: 12px; line-height: 1.6; }
+.ipp-coding-card-details { display: grid; gap: 18px; padding: 14px 16px; border-top: 1px solid #dce7ee; background: #f7fafc; }
+.ipp-coding-card-details ul { margin-top: 0; }
+.ipp-coding-card-accommodations { padding: 14px 16px; border-top: 1px solid #dce7ee; background: #f7fafc; }
+.ipp-coding-document .ipp-coding-primary-empty { padding: 0 16px 14px; color: #5d6f7e; font-size: 12px; }
+.ipp-coding-additional-heading { margin: 0 16px; padding: 12px 0; border-top: 1px solid #dce7ee; }
+.ipp-coding-additional-heading .ui-button { padding-left: 0; color: #174e70; }
+.ipp-coding-card-list { display: grid; gap: 12px; padding: 0 16px 16px; }
+.ipp-coding-document .ipp-coding-additional-card { border-color: #cadce6; border-radius: 8px; }
+.ipp-coding-document .ipp-coding-additional-card > header { padding: 10px 12px; background: #e1f1ed; border-color: #b9d8d0; }
+.ipp-coding-document .ipp-coding-additional-card > header h5 { margin: 0; color: #14554d; font-size: 14px; }
+.ipp-coding-additional-card .ipp-coding-card-summary { padding: 14px; }
+.ipp-coding-document [hidden] { display: none !important; }
+@media print {
+  .ipp-coding-document [hidden] { display: block !important; }
+  .ipp-coding-card-toolbar, .ipp-coding-additional-heading, .ipp-coding-card-header .ui-button { display: none !important; }
+  .ipp-coding-document .ipp-coding-primary-card > header { background: #eaf3f8; }
+  .ipp-coding-document .ipp-coding-primary-card > header h4 { color: #153f62; }
+  .ipp-coding-additional-card, .ipp-coding-card-details > section, .ipp-coding-card-accommodations { break-inside: avoid; }
+}
+
+/* Use the same 13px labels and regular 14px field text as the Goal/Objective editors. */
+.ipp-coding-dialog .ipp-coding-dialog-body > p { font-size: 13px; font-weight: 400; line-height: 1.6; }
+.ipp-coding-dialog .ipp-coding-editor-heading { align-items: baseline; flex-wrap: wrap; }
+.ipp-coding-dialog .ipp-coding-editor-heading strong { font-size: 14px; font-weight: 700; line-height: 1.4; }
+.ipp-coding-dialog .ipp-coding-editor-heading > span { font-size: 12px; font-weight: 500; line-height: 1.5; }
+.ipp-coding-dialog .ipp-coding-category-field,
+.ipp-coding-dialog .ipp-coding-observations-field,
+.ipp-coding-dialog .ipp-coding-field-label,
+.ipp-coding-dialog .ipp-coding-selection-heading > strong { color: #24465f; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.ipp-coding-dialog .ipp-coding-category-field select,
+.ipp-coding-dialog .ipp-coding-category-field input[type="search"],
+.ipp-coding-dialog .ipp-coding-observations-field textarea { min-height: 40px; padding: 10px; border-color: #b9cedd; border-radius: 8px; color: #143b58; font: inherit; font-size: 14px; font-weight: 400; line-height: 1.5; }
+.ipp-coding-dialog .ipp-coding-category-field select { height: auto; }
+.ipp-coding-dialog .ipp-coding-selected-names,
+.ipp-coding-dialog .ipp-coding-picker-hint,
+.ipp-coding-dialog .ipp-coding-no-conditions { font-size: 13px; font-weight: 400; line-height: 1.6; }
+.ipp-coding-dialog .ipp-coding-picker-rail h3 { font-size: 15px; }
+.ipp-coding-dialog .ipp-coding-picker-rail header p { font-size: 13px; font-weight: 400; line-height: 1.5; }
+.ipp-coding-dialog .ipp-coding-condition-options strong,
+.ipp-coding-dialog .ipp-accommodation-options-group legend { font-size: 13px; font-weight: 700; line-height: 1.5; }
+.ipp-coding-dialog .ipp-coding-condition-options small { font-size: 13px; font-weight: 400; line-height: 1.6; }

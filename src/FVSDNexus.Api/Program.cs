@@ -894,6 +894,7 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
     IDataverseAccessContextClient accessContextClient,
     IDataverseAssessmentWorkspaceClient assessments,
     IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears,
     CancellationToken cancellationToken) =>
 {
     var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
@@ -915,6 +916,7 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
             teacherSectionId,
             studentId,
             planId,
+            schoolYears.GetCurrentSchoolYear(context.User),
             cancellationToken));
     }
     catch (AssessmentWorkspaceAccessException exception)
@@ -1718,6 +1720,87 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
     catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.NotFound)
     {
         return Results.NotFound();
+    }
+});
+
+app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/strengths", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Class Assignment access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(await assessments.GetStudentPlanStrengthsAsync(
+            accessContext, role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId, schoolYears.GetCurrentSchoolYear(context.User), cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: 403);
+    }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/strengths", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, StudentPlanStrengthCommand command,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Class Assignment access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(await assessments.SaveStudentPlanStrengthAsync(
+            accessContext, role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId, null,
+            schoolYears.GetCurrentSchoolYear(context.User), command, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: 403);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message, title = exception.Message });
+    }
+});
+
+app.MapPatch("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/strengths/{strengthId:guid}", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, Guid strengthId,
+    StudentPlanStrengthCommand command, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears,
+    CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Class Assignment access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(await assessments.SaveStudentPlanStrengthAsync(
+            accessContext, role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId, strengthId,
+            schoolYears.GetCurrentSchoolYear(context.User),
+            command with { ETag = context.Request.Headers.IfMatch.FirstOrDefault() }, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: 403);
+    }
+    catch (AssessmentWorkspaceConflictException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: 409);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.BadRequest(new { error = exception.Message, title = exception.Message });
     }
 });
 

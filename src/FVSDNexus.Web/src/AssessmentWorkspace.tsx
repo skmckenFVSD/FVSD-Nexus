@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
+import { Button } from './components/ui'
 import { AssessmentCompletion } from './AssessmentCompletion'
 import { emptyAssessmentWorkspaceSelection, type AssessmentWorkspaceSelection } from './AssessmentWorkspaceState'
 import type { IppPreviewContext } from './IppPreview'
@@ -1204,7 +1205,7 @@ export function StudentAssessmentPanel({ student, studentDisplayMode, currentSch
   )
 }
 
-function AssessmentEntryModal({
+export function AssessmentEntryModal({
   student,
   studentDisplayMode,
   teacherSection,
@@ -1215,10 +1216,12 @@ function AssessmentEntryModal({
   onClose,
   onSaved,
   onDeleted,
+  initialAssessmentType = '',
+  className,
 }: {
-  student: Student
+  student: Pick<Student, 'id' | 'name' | 'obfuscatedName' | 'dateOfBirth' | 'grade'>
   studentDisplayMode: StudentDisplayMode
-  teacherSection: TeacherSection
+  teacherSection: Pick<TeacherSection, 'id' | 'schoolName' | 'courseNumber' | 'courseName' | 'teacherName'>
   focusArea: string
   currentSchoolYear: string
   existingRecord: AssessmentHistoryRecord | null
@@ -1226,6 +1229,8 @@ function AssessmentEntryModal({
   onClose: () => void
   onSaved: () => void
   onDeleted: () => void
+  initialAssessmentType?: string
+  className?: string
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const keepEditingRef = useRef<HTMLButtonElement>(null)
@@ -1237,14 +1242,14 @@ function AssessmentEntryModal({
     [student.grade, focusArea],
   )
   const initialValues = useMemo(() => ({
-    assessmentType: existingRecord?.assessmentType ?? '',
+    assessmentType: existingRecord?.assessmentType ?? initialAssessmentType,
     assessmentDate: toDateInputValue(existingRecord?.assessmentDate),
     period: getPeriodValue(existingRecord?.period)?.toString() ?? '',
     exempt: existingRecord ? (existingRecord.exempt ? 'yes' : 'no') : '',
     exemptReason: existingRecord?.exemptReason ?? '',
     totalCorrect: existingRecord?.totalCorrect?.toString() ?? '',
     totalError: existingRecord?.totalError?.toString() ?? '',
-  }), [existingRecord])
+  }), [existingRecord, initialAssessmentType])
   const [assessmentType, setAssessmentType] = useState(initialValues.assessmentType)
   const [assessmentDate, setAssessmentDate] = useState(initialValues.assessmentDate)
   const [period, setPeriod] = useState(initialValues.period)
@@ -1366,6 +1371,7 @@ function AssessmentEntryModal({
   }
 
   const requestClose = () => {
+    if (saving || deleting) return
     if (!isReadOnly && isDirty) {
       setDiscardConfirmOpen(true)
       return
@@ -1421,7 +1427,7 @@ function AssessmentEntryModal({
   return (
     <dialog
       ref={dialogRef}
-      className="assessment-entry-dialog"
+      className={`assessment-entry-dialog${className ? ` ${className}` : ''}`}
       aria-labelledby="assessment-entry-title"
       onCancel={(event) => {
         event.preventDefault()
@@ -1439,9 +1445,9 @@ function AssessmentEntryModal({
             </h2>
             <p>{getStudentDisplayName(student, studentDisplayMode)} · {student.grade ?? 'Grade not recorded'}</p>
           </div>
-          <button type="button" className="assessment-dialog-close" aria-label="Close assessment" onClick={requestClose}>
+          <Button variant="ghost" size="small" aria-label="Close assessment" onClick={requestClose} disabled={saving || deleting}>
             <X size={18} />
-          </button>
+          </Button>
         </header>
 
         <div className="assessment-entry-content">
@@ -1595,7 +1601,7 @@ function AssessmentEntryModal({
         <footer className="assessment-entry-footer">
           <span>{isReadOnly ? 'Viewing the saved assessment record.' : 'Assessment record is not created or updated until Save is selected.'}</span>
           <div>
-            <button type="button" className="assessment-cancel-button" onClick={requestClose}>{isReadOnly ? 'Close' : 'Cancel'}</button>
+            <Button variant="secondary" size="small" onClick={requestClose} disabled={saving || deleting}>{isReadOnly ? 'Close' : 'Cancel'}</Button>
             {isReadOnly && existingRecord && canDeleteAssessment ? (
               <button type="button" className="assessment-delete-button" onClick={() => {
                 setDeleteError(null)
@@ -1612,10 +1618,10 @@ function AssessmentEntryModal({
                 <Pencil size={15} /> Edit
               </button>
             ) : !isReadOnly ? (
-              <button type="button" className="assessment-save-button" disabled={!canSave} onClick={saveAssessment}>
+              <Button variant="primary" size="small" disabled={!canSave} onClick={saveAssessment}>
                 {saving ? <LoaderCircle className="spin" size={15} /> : <CheckCircle2 size={15} />}
-                {saving ? 'Saving…' : 'Save Assessment'}
-              </button>
+                {saving ? 'Saving…' : 'Save assessment'}
+              </Button>
             ) : null}
           </div>
         </footer>
@@ -1720,7 +1726,7 @@ function AssessmentHistoryEmpty({ text }: { text: string }) {
   )
 }
 
-function getStudentDisplayName(student: Student, mode: StudentDisplayMode) {
+function getStudentDisplayName(student: Pick<Student, 'name' | 'obfuscatedName'>, mode: StudentDisplayMode) {
   if (mode === 'obfuscated') return student.obfuscatedName?.trim() || 'Obfuscated name unavailable'
   return student.name
 }

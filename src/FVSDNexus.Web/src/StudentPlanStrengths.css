@@ -1,0 +1,37 @@
+.ipp-strengths-document { container-type: inline-size; container-name: ipp-strengths; }
+.ipp-strengths-toolbar, .ipp-strengths-toolbar > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.ipp-strengths-toolbar { margin-bottom: 16px; color: #36536b; font-size: 13px; }
+.ipp-strengths-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.ipp-strength-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid #c4d8e5; border-radius: 9px; background: white; }
+.ipp-strengths-document .ipp-strength-card > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 14px; background: #1e5279; }
+.ipp-strengths-document .ipp-strength-card h3 { margin: 0; color: white; font-size: 17px; }
+.ipp-strengths-document .ipp-strength-card > header > span { color: #e0eff8; font-size: 12px; font-weight: 500; letter-spacing: normal; text-transform: none; }
+.ipp-strength-card-body { padding: 14px; }
+.ipp-strength-export { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 5px; background: #eef2f5; color: #5b6f7e; font-size: 12px; }
+.ipp-strength-export.included { background: #e1f1ed; color: #14554d; }
+.ipp-strengths-document .ipp-strength-comments { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; margin: 12px 0 0; color: #24465f; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ipp-strength-card > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding: 10px 14px; border-top: 1px solid #d7e4ed; background: #f7fafc; }
+.ipp-strength-card > footer > div:first-child { display: grid; gap: 4px; color: #536d7e; font-size: 12px; overflow-wrap: anywhere; }
+.ipp-strength-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ipp-strengths-notice { color: #166147; font-size: 13px; }
+.ipp-strengths-empty { padding: 18px; border: 1px dashed #bdcfdd; border-radius: 8px; color: #536d7e; font-size: 13px; }
+.ipp-strength-dialog { width: min(820px, calc(100vw - 32px)); }
+.ipp-strength-form { display: grid; gap: 16px; }
+.ipp-strength-form > label, .ipp-strength-form-row > label { display: grid; gap: 6px; min-width: 0; color: #24465f; font-size: 13px; font-weight: 700; }
+.ipp-strength-form input, .ipp-strength-form select, .ipp-strength-form textarea { width: 100%; min-height: 40px; padding: 10px; border: 1px solid #b9cedd; border-radius: 8px; background: white; color: #143b58; font: inherit; font-size: 14px; font-weight: 400; line-height: 1.5; }
+.ipp-strength-form textarea { resize: vertical; }
+.ipp-strength-form input:disabled, .ipp-strength-form select:disabled { background: #f2f6f9; color: #536d7e; opacity: 1; }
+.ipp-strength-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ipp-strength-discard { padding: 12px; border: 1px solid #dfbf7b; border-radius: 8px; background: #fff9e8; }
+.ipp-strength-discard p { margin: 0 0 8px; font-size: 13px; }
+.ipp-strength-discard .ui-button + .ui-button { margin-left: 8px; }
+.ipp-strength-readonly { margin: 0; font-size: 13px; color: #536d7e; }
+@container ipp-strengths (max-width: 1100px) { .ipp-strengths-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container ipp-strengths (max-width: 650px) { .ipp-strengths-grid { grid-template-columns: 1fr; } }
+@media screen and (max-width: 650px) { .ipp-strength-form-row { grid-template-columns: 1fr; } }
+@media print {
+  .ipp-strengths-toolbar, .ipp-strengths-notice, .ipp-strength-actions, .ipp-strength-export, .ipp-strength-card[data-export="false"] { display: none !important; }
+  .ipp-strengths-grid { grid-template-columns: 1fr; }
+  .ipp-strength-card { break-inside: avoid; }
+  .ipp-strengths-document .ipp-strength-comments { display: block; overflow: visible; }
+}

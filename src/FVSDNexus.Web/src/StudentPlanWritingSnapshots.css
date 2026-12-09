@@ -1,0 +1,52 @@
+@media screen {
+  .ipp-writing-snapshot-document { container-type: inline-size; container-name: ipp-writing-snapshots; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-summary { margin: 0 0 14px; color: #36536b; font-size: 13px; }
+  .ipp-writing-snapshot-scroll { padding-inline-end: 6px; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid #c4d8e5; border-radius: 9px; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-card > header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 14px; background: #1e5279; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-card h4 { margin: 0; color: white; font-size: 17px; line-height: 1.4; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-card > header > span { color: #e0eff8; font-size: 12px; font-weight: 500; letter-spacing: normal; text-transform: none; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-content { gap: 14px; padding: 14px; }
+  .ipp-writing-snapshot-export { display: inline-flex; align-items: center; justify-self: start; gap: 5px; padding: 4px 7px; border-radius: 5px; background: #eef2f5; color: #5b6f7e; font-size: 12px; }
+  .ipp-writing-snapshot-export.included { background: #e1f1ed; color: #14554d; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-content h6 { margin: 0 0 6px; color: #16486a; font-size: 13px; line-height: 1.4; text-transform: none; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-description { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; margin: 0; color: #24465f; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-card > footer { justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: auto; padding: 10px 14px; border-top: 1px solid #d7e4ed; background: #f7fafc; font-size: 12px; }
+  .ipp-writing-snapshot-card > footer > div:first-child { display: grid; gap: 4px; color: #536d7e; overflow-wrap: anywhere; }
+  .ipp-writing-snapshot-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-image { width: 100%; max-width: 100%; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-image img { width: 100%; max-height: 200px; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-image figcaption, .ipp-writing-snapshot-view .ipp-writing-snapshot-image figcaption { font-size: 12px; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-file, .ipp-writing-snapshot-view .ipp-writing-snapshot-file { max-width: none; min-width: 0; width: 100%; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-file strong, .ipp-writing-snapshot-view .ipp-writing-snapshot-file strong { font-size: 13px; }
+  .ipp-writing-snapshot-document .ipp-writing-snapshot-file small, .ipp-writing-snapshot-view .ipp-writing-snapshot-file small { font-size: 12px; }
+  .ipp-writing-snapshot-dialog .ipp-intervention-dialog-body > p { margin: 0; font-size: 13px; line-height: 1.5; }
+  .ipp-writing-snapshot-dialog .ipp-writing-snapshot-fields label { font-size: 13px; }
+  .ipp-writing-snapshot-dialog .ipp-writing-snapshot-fields input:not([type='checkbox']),
+  .ipp-writing-snapshot-dialog .ipp-writing-snapshot-fields textarea { padding: 10px; font-size: 14px; font-weight: 400; line-height: 1.5; }
+  .ipp-writing-snapshot-dialog .ipp-writing-snapshot-fields input[type='file']::file-selector-button { font-size: 13px; }
+  .ipp-writing-snapshot-dialog .ipp-writing-snapshot-fields small { font-size: 12px; line-height: 1.5; }
+  .ipp-writing-snapshot-dialog .ipp-writing-snapshot-checkbox { font-size: 13px; font-weight: 400; }
+  .ipp-writing-snapshot-dialog .ipp-writing-snapshot-replace-notice { font-size: 13px; line-height: 1.5; }
+  .ipp-writing-snapshot-writing-support { grid-column: 1 / -1; min-width: 0; }
+  .ipp-writing-snapshot-view[open] { display: flex; flex-direction: column; }
+  .ipp-writing-snapshot-view > header, .ipp-writing-snapshot-view > footer { flex-shrink: 0; }
+  .ipp-writing-snapshot-view-body { display: grid; gap: 16px; min-height: 0; overflow: auto; }
+  .ipp-writing-snapshot-view-body dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; }
+  .ipp-writing-snapshot-view-body dt, .ipp-writing-snapshot-view-body h3 { margin: 0 0 6px; color: #16486a; font-size: 13px; font-weight: 700; }
+  .ipp-writing-snapshot-view-body dd, .ipp-writing-snapshot-view-body p { margin: 0; color: #24465f; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ipp-writing-snapshot-view-body .ipp-writing-snapshot-view-meta { color: #536d7e; font-size: 12px; }
+  .ipp-writing-snapshot-view .ipp-writing-snapshot-image { width: 100%; max-width: 100%; }
+  .ipp-writing-snapshot-view .ipp-writing-snapshot-image img { max-height: 60vh; max-width: 100%; justify-self: center; }
+  @container ipp-writing-snapshots (max-width: 1100px) { .ipp-writing-snapshot-document .ipp-writing-snapshot-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container ipp-writing-snapshots (max-width: 650px) { .ipp-writing-snapshot-document .ipp-writing-snapshot-list { grid-template-columns: 1fr; } }
+}
+@media print {
+  .ipp-writing-snapshot-summary, .ipp-writing-snapshot-actions, .ipp-writing-snapshot-export { display: none !important; }
+  .ipp-writing-snapshot-card > header { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; }
+  .ipp-writing-snapshot-card > header h4 { margin: 0; font-size: 10px; }
+  .ipp-writing-snapshot-card > header > span { font-size: 8px; }
+  .ipp-writing-snapshot-content h6 { margin: 0 0 4px; font-size: 8px; }
+  .ipp-writing-snapshot-description { margin: 0; font-size: 10px; line-height: 1.55; white-space: pre-wrap; }
+}

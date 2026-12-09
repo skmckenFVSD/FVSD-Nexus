@@ -279,6 +279,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         Guid teacherSectionId,
         Guid studentId,
         Guid planId,
+        string currentSchoolYear,
         CancellationToken cancellationToken = default)
     {
         var subject = await GetPlanSubjectAsync(
@@ -303,17 +304,21 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         var assessmentDocuments = await Task.WhenAll(
             GetJsonAsync(BuildPlanTosrecScreenersQuery(studentId, schoolYear), cancellationToken),
             GetJsonAsync(BuildPlanTowreScreenersQuery(studentId, schoolYear), cancellationToken),
-            GetJsonAsync(BuildPlanWratScreenersQuery(studentId, schoolYear), cancellationToken));
+            GetJsonAsync(BuildPlanWratScreenersQuery(studentId, schoolYear), cancellationToken),
+            GetJsonAsync(BuildPlanPnsaScreenersQuery(studentId, schoolYear), cancellationToken));
         using var tosrecDocument = assessmentDocuments[0];
         using var towreDocument = assessmentDocuments[1];
         using var wratDocument = assessmentDocuments[2];
-        return new StudentPlanScreenersResponse(
-            planId,
-            schoolYear,
-            ParseStudentPlanScreeners(
-                tosrecDocument.RootElement,
-                towreDocument.RootElement,
-                wratDocument.RootElement));
+        using var pnsaDocument = assessmentDocuments[3];
+        var results = ParseStudentPlanScreeners(tosrecDocument.RootElement, towreDocument.RootElement,
+            wratDocument.RootElement, pnsaDocument.RootElement);
+        var entryReason = PlanTosrecEntryReason(schoolYear, currentSchoolYear, subject.StudentGrade, subject.SectionGroup,
+            subject.StudentDateOfBirth, subject.StudentAsn, subject.CourseNumber);
+        return new StudentPlanScreenersResponse(planId, schoolYear, results,
+            new StudentPlanAssessmentEntryContext(currentSchoolYear, entryReason is null, entryReason,
+                subject.StudentDateOfBirth, subject.StudentGrade, subject.SectionGroup,
+                subject.SchoolName, subject.CourseNumber, subject.CourseName, subject.TeacherName),
+            PlanScreenerAssessments(results, subject.StudentGrade, entryReason is null));
     }
 
     public async Task<StudentPlanOralReadingFluencyResponse> GetStudentPlanOralReadingFluencyAsync(
@@ -2503,15 +2508,15 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
 
     internal static string BuildPlanTosrecScreenersQuery(Guid studentId, string schoolYear) =>
         "fvsd_studenttosrecassessments?" +
-        "$select=fvsd_period,fvsd_assessmentdate,fvsd_standardscore,modifiedon&" +
+        "$select=fvsd_period,fvsd_assessmentdate,fvsd_rawscore,fvsd_standardscore,fvsd_exempt,fvsd_exemptreason,modifiedon&" +
         $"$filter={Uri.EscapeDataString($"statecode eq 0 and _fvsd_student_value eq {studentId:D} and fvsd_schoolyear eq '{EscapeODataString(schoolYear)}'")}&" +
         "$expand=fvsd_descriptiveterm($select=fvsd_name,fvsd_fillhexcode,fvsd_fonthexcode)&" +
         "$orderby=fvsd_assessmentdate desc,modifiedon desc&$top=50";
 
     internal static string BuildPlanTowreScreenersQuery(Guid studentId, string schoolYear) =>
         "fvsd_studenttowreassessments?" +
-        "$select=fvsd_period,fvsd_assessmentdate,fvsd_standardscore,fvsd_rwstandardscore," +
-        "fvsd_nwstandardscore,modifiedon&" +
+        "$select=fvsd_period,fvsd_assessmentdate,fvsd_rawscore,fvsd_standardscore,fvsd_rwstandardscore,fvsd_rwrawscore," +
+        "fvsd_nwstandardscore,fvsd_nwrawscore,fvsd_exempt,fvsd_exemptreason,modifiedon&" +
         $"$filter={Uri.EscapeDataString($"statecode eq 0 and _fvsd_student_value eq {studentId:D} and fvsd_schoolyear eq '{EscapeODataString(schoolYear)}'")}&" +
         "$expand=fvsd_descriptiveterm($select=fvsd_name,fvsd_fillhexcode,fvsd_fonthexcode)," +
         "fvsd_rwdescriptiveterm($select=fvsd_name,fvsd_fillhexcode,fvsd_fonthexcode)," +
@@ -2520,7 +2525,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
 
     internal static string BuildPlanWratScreenersQuery(Guid studentId, string schoolYear) =>
         "fvsd_studentwratassessments?" +
-        "$select=fvsd_period,fvsd_assessmentdate,fvsd_standardscore,modifiedon&" +
+        "$select=fvsd_period,fvsd_assessmentdate,fvsd_rawscore,fvsd_standardscore,fvsd_exempt,fvsd_exemptreason,modifiedon&" +
         $"$filter={Uri.EscapeDataString($"statecode eq 0 and _fvsd_student_value eq {studentId:D} and fvsd_schoolyear eq '{EscapeODataString(schoolYear)}'")}&" +
         "$expand=fvsd_descriptiveterm($select=fvsd_name,fvsd_fillhexcode,fvsd_fonthexcode)&" +
         "$orderby=fvsd_assessmentdate desc,modifiedon desc&$top=50";
@@ -2957,7 +2962,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
     internal static IReadOnlyList<StudentPlanScreenerResult> ParseStudentPlanScreeners(
         JsonElement tosrecRoot,
         JsonElement towreRoot,
-        JsonElement wratRoot)
+        JsonElement wratRoot,
+        JsonElement pnsaRoot = default)
     {
         var results = new List<StudentPlanScreenerResult>();
         foreach (var row in tosrecRoot.GetProperty("value").EnumerateArray())
@@ -2980,12 +2986,12 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 row,
                 "TOWRE RW",
                 "fvsd_rwstandardscore",
-                "fvsd_rwdescriptiveterm"));
+                "fvsd_rwdescriptiveterm", "fvsd_rwrawscore"));
             results.Add(CreatePlanScreenerResult(
                 row,
                 "TOWRE NW",
                 "fvsd_nwstandardscore",
-                "fvsd_nwdescriptiveterm"));
+                "fvsd_nwdescriptiveterm", "fvsd_nwrawscore"));
         }
 
         foreach (var row in wratRoot.GetProperty("value").EnumerateArray())
@@ -2996,6 +3002,10 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 "fvsd_standardscore",
                 "fvsd_descriptiveterm"));
         }
+
+        if (pnsaRoot.ValueKind == JsonValueKind.Object && pnsaRoot.TryGetProperty("value", out var pnsaRows))
+            foreach (var row in pnsaRows.EnumerateArray())
+                results.Add(CreatePlanScreenerResult(row, "PNSA", "fvsd_standardscore", "fvsd_descriptiveterm"));
 
         return results
             .Where(result => result.PeriodSortOrder > 0)
@@ -3010,7 +3020,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         JsonElement row,
         string assessmentType,
         string standardScoreProperty,
-        string descriptiveTermProperty)
+        string descriptiveTermProperty,
+        string rawScoreProperty = "fvsd_rawscore")
     {
         var period = ReadFormattedString(row, "fvsd_period")
             ?? GetPeriodLabel(ReadInteger(row, "fvsd_period"))
@@ -3031,7 +3042,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 : null,
             term.ValueKind == JsonValueKind.Object
                 ? NormalizeHexColour(ReadString(term, "fvsd_fonthexcode"))
-                : null);
+                : null,
+            ReadBoolean(row, "fvsd_exempt") ?? false, ReadString(row, "fvsd_exemptreason"), ReadInteger(row, rawScoreProperty));
     }
 
     private static int GetPlanScreenerOrder(string assessmentType) => assessmentType switch
@@ -3041,6 +3053,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         "TOWRE RW" => 3,
         "TOWRE NW" => 4,
         "WRAT-5" => 5,
+        "PNSA" => 6,
         _ => int.MaxValue
     };
 
@@ -3876,7 +3889,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             ReadString(section, "fvsd_teacher", "fvsd_name")
                 ?? ReadFormattedString(section, "_fvsd_teacher_value")
                 ?? "Teacher",
-            sectionGroup);
+            sectionGroup, student.DateOfBirth);
     }
 
     private async Task<string> GetPlanSchoolYearAsync(
@@ -6098,7 +6111,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         string CourseNumber,
         string CourseName,
         string TeacherName,
-        string SectionGroup);
+        string SectionGroup, DateTimeOffset? StudentDateOfBirth);
 
     private sealed record InterventionSource(
         string Curriculum,

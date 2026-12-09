@@ -1,0 +1,41 @@
+@media screen {
+  .ipp-teacher-comments-document { container-type: inline-size; container-name: ipp-teacher-comments; }
+  .ipp-teacher-comment-scroll { padding-inline-end: 6px; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-groups { gap: 18px; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-summary { margin: 0 0 14px; color: #36536b; font-size: 13px; }
+  .ipp-teacher-comment-group-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 12px 14px; border-radius: 8px; background: #1e5279; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-group-header h4 { margin: 0; color: white; font-size: 17px; line-height: 1.4; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-group-header > span { color: #e0eff8; font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: normal; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid #c4d8e5; border-radius: 9px; }
+  .ipp-teacher-comment-card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #b9d8d0; background: #e1f1ed; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-card-header h5 { margin: 0; color: #14554d; font-size: 14px; line-height: 1.4; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-card-header > span { color: #37655f; font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: normal; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-content { gap: 14px; padding: 14px; }
+  .ipp-teacher-comment-export { display: inline-flex; align-items: center; justify-self: start; gap: 5px; padding: 4px 7px; border-radius: 5px; background: #eef2f5; color: #5b6f7e; font-size: 12px; }
+  .ipp-teacher-comment-export.included { background: #e1f1ed; color: #14554d; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-content h6 { margin: 0 0 6px; color: #16486a; font-size: 13px; font-weight: 750; line-height: 1.4; text-transform: none; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-content p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; margin: 0; color: #24465f; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ipp-teacher-comments-document .details-open .ipp-teacher-comment-content p { display: block; overflow: visible; }
+  .ipp-teacher-comment-observations { padding-top: 12px; border-top: 1px solid #dce7ee; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-card > footer { justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: auto; padding: 10px 14px; border-top: 1px solid #d7e4ed; background: #f7fafc; font-size: 12px; }
+  .ipp-teacher-comments-document .ipp-teacher-comment-card > footer > span { color: #536d7e; overflow-wrap: anywhere; }
+  .ipp-teacher-comment-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ipp-teacher-comment-dialog .ipp-intervention-dialog-body > p { margin: 0; font-size: 13px; line-height: 1.5; }
+  .ipp-teacher-comment-dialog .ipp-teacher-comment-fields label { font-size: 13px; }
+  .ipp-teacher-comment-dialog .ipp-teacher-comment-fields select,
+  .ipp-teacher-comment-dialog .ipp-teacher-comment-fields input:not([type='checkbox']),
+  .ipp-teacher-comment-dialog .ipp-teacher-comment-fields textarea { padding: 10px; font-size: 14px; font-weight: 400; line-height: 1.5; }
+  .ipp-teacher-comment-dialog .ipp-writing-snapshot-checkbox { font-size: 13px; font-weight: 400; }
+  @container ipp-teacher-comments (max-width: 1100px) { .ipp-teacher-comments-document .ipp-teacher-comment-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container ipp-teacher-comments (max-width: 650px) { .ipp-teacher-comments-document .ipp-teacher-comment-list { grid-template-columns: 1fr; } }
+}
+@media print {
+  .ipp-teacher-comment-summary, .ipp-teacher-comment-actions, .ipp-teacher-comment-export, .ipp-teacher-comment-group-header > span { display: none !important; }
+  .ipp-teacher-comment-group-header h4 { margin: 0 0 7px; padding: 6px 9px; font-size: 10px; }
+  .ipp-teacher-comment-card-header { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; }
+  .ipp-teacher-comment-card-header h5 { margin: 0; font-size: 10px; }
+  .ipp-teacher-comment-card-header > span { font-size: 8px; }
+  .ipp-teacher-comment-content h6 { margin: 0 0 4px; font-size: 8px; }
+  .ipp-teacher-comment-content p { margin: 0; font-size: 10px; line-height: 1.55; white-space: pre-wrap; }
+}

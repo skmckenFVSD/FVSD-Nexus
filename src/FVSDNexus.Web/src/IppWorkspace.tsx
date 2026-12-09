@@ -10,6 +10,7 @@ import {
   ChevronUp,
   CircleAlert,
   Download,
+  Eye,
   FileCheck2,
   FileText,
   Files,
@@ -24,6 +25,7 @@ import {
   Paperclip,
   PencilLine,
   Plus,
+  Printer,
   RefreshCw,
   Save,
   Signature,
@@ -39,7 +41,18 @@ import type { IppPreviewContext } from './IppPreview'
 import { Button } from './components/ui'
 import { StudentPlanDocumentPreview } from './StudentPlanDocumentPreview'
 import { StudentPlanGoals } from './StudentPlanGoals'
+import { StudentPlanStrengths } from './StudentPlanStrengths'
 import { groupPlanModules } from './planModuleGroups'
+import './StudentPlanCoding.css'
+import { AssessmentEntryModal } from './AssessmentWorkspace'
+import './StudentPlanScreeners.css'
+import './StudentPlanOralReadingFluency.css'
+import './StudentPlanWordStudy.css'
+import './StudentPlanWritingSnapshots.css'
+import { WritingReview } from './GoalWritingReview'
+import { buildWritingSnapshotPrompt } from './writingSnapshotCopilotPrompt'
+import './StudentPlanTeacherComments.css'
+import './StudentPlanInterventions.css'
 
 type StudentPlanHistoryRecord = {
   id: string
@@ -165,16 +178,32 @@ type StudentPlanScreenerResult = {
   period: string
   periodSortOrder: number
   assessmentDate?: string | null
+  rawScore?: number | null
   standardScore?: number | null
   descriptiveTerm?: string | null
   descriptiveTermFill?: string | null
   descriptiveTermFont?: string | null
+  exempt: boolean
+  exemptReason?: string | null
 }
 
 type StudentPlanScreenersResponse = {
   planId: string
   schoolYear: string
   results: StudentPlanScreenerResult[]
+  availableAssessments?: string[]
+  assessmentEntry?: {
+    currentSchoolYear: string
+    canAddTosrec: boolean
+    unavailableReason: string | null
+    studentDateOfBirth: string | null
+    studentGrade: string | null
+    sectionGroup: string
+    schoolName: string
+    courseNumber: string
+    courseName: string
+    teacherName: string
+  }
 }
 
 type StudentPlanOralReadingFluencyResult = {
@@ -623,6 +652,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [screeners, setScreeners] = useState<StudentPlanScreenersResponse | null>(null)
   const [screenersLoading, setScreenersLoading] = useState(false)
   const [screenersError, setScreenersError] = useState<string | null>(null)
+  const [screenersRefreshKey, setScreenersRefreshKey] = useState(0)
   const [oralReadingFluency, setOralReadingFluency] = useState<StudentPlanOralReadingFluencyResponse | null>(null)
   const [oralReadingFluencyLoading, setOralReadingFluencyLoading] = useState(false)
   const [oralReadingFluencyError, setOralReadingFluencyError] = useState<string | null>(null)
@@ -819,7 +849,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   ]).has(module.name))
 
   useEffect(() => {
-    if (!planId || activeModule?.name !== 'Screener Results' || screeners?.planId === planId) return
+    if (!planId || activeModule?.name !== 'Screener Results') return
     const controller = new AbortController()
     setScreenersLoading(true)
     setScreenersError(null)
@@ -832,9 +862,9 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     }).catch((requestError) => {
       if (requestError instanceof DOMException && requestError.name === 'AbortError') return
       setScreenersError(requestError instanceof Error ? requestError.message : 'Screener results could not be loaded.')
-    }).finally(() => setScreenersLoading(false))
+    }).finally(() => { if (!controller.signal.aborted) setScreenersLoading(false) })
     return () => controller.abort()
-  }, [activeModule?.name, context.studentId, context.teacherSectionId, planId, screeners?.planId])
+  }, [activeModule?.name, context.studentId, context.teacherSectionId, planId, screenersRefreshKey])
 
   useEffect(() => {
     if (!planId || activeModule?.name !== 'Oral Reading Fluency (ORF)' || oralReadingFluency?.planId === planId) return
@@ -2105,7 +2135,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
                   ? <ChartNoAxesCombined size={20} />
                 : activeModule.name === 'FMCS Foundations'
                   ? <Target size={20} />
-                : activeModule.name === 'Writing Snapshot'
+                : (activeModule.name === 'Writing Snapshot' || activeModule.name === 'Strengths')
                   ? <Star size={20} />
                 : activeModule.name === 'Teacher Comment and Next Steps'
                   ? <StickyNoteCheck size={20} />
@@ -2159,9 +2189,12 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
             </div>
           ) : activeModule.name === 'Screener Results' ? (
             <ScreenerResultsDocument
-              response={screeners}
+              key={`${context.teacherSectionId}:${context.studentId}:${planId}`}
+              context={context}
+              response={screeners?.planId === planId ? screeners : null}
               loading={screenersLoading}
               error={screenersError}
+              onRefresh={() => setScreenersRefreshKey(value => value + 1)}
             />
           ) : activeModule.name === 'Oral Reading Fluency (ORF)' ? (
             <OralReadingFluencyDocument
@@ -2222,10 +2255,13 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
             />
           ) : activeModule.name === 'Student Conditions and Coding' ? (
             <CodingConditionsDocument
+              key={`${context.studentId}:${planId}`}
               response={coding}
               loading={codingLoading}
               error={codingError}
             />
+          ) : activeModule.name === 'Strengths' ? (
+            <StudentPlanStrengths key={`${context.teacherSectionId}:${context.studentId}:${planId}`} baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} />
           ) : activeModule.name === 'Goals and Objectives' ? (
             <StudentPlanGoals studentGrade={context.grade ?? moduleState?.details.gradeAtPlan} key={`${context.teacherSectionId}:${context.studentId}:${planId}`} baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} />
           ) : activeModule.name === 'Intervention Focus' ? (
@@ -2603,50 +2639,75 @@ function CodingConditionsDocument({ response, loading, error }: {
   loading: boolean
   error: string | null
 }) {
-  const groups = response
-    ? [response.primary, ...response.additionalGroups].filter((group) => group.categoryName)
-    : []
+  const disclosureId = useId()
+  const [details, setDetails] = useState<Set<string>>(() => new Set())
+  const [additionalOpen, setAdditionalOpen] = useState(false)
+  const additionalGroups = response?.additionalGroups.filter(group => group.categoryName || group.categoryId || group.conditions.length || plainTextFromHtml(group.observations)) ?? []
+  const hasPrimary = Boolean(response?.primary.categoryName || response?.primary.categoryId || response?.primary.conditions.length || plainTextFromHtml(response?.primary.observations))
 
-  return (
-    <div className="ipp-module-document-body ipp-coding-document">
-      {loading ? (
-        <div className="ipp-module-content-placeholder"><RefreshCw className="spin" size={20} /><span>Loading student coding and conditions…</span></div>
-      ) : error ? (
-        <div className="error-banner"><CircleAlert size={18} />{error}</div>
-      ) : groups.length === 0 ? (
-        <div className="ipp-module-content-placeholder">
-          <Accessibility size={23} />
-          <div><strong>No SPED coding is currently recorded.</strong><span>The primary SPED category is synchronized from Student Details.</span></div>
-        </div>
-      ) : (
-        <div className="ipp-coding-groups">
-          {groups.map((group) => (
-            <section className={`ipp-coding-group${group.key === 'Primary' ? ' ipp-coding-group-primary' : ''}`} key={group.key}>
-              <h4>{group.title}</h4>
-              <dl>
-                <div><dt>Coding</dt><dd>{group.categoryName}</dd></div>
-                {group.conditions.length > 0 ? (
-                  <div><dt>Conditions</dt><dd>{group.conditions.join(', ')}</dd></div>
-                ) : null}
-              </dl>
-              {plainTextFromHtml(group.observations) ? (
-                <div className="ipp-coding-observations">
-                  <strong>Goals</strong>
-                  <p>{plainTextFromHtml(group.observations)}</p>
-                </div>
-              ) : null}
-            </section>
-          ))}
-        </div>
-      )}
-      {response && !loading && !error ? (
-        <section className="ipp-coding-group ipp-coding-accommodations" aria-labelledby="ipp-accommodations-title">
-          <h4 id="ipp-accommodations-title">Accommodations</h4>
-          {response.accommodations?.length ? <ul className="ipp-coding-selected-names">{response.accommodations.map((name) => <li key={name}>{name}</li>)}</ul> : <p className="ipp-coding-picker-hint">Not recorded</p>}
-        </section>
-      ) : null}
+  function toggleDetails(key: string) {
+    setDetails(current => {
+      const next = new Set(current)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+  function toggleAdditional() {
+    if (additionalOpen) setDetails(current => {
+      const next = new Set(current)
+      additionalGroups.forEach(group => next.delete(group.key))
+      return next
+    })
+    setAdditionalOpen(value => !value)
+  }
+  function codingLabel(group: StudentPlanCodingGroup) {
+    const option = response?.categories.find(option => option.id === group.categoryId)
+    const name = group.categoryName || option?.name || 'Not recorded'
+    return /^Code\s+\d+\s*:/i.test(name) || !option?.code?.trim() ? name : `Code ${option.code.trim()}: ${name}`
+  }
+  function detailsButton(group: StudentPlanCodingGroup) {
+    return <Button variant="secondary" size="small" icon={<Eye size={16} />} aria-label={`${details.has(group.key) ? 'Hide' : 'View'} details for ${group.title}`} aria-expanded={details.has(group.key)} aria-controls={`${disclosureId}-${group.key}`} onClick={() => toggleDetails(group.key)}>{details.has(group.key) ? 'Hide details' : 'View details'}</Button>
+  }
+  function summary(group: StudentPlanCodingGroup) {
+    return <div className="ipp-coding-card-summary">
+      <strong className="ipp-coding-card-field-label">Coding</strong>
+      <p>{codingLabel(group)}</p>
+      <div className="ipp-coding-card-meta"><span>{group.conditions.length} {group.conditions.length === 1 ? 'condition' : 'conditions'}</span>{plainTextFromHtml(group.observations) ? <span>Goals recorded</span> : null}</div>
     </div>
-  )
+  }
+  function codingDetails(group: StudentPlanCodingGroup) {
+    return <div className="ipp-coding-card-details" id={`${disclosureId}-${group.key}`} hidden={!details.has(group.key)}>
+      <section><h6>Conditions</h6>{group.conditions.length ? <ul>{group.conditions.map(name => <li key={name}>{name}</li>)}</ul> : <p>Not recorded</p>}</section>
+      {plainTextFromHtml(group.observations) ? <section><h6>Goals</h6><p>{plainTextFromHtml(group.observations)}</p></section> : null}
+    </div>
+  }
+
+  return <div className="ipp-module-document-body ipp-coding-document">
+    {loading ? <div className="ipp-module-content-placeholder"><RefreshCw className="spin" size={20} /><span>Loading student coding and conditions…</span></div>
+      : error ? <div className="error-banner" role="alert"><CircleAlert size={18} />{error}</div>
+      : response ? <>
+        <div className="ipp-coding-card-toolbar"><span>{hasPrimary ? '1 primary code' : 'No primary code'} · {additionalGroups.length} additional {additionalGroups.length === 1 ? 'code' : 'codes'} · {response.accommodations.length} {response.accommodations.length === 1 ? 'accommodation' : 'accommodations'}</span></div>
+        <section className="ipp-coding-card ipp-coding-primary-card" aria-label="Primary SPED coding and accommodations">
+          <header className="ipp-coding-card-header"><div><span className="ipp-coding-card-code" aria-hidden="true">SPED</span><h4>{response.primary.title}</h4></div>{detailsButton(response.primary)}</header>
+          {summary(response.primary)}
+          {codingDetails(response.primary)}
+          {!hasPrimary ? <p className="ipp-coding-primary-empty">The primary SPED category is synchronized from Student Details.</p> : null}
+          <section className="ipp-coding-card-accommodations" aria-labelledby={`${disclosureId}-accommodations`}>
+            <h5 id={`${disclosureId}-accommodations`}>Accommodations</h5>
+            {response.accommodations.length ? <ul>{response.accommodations.map(name => <li key={name}>{name}</li>)}</ul> : <p>Not recorded</p>}
+          </section>
+          <div className="ipp-coding-additional-heading"><Button variant="ghost" size="small" icon={additionalOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />} aria-expanded={additionalOpen} aria-controls={`${disclosureId}-additional`} disabled={!additionalGroups.length} onClick={toggleAdditional}>{additionalOpen ? 'Hide' : 'Show'} additional coding ({additionalGroups.length})</Button></div>
+          <div className="ipp-coding-additional-region" id={`${disclosureId}-additional`} hidden={!additionalOpen}>
+            <div className="ipp-coding-card-list">{additionalGroups.map(group => <section className="ipp-coding-card ipp-coding-additional-card" key={group.key} aria-label={group.title}>
+              <header className="ipp-coding-card-header"><h5>{group.title}</h5>{detailsButton(group)}</header>
+              {summary(group)}
+              {codingDetails(group)}
+            </section>)}</div>
+          </div>
+        </section>
+      </> : null}
+  </div>
 }
 
 type CodingEditorGroup = {
@@ -3066,7 +3127,7 @@ function InterventionDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="ipp-attendance-dialog ipp-intervention-dialog"
+      className="ipp-attendance-dialog ipp-intervention-dialog ipp-intervention-editor"
       aria-labelledby="ipp-intervention-dialog-title"
       onCancel={(event) => { event.preventDefault(); close() }}
     >
@@ -3074,7 +3135,7 @@ function InterventionDialog({
         <header>
           <div>
             <span>Intervention Focus</span>
-            <h2 id="ipp-intervention-dialog-title">{editing ? 'Update Intervention' : 'Add Intervention'}</h2>
+            <h2 id="ipp-intervention-dialog-title">{editing ? 'Update intervention' : 'Add intervention'}</h2>
           </div>
           <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close intervention form" onClick={close} disabled={saving || deleting}>
             <X size={16} />
@@ -3118,7 +3179,7 @@ function InterventionDialog({
                     </select>
                   </label>
                   <label>
-                    <span>Student Section</span>
+                    <span>Student section</span>
                     <select
                       value={sourceTeacherSectionId}
                       required
@@ -3138,7 +3199,7 @@ function InterventionDialog({
               ) : null}
 
               <label>
-                <span>Intervention Type</span>
+                <span>Intervention type</span>
                 <select
                   value={interventionTypeId}
                   required
@@ -3152,7 +3213,7 @@ function InterventionDialog({
               </label>
 
               <label>
-                <span>Date Started</span>
+                <span>Date started</span>
                 <input type="date" value={dateStarted} required onChange={(event) => setDateStarted(event.target.value)} />
               </label>
 
@@ -3168,7 +3229,7 @@ function InterventionDialog({
               </label>
 
               <label>
-                <span>Date Withdrawn</span>
+                <span>Date withdrawn</span>
                 <input
                   type="date"
                   value={dateWithdrawn}
@@ -3181,7 +3242,7 @@ function InterventionDialog({
               </label>
 
               <label>
-                <span>Withdrawn Reason</span>
+                <span>Withdrawal reason</span>
                 <select value={withdrawnReason} disabled={!dateWithdrawn} required={Boolean(dateWithdrawn)} onChange={(event) => setWithdrawnReason(event.target.value)}>
                   <option value="">Select reason</option>
                   <option value="1">Completed</option>
@@ -3190,7 +3251,7 @@ function InterventionDialog({
               </label>
 
               <label className="full-width">
-                <span>Additional Information</span>
+                <span>Additional information</span>
                 <textarea value={additionalInformation} rows={5} onChange={(event) => setAdditionalInformation(event.target.value)} />
               </label>
             </div>
@@ -3625,69 +3686,72 @@ function SignatureDialog({ signature, existingDesignatedName, options, optionsLo
   )
 }
 
-const screenerRows = [
-  { assessmentType: 'TOSREC', label: 'TOSREC', subscore: false, towre: false },
-  { assessmentType: 'TOWRE', label: 'TOWRE', subscore: false, towre: true },
-  { assessmentType: 'TOWRE RW', label: 'Real Word (RW)', subscore: true, towre: true },
-  { assessmentType: 'TOWRE NW', label: 'Non Word (NW)', subscore: true, towre: true },
-  { assessmentType: 'WRAT-5', label: 'WRAT-5', subscore: false, towre: false },
-] as const
-
 const screenerPeriods = ['Fall', 'Winter', 'Spring'] as const
+// Each assessment owns its displayed measures as further result formats are connected.
+type ScreenerMeasure = { key: 'rawScore' | 'standardScore' | 'descriptiveTerm'; label: string }
+const screenerMeasures: Record<string, ScreenerMeasure[]> = Object.fromEntries(
+  ['TOSREC', 'TOWRE', 'TOWRE RW', 'TOWRE NW', 'WRAT-5', 'PNSA'].map(type => [type, [
+    { key: 'rawScore', label: 'Raw score' }, { key: 'standardScore', label: 'Standard score' },
+    { key: 'descriptiveTerm', label: 'Descriptive term' },
+  ]]),
+)
 
-function ScreenerResultsDocument({ response, loading, error }: {
+function ScreenerResultsDocument({ context, response, loading, error, onRefresh }: {
+  context: IppPreviewContext
   response: StudentPlanScreenersResponse | null
   loading: boolean
   error: string | null
+  onRefresh: () => void
 }) {
-  return (
-    <div className="ipp-module-document-body ipp-screener-document">
-      <p className="ipp-screener-legend">Standard score · descriptive term · assessment date</p>
-      {loading && !response ? (
-        <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading screener results…</div>
-      ) : error ? (
-        <div className="error-banner"><CircleAlert size={18} />{error}</div>
-      ) : (
-        <div className="ipp-screener-table-wrap">
-          <table className="ipp-screener-table">
-            <thead>
-              <tr>
-                <th scope="col">Assessment</th>
-                {screenerPeriods.map((period) => <th scope="col" key={period}>{period}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {screenerRows.map((row) => (
-                <tr className={row.towre ? 'towre-row' : undefined} key={row.assessmentType}>
-                  <th className={row.subscore ? 'subscore' : undefined} scope="row">{row.label}</th>
-                  {screenerPeriods.map((period) => {
-                    const result = response?.results.find((item) => item.assessmentType === row.assessmentType && item.period === period)
-                    const accent = result?.descriptiveTermFill || '#6c8292'
-                    return (
-                      <td key={period}>
-                        {result?.standardScore !== null && result?.standardScore !== undefined ? (
-                          <>
-                            <div
-                              className="ipp-screener-result"
-                              style={{ borderColor: accent, backgroundColor: accent, color: result.descriptiveTermFont || '#12243d' }}
-                            >
-                              <strong>{result.standardScore}</strong>
-                              {result.descriptiveTerm ? <span>{result.descriptiveTerm}</span> : null}
-                            </div>
-                            <small>{formatPlanDate(result.assessmentDate)}</small>
-                          </>
-                        ) : <span className="ipp-screener-empty">—</span>}
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+  const [entryOpen, setEntryOpen] = useState(false)
+  const [subscoresOpen, setSubscoresOpen] = useState(true)
+  const [notice, setNotice] = useState('')
+  const addButton = useRef<HTMLButtonElement>(null)
+  const subscoresId = useId()
+  const entry = response?.assessmentEntry
+  const closeEntry = () => { setEntryOpen(false); requestAnimationFrame(() => addButton.current?.focus()) }
+  const assessmentSaved = () => { closeEntry(); setNotice('TOSREC assessment added.'); onRefresh() }
+  const assessmentTypes = response?.availableAssessments ?? [...new Set(response?.results.map(result => result.assessmentType.startsWith('TOWRE ') ? 'TOWRE' : result.assessmentType) ?? [])]
+  function periods(assessmentType: string) {
+    const measures = screenerMeasures[assessmentType] ?? []
+    return <div className="ipp-screener-periods">{screenerPeriods.map(period => {
+      const result = response?.results.find(item => item.assessmentType === assessmentType && item.period === period)
+      return <section className="ipp-screener-period" key={period} aria-label={`${assessmentType} ${period}`}>
+        <h6>{period}{result?.assessmentDate ? <span className="ipp-screener-date"> (Assessed {formatPlanDate(result.assessmentDate)})</span> : null}</h6>
+        <table className="ipp-screener-measures" aria-label={`${assessmentType} ${period} scores`}>
+          <thead><tr>{measures.map(measure => <th scope="col" key={measure.key}>{measure.label}</th>)}</tr></thead>
+          <tbody><tr>{!result || result.exempt || !measures.length
+            ? <td colSpan={Math.max(1, measures.length)}>{result?.exempt ? <><strong className="ipp-screener-exempt">Exempt</strong>{result.exemptReason ? <span> · {result.exemptReason}</span> : null}</> : <span className="ipp-screener-no-score">{result ? 'Results not connected' : 'Not recorded'}</span>}</td>
+            : measures.map(measure => <td key={measure.key}>{measure.key === 'descriptiveTerm'
+              ? result.descriptiveTerm ? <span className="ipp-screener-term" style={{ backgroundColor: result.descriptiveTermFill || '#edf3f7', color: result.descriptiveTermFont || '#143b58' }}>{result.descriptiveTerm}</span> : '—'
+              : <strong className="ipp-screener-score">{result[measure.key] ?? '—'}</strong>}</td>)}</tr></tbody>
+        </table>
+      </section>
+    })}</div>
+  }
+  function recordedCount(assessmentType: string) { return response?.results.filter(result => result.assessmentType === assessmentType).length ?? 0 }
+
+  return <div className="ipp-module-document-body ipp-screener-document" aria-busy={loading}>
+    <div className="ipp-screeners-toolbar">
+      <Button variant="secondary" size="small" icon={<RefreshCw size={16} />} disabled={loading} onClick={onRefresh}>Refresh</Button>
+      <Button ref={addButton} variant="primary" size="small" icon={<Plus size={16} />} disabled={loading || !entry?.canAddTosrec || Boolean(error)} title={entry?.unavailableReason || 'Add a TOSREC assessment for this student'} onClick={() => { setNotice(''); setEntryOpen(true) }}>Add assessment</Button>
     </div>
-  )
+    {notice ? <p role="status" className="ipp-screeners-notice">{notice}</p> : null}
+    {loading && !response ? <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading screener results…</div>
+      : error ? <div className="error-banner" role="alert"><CircleAlert size={18} />{error}</div>
+      : response ? <div className="ipp-screeners-cards">{assessmentTypes.map(assessmentType => <section className="ipp-screener-card" key={assessmentType} aria-label={`${assessmentType} results`}>
+        <header><h4>{assessmentType}</h4><span>{recordedCount(assessmentType)} of 3 periods recorded</span></header>
+        {periods(assessmentType)}
+        {assessmentType === 'TOWRE' ? <>
+          <div className="ipp-screener-subscores-heading"><Button variant="ghost" size="small" icon={subscoresOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />} aria-expanded={subscoresOpen} aria-controls={subscoresId} onClick={() => setSubscoresOpen(value => !value)}>{subscoresOpen ? 'Hide' : 'Show'} TOWRE subscores</Button></div>
+          <div className="ipp-screener-subscores" id={subscoresId} hidden={!subscoresOpen}>{[{ type: 'TOWRE RW', label: 'Real Word (RW)' }, { type: 'TOWRE NW', label: 'Non Word (NW)' }].map(subscore => <section className="ipp-screener-subscore-card" key={subscore.type} aria-label={subscore.label}><header><h5>{subscore.label}</h5></header>{periods(subscore.type)}</section>)}</div>
+        </> : null}
+      </section>)}</div> : null}
+    {entryOpen && entry?.canAddTosrec ? <AssessmentEntryModal className="ipp-screener-assessment-dialog" initialAssessmentType="TOSREC"
+      student={{ id: context.studentId, name: context.studentName, grade: entry.studentGrade ?? undefined, dateOfBirth: entry.studentDateOfBirth ?? undefined }} studentDisplayMode="real"
+      teacherSection={{ id: context.teacherSectionId, schoolName: entry.schoolName, courseNumber: entry.courseNumber, courseName: entry.courseName, teacherName: entry.teacherName }}
+      focusArea={entry.sectionGroup} currentSchoolYear={entry.currentSchoolYear} existingRecord={null} canDeleteAssessment={false} onClose={closeEntry} onSaved={assessmentSaved} onDeleted={closeEntry} /> : null}
+  </div>
 }
 
 function OralReadingFluencyDocument({ response, loading, error, onEdit }: {
@@ -3699,27 +3763,18 @@ function OralReadingFluencyDocument({ response, loading, error, onEdit }: {
   const results = response?.results ?? []
 
   return (
-    <div className="ipp-module-document-body ipp-orf-document">
+    <div className="ipp-module-document-body ipp-orf-document" aria-busy={loading}>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading oral reading fluency results…</div>
       ) : error ? (
-        <div className="error-banner"><CircleAlert size={18} />{error}</div>
+        <div className="error-banner" role="alert"><CircleAlert size={18} />{error}</div>
       ) : results.length === 0 ? (
         <div className="ipp-intervention-empty">No oral reading fluency assessments have been recorded.</div>
       ) : (
         <>
-          <div className="ipp-orf-table-wrap">
-            <table className="ipp-orf-table">
-              <thead>
-                <tr>
-                  <th scope="col">Assessment Date</th>
-                  <th scope="col">Level of Reading</th>
-                  <th scope="col">Words per Minute</th>
-                  <th scope="col">WPM Change</th>
-                  <th scope="col" className="ipp-no-print">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <p className="ipp-orf-summary">{results.length} {results.length === 1 ? 'result' : 'results'}</p>
+          <div className="ipp-module-scroll-area ipp-orf-scroll">
+            <div className="ipp-orf-cards">
                 {results.map((result, index) => {
                   const currentDate = result.assessmentDate ? new Date(result.assessmentDate).getTime() : Number.NaN
                   const previous = results.slice(index + 1).find((candidate) => {
@@ -3734,32 +3789,28 @@ function OralReadingFluencyDocument({ response, loading, error, onEdit }: {
                     ? null
                     : (change > 0 ? '↑ +' + change : change < 0 ? '↓ ' + change : '→ 0') + ' WPM'
                   return (
-                    <tr key={result.id}>
-                      <td>{formatPlanDate(result.assessmentDate)}</td>
-                      <td>{result.levelOfReadingLabel}</td>
-                      <td><strong className="ipp-orf-score">{result.wordsPerMinute}</strong></td>
-                      <td>
-                        {changeLabel === null ? (
-                          <span className="ipp-orf-first">First result</span>
-                        ) : (
-                          <div className="ipp-orf-change">
-                            <strong>{changeLabel}</strong>
-                            {readingLevelChanged ? <small>Reading level changed</small> : null}
-                          </div>
-                        )}
-                      </td>
-                      <td className="ipp-no-print">
-                        <Button variant="secondary" size="small" type="button"  onClick={() => onEdit(result)}>
-                          <PencilLine size={16} /> Edit
-                        </Button>
-                      </td>
-                    </tr>
+                    <section className="ipp-orf-card" key={result.id} aria-label={`ORF assessed ${formatPlanDate(result.assessmentDate)}`}>
+                      <header><h4>{formatPlanDate(result.assessmentDate)}</h4></header>
+                      <div className="ipp-orf-card-body">
+                        <table className="ipp-orf-measures" aria-label={`ORF scores for ${formatPlanDate(result.assessmentDate)}`}>
+                          <thead><tr><th scope="col">Reading level</th><th scope="col">Words per minute</th><th scope="col">WPM change</th></tr></thead>
+                          <tbody><tr>
+                            <td>{result.levelOfReadingLabel}</td>
+                            <td><strong className="ipp-orf-card-score">{result.wordsPerMinute}</strong></td>
+                            <td>{changeLabel === null ? <span className="ipp-orf-card-first">First result</span> : <strong className="ipp-orf-card-change">{changeLabel}</strong>}</td>
+                          </tr></tbody>
+                        </table>
+                      </div>
+                      <footer>
+                        <div>{previous ? <span>Compared with {formatPlanDate(previous.assessmentDate)}</span> : null}{readingLevelChanged ? <strong>Reading level changed</strong> : null}</div>
+                        <Button variant="secondary" size="small" type="button" icon={<PencilLine size={16} />} aria-label={`Edit ORF result from ${formatPlanDate(result.assessmentDate)}`} onClick={() => onEdit(result)}>Edit</Button>
+                      </footer>
+                    </section>
                   )
                 })}
-              </tbody>
-            </table>
+            </div>
+            <p className="ipp-orf-card-note">Changes compare words per minute with the previous earlier-dated result. Reading levels may differ between assessments.</p>
           </div>
-          <p className="ipp-orf-note">Arrows show the change in words per minute from the previous earlier-dated result with a recorded score. Reading levels may differ between assessments.</p>
         </>
       )}
     </div>
@@ -3869,7 +3920,7 @@ function OralReadingFluencyDialog({
         <header>
           <div>
             <span>Oral Reading Fluency (ORF)</span>
-            <h2 id="ipp-orf-dialog-title">{result ? 'Update ORF Result' : 'Add ORF Result'}</h2>
+            <h2 id="ipp-orf-dialog-title">{result ? 'Update ORF result' : 'Add ORF result'}</h2>
           </div>
           <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close oral reading fluency form" onClick={close} disabled={saving || deleting}>
             <X size={16} />
@@ -3890,11 +3941,11 @@ function OralReadingFluencyDialog({
           {options ? (
             <div className="ipp-intervention-fields ipp-orf-fields">
               <label>
-                <span>Assessment Date</span>
+                <span>Assessment date</span>
                 <input type="date" value={assessmentDate} required onChange={(event) => setAssessmentDate(event.target.value)} />
               </label>
               <label>
-                <span>Level of Reading</span>
+                <span>Reading level</span>
                 <select value={levelOfReading} required onChange={(event) => setLevelOfReading(event.target.value)}>
                   <option value="">Select level of reading</option>
                   {options.levelsOfReading.map((option) => (
@@ -3903,7 +3954,7 @@ function OralReadingFluencyDialog({
                 </select>
               </label>
               <label>
-                <span>Words per Minute</span>
+                <span>Words per minute</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -3945,56 +3996,34 @@ function WordStudyDocument({ response, loading, error, onEdit }: {
   const records = response?.records ?? []
 
   return (
-    <div className="ipp-module-document-body ipp-word-study-document">
+    <div className="ipp-module-document-body ipp-word-study-document" aria-busy={loading}>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading Word Study records…</div>
       ) : error ? (
-        <div className="error-banner"><CircleAlert size={18} />{error}</div>
+        <div className="error-banner" role="alert"><CircleAlert size={18} />{error}</div>
       ) : records.length === 0 ? (
         <div className="ipp-intervention-empty">No Word Study term records have been recorded.</div>
       ) : (
-        <div className="ipp-word-study-table-wrap">
-          <table className="ipp-word-study-table">
-            <thead>
-              <tr>
-                <th scope="col">Start Date</th>
-                <th scope="col">End Date</th>
-                <th scope="col">Starting Stage and Skill</th>
-                <th scope="col">Finishing Stage and Skill</th>
-                <th scope="col" className="ipp-no-print"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {records.map((record) => (
-                <tr key={record.id}>
-                  <td>{formatPlanDate(record.termStartDate)}</td>
-                  <td>{formatPlanDate(record.termEndDate)}</td>
-                  <td>
-                    <WordStudyStageDetail
-                      name={record.startingLevelName}
-                      section={record.startingStageReference}
-                      expectedGrade={record.startingExpectedGrade}
-                    />
-                  </td>
-                  <td>
-                    {record.finishingLevelName ? (
-                      <WordStudyStageDetail
-                        name={record.finishingLevelName}
-                        section={record.finishingStageReference}
-                        expectedGrade={record.finishingExpectedGrade}
-                      />
-                    ) : <span className="ipp-intervention-dash">—</span>}
-                  </td>
-                  <td className="ipp-no-print">
-                    <Button variant="secondary" size="small" type="button"  onClick={() => onEdit(record)}>
-                      <PencilLine size={16} /> Edit
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <p className="ipp-word-study-summary">{records.length} {records.length === 1 ? 'record' : 'records'}</p>
+          <div className="ipp-module-scroll-area ipp-word-study-scroll">
+            <div className="ipp-word-study-cards">
+              {records.map(record => <section className="ipp-word-study-card" key={record.id} aria-label={`Word Study starting ${formatPlanDate(record.termStartDate)}`}>
+                <header><h4>{formatPlanDate(record.termStartDate)}</h4><span>Start date</span></header>
+                <div className="ipp-word-study-card-body">
+                  <table className="ipp-word-study-measures" aria-label={`Word Study stages from ${formatPlanDate(record.termStartDate)}`}>
+                    <thead><tr><th scope="col">Starting stage and skill</th><th scope="col">Finishing stage and skill</th></tr></thead>
+                    <tbody><tr>
+                      <td><WordStudyStageDetail name={record.startingLevelName} section={record.startingStageReference} expectedGrade={record.startingExpectedGrade} /></td>
+                      <td>{record.finishingLevelName ? <WordStudyStageDetail name={record.finishingLevelName} section={record.finishingStageReference} expectedGrade={record.finishingExpectedGrade} /> : <span className="ipp-word-study-not-recorded">Not recorded</span>}</td>
+                    </tr></tbody>
+                  </table>
+                </div>
+                <footer><span>End date: {record.termEndDate ? formatPlanDate(record.termEndDate) : 'Not recorded'}</span><Button variant="secondary" size="small" type="button" icon={<PencilLine size={16} />} aria-label={`Edit Word Study record from ${formatPlanDate(record.termStartDate)}`} onClick={() => onEdit(record)}>Edit</Button></footer>
+              </section>)}
+            </div>
+          </div>
+        </>
       )}
     </div>
   )
@@ -4008,8 +4037,8 @@ function WordStudyStageDetail({ name, section, expectedGrade }: {
   return (
     <div className="ipp-word-study-stage">
       <strong>{name}</strong>
-      {section ? <span>Stage Reference: {section}</span> : null}
-      {expectedGrade ? <span>Expected Grade: {expectedGrade}</span> : null}
+      {section ? <span>Stage reference: {section}</span> : null}
+      {expectedGrade ? <span>Expected grade: {expectedGrade}</span> : null}
     </div>
   )
 }
@@ -4803,7 +4832,7 @@ function WordStudyDialog({
         <header>
           <div>
             <span>Word Study</span>
-            <h2 id="ipp-word-study-dialog-title">{record ? 'Update Word Study Record' : 'Add Word Study Record'}</h2>
+            <h2 id="ipp-word-study-dialog-title">{record ? 'Update Word Study record' : 'Add Word Study record'}</h2>
           </div>
           <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close Word Study form" onClick={close} disabled={saving || deleting}>
             <X size={16} />
@@ -4824,28 +4853,28 @@ function WordStudyDialog({
           {options ? (
             <div className="ipp-intervention-fields ipp-word-study-fields">
               <label>
-                <span>Term Starting Date</span>
+                <span>Term starting date</span>
                 <input type="date" value={termStartDate} required onChange={(event) => setTermStartDate(event.target.value)} />
               </label>
               <label>
-                <span>WTW Starting Level</span>
+                <span>Starting stage and skill</span>
                 <select value={startingLevelId} required onChange={(event) => setStartingLevelId(event.target.value)}>
                   <option value="">Select starting stage and skill</option>
                   {options.stages.map(stageOption)}
                 </select>
               </label>
               <label>
-                <span>Term Ending Date</span>
+                <span>Term ending date</span>
                 <input type="date" min={termStartDate || undefined} value={termEndDate} onChange={(event) => setTermEndDate(event.target.value)} />
                 <small>Optional until the term is complete.</small>
               </label>
               <label>
-                <span>WTW Ending Level</span>
+                <span>Finishing stage and skill</span>
                 <select value={finishingLevelId} onChange={(event) => setFinishingLevelId(event.target.value)}>
                   <option value="">Select finishing stage and skill</option>
                   {options.stages.map(stageOption)}
                 </select>
-                <small>Required when a Term Ending Date is entered.</small>
+                <small>Required when a term ending date is entered.</small>
               </label>
             </div>
           ) : null}
@@ -4869,6 +4898,16 @@ function WordStudyDialog({
   )
 }
 
+function WritingSnapshotSample({ snapshot, contentUrl }: {
+  snapshot: StudentPlanWritingSnapshotRecord
+  contentUrl: (snapshotId: string, kind: 'file' | 'image') => string
+}) {
+  return <>
+    {snapshot.hasWritingSampleImage ? <figure className="ipp-writing-snapshot-image"><img src={contentUrl(snapshot.id, 'image')} alt={`Writing sample added ${formatPlanDate(snapshot.commentDate)}`} loading="lazy" /><figcaption>Writing sample image</figcaption></figure> : null}
+    {snapshot.hasWritingSampleFile ? <a className="ipp-writing-snapshot-file ipp-no-print" href={contentUrl(snapshot.id, 'file')}><FileText size={19} aria-hidden="true" /><span><strong>{snapshot.writingSampleFileName || 'Writing sample file'}</strong><small>Download attached writing sample</small></span><Download size={16} aria-hidden="true" /></a> : null}
+  </>
+}
+
 function WritingSnapshotDocument({ response, loading, error, onEdit, contentUrl }: {
   response: StudentPlanWritingSnapshotsResponse | null
   loading: boolean
@@ -4877,52 +4916,54 @@ function WritingSnapshotDocument({ response, loading, error, onEdit, contentUrl 
   contentUrl: (snapshotId: string, kind: 'file' | 'image') => string
 }) {
   const snapshots = response?.snapshots ?? []
+  const [viewing, setViewing] = useState<StudentPlanWritingSnapshotRecord | null>(null)
+  const viewTrigger = useRef<HTMLButtonElement | null>(null)
+  function closeView() { setViewing(null); requestAnimationFrame(() => viewTrigger.current?.focus({ preventScroll: true })) }
+  useEffect(() => { setViewing(null) }, [response?.planId])
 
-  return (
-    <div className="ipp-module-document-body ipp-writing-snapshot-document">
-      {loading && !response ? (
-        <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading Writing Snapshots…</div>
-      ) : error ? (
-        <div className="error-banner"><CircleAlert size={18} />{error}</div>
-      ) : snapshots.length === 0 ? (
-        <div className="ipp-intervention-empty">No writing snapshots have been recorded.</div>
-      ) : (
-        <div className="ipp-writing-snapshot-list">
-          {snapshots.map((snapshot) => (
-            <article className="ipp-writing-snapshot-card" key={snapshot.id}>
-              <div className="ipp-writing-snapshot-content">
-                <p>{plainTextFromHtml(snapshot.description) || 'No Evidence of Development was recorded.'}</p>
-                {snapshot.hasWritingSampleImage ? (
-                  <figure className="ipp-writing-snapshot-image">
-                    <img src={contentUrl(snapshot.id, 'image')} alt={`Writing sample added ${formatPlanDate(snapshot.commentDate)}`} loading="lazy" />
-                    <figcaption>Writing sample image</figcaption>
-                  </figure>
-                ) : null}
-                {snapshot.hasWritingSampleFile ? (
-                  <a className="ipp-writing-snapshot-file ipp-no-print" href={contentUrl(snapshot.id, 'file')}>
-                    <FileText size={19} />
-                    <span>
-                      <strong>{snapshot.writingSampleFileName || 'Writing sample file'}</strong>
-                      <small>Download attached writing sample</small>
-                    </span>
-                    <Download size={16} />
-                  </a>
-                ) : null}
-              </div>
-              <footer>
-                <span><strong>Added By:</strong> {snapshot.addedBy || '—'}</span>
-                <span><strong>Evidence Date:</strong> {formatPlanDate(snapshot.commentDate)}</span>
-                {!snapshot.includeInExport ? <em className="ipp-no-print">Excluded from compiled document</em> : null}
-                <Button variant="secondary" size="small" type="button" className="ipp-no-print" onClick={() => onEdit(snapshot)}>
-                  <PencilLine size={16} /> Edit
-                </Button>
-              </footer>
-            </article>
-          ))}
+  return <div className="ipp-module-document-body ipp-writing-snapshot-document" aria-busy={loading}>
+    {loading && !response ? <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading writing snapshots…</div>
+      : error ? <div className="error-banner" role="alert"><CircleAlert size={18} />{error}</div>
+      : !snapshots.length ? <div className="ipp-intervention-empty">No writing snapshots have been recorded.</div>
+      : <>
+        <p className="ipp-writing-snapshot-summary">{snapshots.length} {snapshots.length === 1 ? 'snapshot' : 'snapshots'}</p>
+        <div className="ipp-module-scroll-area ipp-writing-snapshot-scroll">
+          <div className="ipp-writing-snapshot-list">{snapshots.map((snapshot, index) => <article className="ipp-writing-snapshot-card" key={snapshot.id}>
+            <header><h4>Writing snapshot {index + 1}</h4><span>{formatPlanDate(snapshot.commentDate)}</span></header>
+            <div className="ipp-writing-snapshot-content">
+              <span className={`ipp-writing-snapshot-export ${snapshot.includeInExport ? 'included' : ''}`}><Printer size={14} aria-hidden="true" />{snapshot.includeInExport ? 'Included in export' : 'Not included in export'}</span>
+              <section><h6>Evidence of development</h6><p className="ipp-writing-snapshot-description">{plainTextFromHtml(snapshot.description) || 'No evidence of development recorded.'}</p></section>
+              <WritingSnapshotSample snapshot={snapshot} contentUrl={contentUrl} />
+            </div>
+            <footer><div><span>Added by <strong>{snapshot.addedBy || '—'}</strong></span><span>Created {formatPlanDate(snapshot.createdOn)}</span></div><div className="ipp-writing-snapshot-actions">
+              <Button variant="secondary" size="small" type="button" icon={<Eye size={16} />} onClick={event => { viewTrigger.current = event.currentTarget; setViewing(snapshot) }}>View</Button>
+              <Button variant="secondary" size="small" type="button" icon={<PencilLine size={16} />} onClick={() => onEdit(snapshot)}>Edit</Button>
+            </div></footer>
+          </article>)}</div>
         </div>
-      )}
+      </>}
+    {viewing ? <WritingSnapshotViewDialog snapshot={viewing} contentUrl={contentUrl} onClose={closeView} /> : null}
+  </div>
+}
+
+function WritingSnapshotViewDialog({ snapshot, contentUrl, onClose }: {
+  snapshot: StudentPlanWritingSnapshotRecord
+  contentUrl: (snapshotId: string, kind: 'file' | 'image') => string
+  onClose: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  useEffect(() => { dialog.current?.showModal() }, [])
+  return <dialog ref={dialog} className="ipp-attendance-dialog ipp-writing-snapshot-dialog ipp-writing-snapshot-view" aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onClose() }}>
+    <header><div><span>Writing Snapshot</span><h2 id={titleId}>View writing snapshot</h2></div><Button variant="ghost" size="small" type="button" className="ipp-button-on-dark" aria-label="Close writing snapshot view" onClick={onClose}><X size={16} /></Button></header>
+    <div className="ipp-attendance-dialog-body ipp-writing-snapshot-view-body">
+      <dl><div><dt>Evidence date</dt><dd>{formatPlanDate(snapshot.commentDate)}</dd></div><div><dt>Include in export</dt><dd>{snapshot.includeInExport ? 'Yes' : 'No'}</dd></div></dl>
+      <section><h3>Evidence of development</h3><p>{plainTextFromHtml(snapshot.description) || 'No evidence of development recorded.'}</p></section>
+      <WritingSnapshotSample snapshot={snapshot} contentUrl={contentUrl} />
+      <p className="ipp-writing-snapshot-view-meta">Added by {snapshot.addedBy || '—'} · Created {formatPlanDate(snapshot.createdOn)}</p>
     </div>
-  )
+    <footer><Button variant="secondary" size="small" type="button" onClick={onClose}>Close</Button></footer>
+  </dialog>
 }
 
 function WritingSnapshotDialog({ snapshot, onClose, onSave, onDelete }: {
@@ -5047,7 +5088,7 @@ function WritingSnapshotDialog({ snapshot, onClose, onSave, onDelete }: {
         <header>
           <div>
             <span>Writing Snapshot</span>
-            <h2 id="ipp-writing-snapshot-dialog-title">{snapshot ? 'Update Writing Snapshot' : 'Add Writing Snapshot'}</h2>
+            <h2 id="ipp-writing-snapshot-dialog-title">{snapshot ? 'Update writing snapshot' : 'Add writing snapshot'}</h2>
           </div>
           <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close Writing Snapshot form" onClick={close} disabled={saving || deleting}>
             <X size={16} />
@@ -5058,22 +5099,23 @@ function WritingSnapshotDialog({ snapshot, onClose, onSave, onDelete }: {
           {dialogError ? <div className="error-banner" role="alert"><CircleAlert size={18} />{dialogError}</div> : null}
           <div className="ipp-intervention-fields ipp-writing-snapshot-fields">
             <label>
-              <span>Date of Comment</span>
+              <span>Evidence date</span>
               <input type="date" value={commentDate} required onChange={(event) => setCommentDate(event.target.value)} />
             </label>
             <label className="ipp-writing-snapshot-export-field">
-              <span>Compiled Document</span>
+              <span>Include in export</span>
               <span className="ipp-writing-snapshot-checkbox">
                 <input type="checkbox" checked={includeInExport} onChange={(event) => setIncludeInExport(event.target.checked)} />
                 Include this snapshot in the export
               </span>
             </label>
             <label className="full-width">
-              <span>Evidence of Development</span>
+              <span>Evidence of development</span>
               <textarea value={evidenceOfDevelopment} required onChange={(event) => setEvidenceOfDevelopment(event.target.value)} />
             </label>
+            <div className="full-width ipp-writing-snapshot-writing-support"><WritingReview prompt={buildWritingSnapshotPrompt(plainTextFromHtml(evidenceOfDevelopment))} disabled={saving || deleting} canReview={Boolean(plainTextFromHtml(evidenceOfDevelopment))} label="Writing snapshot writing support" description="Improve your evidence-of-development comment while keeping your observations and meaning. The writing sample is not sent to Copilot." saveInstruction="Review the suggestion and paste your chosen wording into Evidence of development, then save the snapshot." /></div>
             <label className="ipp-writing-snapshot-upload">
-              <span><Paperclip size={14} /> Writing Sample File</span>
+              <span><Paperclip size={14} /> Writing sample file</span>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -5083,7 +5125,7 @@ function WritingSnapshotDialog({ snapshot, onClose, onSave, onDelete }: {
               <small>PDF or Word, up to 20 MB.{snapshot?.hasWritingSampleFile ? ` Current: ${snapshot.writingSampleFileName || 'attached file'}.` : ''}</small>
             </label>
             <label className="ipp-writing-snapshot-upload">
-              <span><ImageIcon size={14} /> Writing Sample Image</span>
+              <span><ImageIcon size={14} /> Writing sample image</span>
               <input
                 ref={imageInputRef}
                 type="file"
@@ -5125,6 +5167,9 @@ function TeacherCommentsDocument({ response, loading, error, sections, onEdit }:
   sections: StudentPlanModule[]
   onEdit: (comment: StudentPlanTeacherCommentRecord) => void
 }) {
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  const detailId = useId()
+  useEffect(() => { setExpanded(new Set()) }, [response?.planId])
   const comments = response?.comments ?? []
   const sectionOrder = new Map(sections.map((section, index) => [section.id, index]))
   const groupedMap = comments.reduce((groups, comment) => {
@@ -5139,42 +5184,43 @@ function TeacherCommentsDocument({ response, loading, error, sections, onEdit }:
   return (
     <div className="ipp-module-document-body ipp-teacher-comments-document">
       {loading && !response ? (
-        <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading Teacher Comments…</div>
+        <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading teacher comments…</div>
       ) : error ? (
-        <div className="error-banner"><CircleAlert size={18} />{error}</div>
+        <div className="error-banner" role="alert"><CircleAlert size={18} />{error}</div>
       ) : comments.length === 0 ? (
         <div className="ipp-intervention-empty">No teacher comments or next steps have been recorded.</div>
       ) : (
-        <div className="ipp-teacher-comment-groups">
+        <>
+          <p className="ipp-teacher-comment-summary">{comments.length} {comments.length === 1 ? 'comment' : 'comments'} · {grouped.length} {grouped.length === 1 ? 'section' : 'sections'}</p>
+          <div className="ipp-module-scroll-area ipp-teacher-comment-scroll">
+          <div className="ipp-teacher-comment-groups">
           {grouped.map(([sectionId, sectionComments]) => (
             <section className="ipp-teacher-comment-group" key={sectionId}>
-              <h4>{sectionComments[0]?.sectionName || sections.find((section) => section.id === sectionId)?.name || 'Plan section'}</h4>
+              <header className="ipp-teacher-comment-group-header"><h4>{sectionComments[0]?.sectionName || sections.find((section) => section.id === sectionId)?.name || 'Plan section'}</h4><span>{sectionComments.length} {sectionComments.length === 1 ? 'comment' : 'comments'}</span></header>
               <div className="ipp-teacher-comment-list">
-                {sectionComments.map((comment) => (
-                  <article className="ipp-teacher-comment-card" key={comment.id}>
-                    <div className="ipp-teacher-comment-content">
-                      <p>{plainTextFromHtml(comment.commentsAndNextSteps)}</p>
-                      {plainTextFromHtml(comment.additionalObservations) ? (
-                        <div>
-                          <strong>Additional Observations</strong>
-                          <p>{plainTextFromHtml(comment.additionalObservations)}</p>
-                        </div>
-                      ) : null}
+                {sectionComments.map((comment, index) => (
+                  <article className={`ipp-teacher-comment-card${expanded.has(comment.id) ? ' details-open' : ''}`} key={comment.id}>
+                    <header className="ipp-teacher-comment-card-header"><h5>Comment {index + 1}</h5><span>{formatPlanDate(comment.commentDate)}</span></header>
+                    <div className="ipp-teacher-comment-content" id={`${detailId}-${comment.id}`}>
+                      <span className={`ipp-teacher-comment-export ${comment.includeInExport ? 'included' : ''}`}><Printer size={14} aria-hidden="true" />{comment.includeInExport ? 'Included in export' : 'Not included in export'}</span>
+                      <section><h6>Comments and next steps</h6><p>{plainTextFromHtml(comment.commentsAndNextSteps) || 'No comments recorded.'}</p></section>
+                      {plainTextFromHtml(comment.additionalObservations) ? <section className="ipp-teacher-comment-observations"><h6>Additional observations</h6><p>{plainTextFromHtml(comment.additionalObservations)}</p></section> : null}
                     </div>
                     <footer>
-                      <span><strong>Added By:</strong> {comment.addedBy || '—'}</span>
-                      <span><strong>Date of Comment:</strong> {formatPlanDate(comment.commentDate)}</span>
-                      {!comment.includeInExport ? <em className="ipp-no-print">Excluded from compiled document</em> : null}
-                      <Button variant="secondary" size="small" type="button" className="ipp-no-print" onClick={() => onEdit(comment)}>
-                        <PencilLine size={16} /> Edit
-                      </Button>
+                      <span>Added by <strong>{comment.addedBy || '—'}</strong></span>
+                      <div className="ipp-teacher-comment-actions">
+                        <Button variant="secondary" size="small" type="button" icon={<Eye size={16} />} aria-expanded={expanded.has(comment.id)} aria-controls={`${detailId}-${comment.id}`} onClick={() => setExpanded(current => { const next = new Set(current); if (next.has(comment.id)) next.delete(comment.id); else next.add(comment.id); return next })}>{expanded.has(comment.id) ? 'Hide details' : 'View details'}</Button>
+                        <Button variant="secondary" size="small" type="button" icon={<PencilLine size={16} />} onClick={() => onEdit(comment)}>Edit</Button>
+                      </div>
                     </footer>
                   </article>
                 ))}
               </div>
             </section>
           ))}
-        </div>
+          </div>
+          </div>
+        </>
       )}
     </div>
   )
@@ -5264,7 +5310,7 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
         <header>
           <div>
             <span>Teacher Comment and Next Steps</span>
-            <h2 id="ipp-teacher-comment-dialog-title">{comment ? 'Update Comment' : 'Add Comment'}</h2>
+            <h2 id="ipp-teacher-comment-dialog-title">{comment ? 'Update comment' : 'Add comment'}</h2>
           </div>
           <Button variant="ghost" size="small" className="ipp-button-on-dark" type="button" aria-label="Close Teacher Comment form" onClick={close} disabled={saving || deleting}><X size={16} /></Button>
         </header>
@@ -5280,19 +5326,19 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
               </select>
             </label>
             <label>
-              <span>Date of Comment</span>
+              <span>Date of comment</span>
               <input type="date" value={commentDate} required onChange={(event) => setCommentDate(event.target.value)} />
             </label>
             <label className="full-width">
-              <span>Comments and Next Steps</span>
+              <span>Comments and next steps</span>
               <textarea value={commentsAndNextSteps} required onChange={(event) => setCommentsAndNextSteps(event.target.value)} />
             </label>
             <label className="full-width">
-              <span>Additional Observations</span>
+              <span>Additional observations</span>
               <textarea value={additionalObservations} onChange={(event) => setAdditionalObservations(event.target.value)} />
             </label>
             <label className="full-width ipp-writing-snapshot-export-field">
-              <span>Compiled Document</span>
+              <span>Include in export</span>
               <span className="ipp-writing-snapshot-checkbox">
                 <input type="checkbox" checked={includeInExport} onChange={(event) => setIncludeInExport(event.target.checked)} />
                 Include this comment in the export
@@ -5578,50 +5624,38 @@ function InterventionFocusDocument({ response, loading, error, onEdit }: {
   error: string | null
   onEdit: (intervention: StudentPlanIntervention) => void
 }) {
+  const interventions = response?.interventions ?? []
   return (
-    <div className="ipp-module-document-body ipp-intervention-document">
+    <div className="ipp-module-document-body ipp-intervention-document" aria-busy={loading}>
       {loading && !response ? (
         <div className="ipp-module-loading"><RefreshCw className="spin" size={18} />Loading interventions…</div>
       ) : error ? (
-        <div className="error-banner"><CircleAlert size={18} />{error}</div>
-      ) : !response || response.interventions.length === 0 ? (
+        <div className="error-banner" role="alert"><CircleAlert size={18} />{error}</div>
+      ) : !interventions.length ? (
         <div className="ipp-intervention-empty">No interventions have been recorded for this school year.</div>
       ) : (
-        <div className="ipp-intervention-table-wrap">
-          <table className="ipp-intervention-table">
-            <colgroup>
-              <col style={{ width: '25%' }} />
-              <col style={{ width: '20%' }} />
-              <col style={{ width: '15%' }} />
-              <col style={{ width: '15%' }} />
-              <col style={{ width: '15%' }} />
-              <col className="ipp-no-print" style={{ width: '10%' }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col">Intervention type</th>
-                <th scope="col">Interventionist</th>
-                <th scope="col">Date started</th>
-                <th scope="col">Date withdrawn</th>
-                <th scope="col">Withdrawal reason</th>
-                <th scope="col" className="ipp-no-print"><span className="sr-only">Actions</span></th>
-              </tr>
-            </thead>
-            {response.interventions.map((intervention) => (
-              <InterventionTableRows intervention={intervention} onEdit={onEdit} key={intervention.id} />
-            ))}
-          </table>
-        </div>
+        <>
+          <p className="ipp-intervention-summary">{interventions.length} {interventions.length === 1 ? 'intervention' : 'interventions'}</p>
+          <div className="ipp-module-scroll-area ipp-intervention-scroll">
+            <div className="ipp-intervention-grid">
+              {interventions.map((intervention) => (
+                <InterventionCard intervention={intervention} onEdit={onEdit} key={`${response?.planId}:${intervention.id}`} />
+              ))}
+            </div>
+          </div>
+        </>
       )}
     </div>
   )
 }
 
-function InterventionTableRows({ intervention, onEdit }: {
+function InterventionCard({ intervention, onEdit }: {
   intervention: StudentPlanIntervention
   onEdit: (intervention: StudentPlanIntervention) => void
 }) {
-  const interventionist = intervention.interventionist?.trim() || intervention.teacher?.trim() || '—'
+  const [expanded, setExpanded] = useState(false)
+  const detailsId = useId()
+  const interventionist = intervention.interventionist?.trim() || intervention.teacher?.trim() || 'Not recorded'
   const teacher = intervention.teacher?.trim()
   const metadata = [
     ['School', intervention.school],
@@ -5634,41 +5668,35 @@ function InterventionTableRows({ intervention, onEdit }: {
   const reasonClass = reason?.toLocaleLowerCase() === 'complete' || reason?.toLocaleLowerCase() === 'completed'
     ? ' completed'
     : reason?.toLocaleLowerCase() === 'incomplete' ? ' incomplete' : ''
+  const hasDetails = metadata.length > 0 || Boolean(intervention.additionalInformation?.trim())
 
   return (
-    <tbody className="ipp-intervention-entry">
-      <tr>
-        <th scope="row">{intervention.interventionType}</th>
-        <td>{interventionist}</td>
-        <td className="date">{formatPlanDate(intervention.dateStarted)}</td>
-        <td className="date">{formatPlanDate(intervention.dateWithdrawn)}</td>
-        <td>{reason ? <span className={`ipp-withdrawal-reason${reasonClass}`}>{reason}</span> : <span className="ipp-intervention-dash">—</span>}</td>
-        <td className="ipp-intervention-actions ipp-no-print">
-          <Button variant="secondary" size="small"
-            type="button"
-
-            aria-label={`Edit ${intervention.interventionType}`}
-            onClick={() => onEdit(intervention)}
-          >
-            <PencilLine size={16} /> Edit
-          </Button>
-        </td>
-      </tr>
-      {metadata.length > 0 ? (
-        <tr className="ipp-intervention-metadata">
-          <td colSpan={6}>
-            {metadata.map(([label, value]) => <span key={label}><strong>{label}:</strong> {value}</span>)}
-          </td>
-        </tr>
-      ) : null}
-      {intervention.additionalInformation?.trim() ? (
-        <tr className="ipp-intervention-notes">
-          <td colSpan={6}>
-            <strong>Additional information</strong>
-            <p>{intervention.additionalInformation}</p>
-          </td>
-        </tr>
-      ) : null}
-    </tbody>
+    <article className={`ipp-intervention-card${expanded ? ' expanded' : ''}`}>
+      <header><h4>{intervention.interventionType}</h4></header>
+      <div className="ipp-intervention-card-body">
+        <dl className="ipp-intervention-facts">
+          <div className="ipp-intervention-person"><dt>Interventionist</dt><dd>{interventionist}</dd></div>
+          <div><dt>Date started</dt><dd>{formatPlanDate(intervention.dateStarted)}</dd></div>
+          <div><dt>Date withdrawn</dt><dd>{formatPlanDate(intervention.dateWithdrawn)}</dd></div>
+          <div className="ipp-intervention-person"><dt>Withdrawal reason</dt><dd>{reason ? <span className={`ipp-withdrawal-reason${reasonClass}`}>{reason}</span> : '—'}</dd></div>
+        </dl>
+        {hasDetails ? (
+          <div id={detailsId} className="ipp-intervention-card-details">
+            {intervention.additionalInformation?.trim() ? (
+              <section><h5>Additional information</h5><p className="ipp-intervention-card-notes">{intervention.additionalInformation}</p></section>
+            ) : null}
+            {metadata.length ? (
+              <dl className="ipp-intervention-context" hidden={!expanded}>
+                {metadata.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+              </dl>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      <footer className="ipp-no-print">
+        {hasDetails ? <Button variant="secondary" size="small" type="button" icon={<Eye size={16} />} aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide details' : 'View details'}</Button> : null}
+        <Button variant="secondary" size="small" type="button" icon={<PencilLine size={16} />} aria-label={`Edit ${intervention.interventionType}`} onClick={() => onEdit(intervention)}>Edit</Button>
+      </footer>
+    </article>
   )
 }

@@ -1,0 +1,56 @@
+.ipp-screeners-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+.ipp-screener-document .ipp-screeners-notice { margin: 0 0 8px; color: #166147; font-size: 13px; }
+.ipp-screeners-cards { display: grid; gap: 10px; }
+.ipp-screener-card { min-width: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 8px; background: white; }
+.ipp-screener-document .ipp-screener-card > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #c2d5e2; background: #1e5279; }
+.ipp-screener-document .ipp-screener-card > header h4 { margin: 0; color: white; font-size: 17px; line-height: 1.4; }
+.ipp-screener-document .ipp-screener-card > header > span { color: #e0eff8; font-size: 12px; font-weight: 500; letter-spacing: normal; text-transform: none; }
+.ipp-screener-periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 12px; }
+.ipp-screener-period { min-width: 0; padding: 6px 8px; border: 1px solid #d7e3eb; border-radius: 6px; background: #f7fafc; overflow-wrap: anywhere; }
+.ipp-screener-document h6 { margin: 0 0 4px; color: #16486a; font-size: 13px; line-height: 1.4; }
+.ipp-screener-date { color: #536d7e; font-size: 12px; font-weight: 400; }
+.ipp-screener-document .ipp-screener-measures { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.ipp-screener-document .ipp-screener-measures th, .ipp-screener-document .ipp-screener-measures td { width: 33.333%; padding: 2px 4px; border: 0; text-align: left; vertical-align: middle; background: transparent; }
+.ipp-screener-document .ipp-screener-measures th { color: #536d7e; font-size: 12px; font-weight: 500; line-height: 1.4; text-transform: none; letter-spacing: normal; }
+.ipp-screener-document .ipp-screener-measures td { color: #24465f; font-size: 13px; line-height: 1.4; }
+.ipp-screener-score { color: #143b58; font-size: 16px; }
+.ipp-screener-term { display: inline-flex; padding: 2px 6px; border: 1px solid rgba(0,0,0,.08); border-radius: 4px; font-size: 13px; line-height: 1.4; }
+.ipp-screener-no-score { color: #667b89; }
+.ipp-screener-exempt { color: #245879; }
+.ipp-screener-subscores-heading { margin: 0 12px; border-top: 1px solid #dce7ee; }
+.ipp-screener-subscores-heading .ui-button { min-height: 30px; padding: 3px 0; color: #174e70; }
+.ipp-screener-subscores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 12px 8px; }
+.ipp-screener-subscore-card { min-width: 0; overflow: hidden; border: 1px solid #cadce6; border-radius: 6px; }
+.ipp-screener-document .ipp-screener-subscore-card > header { padding: 4px 8px; background: #e1f1ed; border-bottom: 1px solid #b9d8d0; }
+.ipp-screener-document .ipp-screener-subscore-card h5 { margin: 0; color: #14554d; font-size: 14px; line-height: 1.4; }
+.ipp-screener-subscore-card .ipp-screener-periods { gap: 6px; padding: 6px; }
+.ipp-screener-subscore-card .ipp-screener-period { padding: 5px; }
+.ipp-screener-document [hidden] { display: none !important; }
+/* The reused assessment editor keeps its save rules and adopts the IPP form type scale. */
+.ipp-screener-assessment-dialog .assessment-entry-header p { font-size: 13px; }
+.ipp-screener-assessment-dialog .assessment-type-selector > span,
+.ipp-screener-assessment-dialog .assessment-form-field > span,
+.ipp-screener-assessment-dialog .assessment-result-field > span { font-size: 13px; font-weight: 700; }
+.ipp-screener-assessment-dialog .assessment-type-selector select,
+.ipp-screener-assessment-dialog .assessment-form-field input,
+.ipp-screener-assessment-dialog .assessment-form-field select,
+.ipp-screener-assessment-dialog .assessment-form-field textarea { min-height: 40px; height: auto; padding: 10px; font: inherit; font-size: 14px; font-weight: 400; line-height: 1.5; }
+.ipp-screener-assessment-dialog .assessment-type-selector small,
+.ipp-screener-assessment-dialog .assessment-form-field small,
+.ipp-screener-assessment-dialog .assessment-entry-footer > span { font-size: 12px; line-height: 1.5; }
+.ipp-screener-assessment-dialog .assessment-form-field em { font-size: 10px; }
+.ipp-screener-assessment-dialog .assessment-inline-empty,
+.ipp-screener-assessment-dialog .assessment-exempt-note { font-size: 13px; line-height: 1.6; }
+.assessment-entry-dialog .assessment-entry-footer .ui-button { min-height: 36px; border-radius: 8px; font-size: 14px; font-weight: 700; }
+.assessment-entry-dialog .assessment-entry-header > .ui-button { flex: none; color: white; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.08); }
+.assessment-entry-dialog .assessment-entry-header > .ui-button:hover { background: rgba(255,255,255,.17); }
+@media screen and (max-width: 1000px) { .ipp-screener-subscores { grid-template-columns: 1fr; } }
+@media screen and (max-width: 600px) { .ipp-screener-periods { grid-template-columns: 1fr; } }
+@media print {
+  .ipp-screeners-toolbar, .ipp-screeners-notice, .ipp-screener-subscores-heading { display: none !important; }
+  .ipp-screener-document [hidden] { display: grid !important; }
+  .ipp-screener-document .ipp-screener-card > header { background: #eaf3f8; }
+  .ipp-screener-document .ipp-screener-card > header h4, .ipp-screener-document .ipp-screener-card > header > span { color: #153f62; }
+  .ipp-screener-period, .ipp-screener-subscore-card { break-inside: avoid; }
+  .ipp-screener-term { print-color-adjust: exact; }
+}
