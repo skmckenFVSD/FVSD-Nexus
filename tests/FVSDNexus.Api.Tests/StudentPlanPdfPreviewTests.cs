@@ -103,4 +103,90 @@ public sealed class StudentPlanPdfPreviewTests
         Assert.Single(source.DocumentSections[0].Modules);
         Assert.DoesNotContain(source.DocumentSections.SelectMany(section => section.Modules), module => module.Name == "Signatures");
     }
+
+    [Fact]
+    public void Preview_preserves_hierarchical_order_and_inline_metadata_without_changing_composition()
+    {
+        var second = Module(int.MaxValue) with { SortOrderKey = "02-01", CanBeInline = true };
+        var first = Module(int.MaxValue) with { SortOrderKey = "01-10" };
+        var source = Source(Plan(second, first), new(null, null));
+        Assert.Equal([first.Id, second.Id], source.IncludedModules.Select(module => module.Id));
+        Assert.True(source.IncludedModules[1].CanBeInline);
+        Assert.Equal(2, source.DocumentSections.Count);
+    }
+
+    [Fact]
+    public void Opening_page_is_explicit_and_uses_the_same_authorized_selection_and_layout_option()
+    {
+        var details = Module(1) with { Name = "Student Details" };
+        var signatures = Module(2) with { Name = "Signatures" };
+        var source = Source(Plan(details, signatures), new([signatures.Id], null, Compressed: true, OpeningPageOnly: true));
+        Assert.True(source.OpeningPageOnly);
+        Assert.True(source.Compressed);
+        Assert.Equal([details.Id], source.IncludedModules.Select(module => module.Id));
+        Assert.False(Source(Plan(details), new(null, null)).OpeningPageOnly);
+        Assert.Throws<ArgumentException>(() => Source(Plan(details, signatures), new([details.Id], null, OpeningPageOnly: true)));
+    }
+
+    [Fact]
+    public void Page_breaks_use_defaults_and_session_overrides_but_never_split_the_opening_modules()
+    {
+        var details = Module(1) with { Name = "Student Details", CompiledPageBreak = true };
+        var signatures = Module(2) with { Name = "Signatures", CompiledPageBreak = true };
+        var startsPage = Module(3) with { CompiledPageBreak = true };
+        var flows = Module(4);
+        var plan = Plan(details, signatures, startsPage, flows);
+        Assert.Equal([startsPage.Id], Source(plan, new(null, null)).PageBreakBeforeModuleIds);
+        var options = new StudentPlanPreviewOptions(null, null, PageBreakOverrides: new Dictionary<Guid, bool>
+            { [startsPage.Id] = false, [flows.Id] = true });
+        Assert.Equal([flows.Id], Source(plan, options).PageBreakBeforeModuleIds);
+        Assert.Empty(Source(plan, options with { Compressed = true }).PageBreakBeforeModuleIds);
+        Assert.Equal([flows.Id], Source(plan, options).PageBreakBeforeModuleIds);
+        Assert.True(startsPage.CompiledPageBreak);
+        Assert.False(flows.CompiledPageBreak);
+        Assert.Empty(Source(plan, options with { ExcludedModuleIds = [flows.Id] }).PageBreakBeforeModuleIds);
+    }
+
+    [Fact]
+    public void Landscape_page_breaks_cannot_be_disabled_by_compression_or_older_client_overrides()
+    {
+        var modules = new[] { "Empower Reading", "SHES Foundations", "FMCS Foundations", "RLNS Foundations", "Mathematics" }
+            .Select((name, index) => Module(index + 1) with { Name = name, CompiledPageBreak = false }).ToArray();
+        var overrides = modules.ToDictionary(module => module.Id, _ => false);
+        var plan = Plan(modules);
+        foreach (var compressed in new[] { false, true })
+        {
+            var source = Source(plan, new(null, null, Compressed: compressed, PageBreakOverrides: overrides));
+            Assert.True(modules.Select(module => module.Id).ToHashSet().SetEquals(source.PageBreakBeforeModuleIds));
+            var excluded = Source(plan, new([modules[0].Id], null, Compressed: compressed, PageBreakOverrides: overrides));
+            Assert.DoesNotContain(modules[0].Id, excluded.PageBreakBeforeModuleIds);
+        }
+    }
+
+    [Fact]
+    public void Page_break_overrides_reject_out_of_scope_and_locked_modules()
+    {
+        var details = Module(1) with { Name = "Student Details" };
+        var signatures = Module(2) with { Name = "Signatures" };
+        var unselected = Module(3, selected: false);
+        var plan = Plan(details, signatures, unselected);
+        foreach (var id in new[] { details.Id, signatures.Id, unselected.Id, Guid.NewGuid() })
+            Assert.Throws<ArgumentException>(() => Source(plan, new(null, null,
+                PageBreakOverrides: new Dictionary<Guid, bool> { [id] = true })));
+    }
+
+    [Fact]
+    public void Details_choices_are_session_only_scoped_to_the_plan_and_work_in_both_layouts()
+    {
+        var details = Module(1) with { Name = "Student Details" };
+        var coding = Module(2) with { Name = "Student Conditions and Coding" };
+        var plan = Plan(details, coding);
+        var options = new StudentPlanPreviewOptions(null, null, DetailsOverrides: new Dictionary<Guid, bool> { [coding.Id] = false }, BuilderPreview: true);
+        Assert.False(Source(plan, options).ShowDetails(coding.Id));
+        Assert.False(Source(plan, options with { Compressed = true }).ShowDetails(coding.Id));
+        Assert.True(Source(plan, new(null, null)).ShowDetails(coding.Id));
+        Assert.Empty(Source(plan, options with { ExcludedModuleIds = [coding.Id] }).DetailsOverrides!);
+        Assert.Throws<ArgumentException>(() => Source(plan, options with { DetailsOverrides = new Dictionary<Guid, bool> { [Guid.NewGuid()] = false } }));
+        Assert.Throws<ArgumentException>(() => Source(plan, options with { DetailsOverrides = new Dictionary<Guid, bool> { [details.Id] = false } }));
+    }
 }

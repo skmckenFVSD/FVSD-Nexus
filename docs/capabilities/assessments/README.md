@@ -48,6 +48,7 @@ Signed-in User Role
 - Course ordering reuses `fvsd_powerschoolsectionmapping.fvsd_sortorder`.
 - Selecting a teacher section loads its related `fvsd_studentdetail` roster.
 - School, Section Group, Course, Teacher, and Student controls follow the existing cascade and reset behaviour.
+- Opening an IPP from Class Assignment keeps the class workspace mounted and hidden. The IPP Class Assignment back action reveals the same School, Section Group, Course, Teacher, selected class, roster and Student without reinitializing filters. Changing role, development-user identity or current school year resets this retained workspace. Reset filters and Back to class list keep their existing behaviour. State remains in memory only.
 - The backend validates school and teacher scope before returning operational data; the browser cannot submit arbitrary OData.
 - School selection alone does not load class assignments. Section Group must be selected before Course and matching teacher sections are requested, reducing unnecessary Dataverse calls.
 - Selecting a teacher section loads a three-column, internally scrolling student roster; selecting a student replaces the class roster with a focused student record and assessment panel.

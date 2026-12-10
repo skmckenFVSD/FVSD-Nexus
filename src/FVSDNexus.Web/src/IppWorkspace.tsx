@@ -39,7 +39,7 @@ import {
 } from 'lucide-react'
 import type { IppPreviewContext } from './IppPreview'
 import { Button } from './components/ui'
-import { StudentPlanDocumentPreview } from './StudentPlanDocumentPreview'
+import { StudentPlanComposer } from './StudentPlanComposer'
 import { StudentPlanGoals } from './StudentPlanGoals'
 import { StudentPlanStrengths } from './StudentPlanStrengths'
 import { groupPlanModules } from './planModuleGroups'
@@ -67,6 +67,9 @@ type StudentPlanModule = {
   moduleGrouping?: string | null
   moduleGroupingOrder?: number | null
   canHaveGoals?: boolean
+  canBeInline?: boolean
+  compiledPageBreak?: boolean
+  sortOrderKey?: string | null
   description: string
   frontFacingDescription: string
   sortOrder: number
@@ -638,6 +641,10 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
 }) {
   const [planId, setPlanId] = useState(context.planId)
   const [moduleState, setModuleState] = useState<StudentPlanModulesResponse | null>(null)
+  const moduleScope = `${context.teacherSectionId}:${context.studentId}:${planId}`
+  const moduleScopeRef = useRef(moduleScope)
+  moduleScopeRef.current = moduleScope
+  const moduleRequestRef = useRef(0)
   const [activeModuleId, setActiveModuleId] = useState<string | null>(null)
   const [manageOpen, setManageOpen] = useState(false)
   const moduleManagerId = useId()
@@ -718,7 +725,9 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [editingSignature, setEditingSignature] = useState<StudentPlanSignatureRecord | null>(null)
   const [excludedExportModuleIds, setExcludedExportModuleIds] = useState<Set<string>>(() => new Set())
   const [notesAfterSectionModuleIds, setNotesAfterSectionModuleIds] = useState<Set<string>>(() => new Set())
-  const [documentRail, setDocumentRail] = useState<'exports' | 'preview' | null>(null)
+  const [documentRail, setDocumentRail] = useState<'exports' | null>(null)
+  const [composeOpen, setComposeOpen] = useState(false)
+  const composeDialogId = useId()
   const documentsOpen = documentRail !== null
   const [documents, setDocuments] = useState<StudentPlanDocument[]>([])
   const [documentsLoading, setDocumentsLoading] = useState(false)
@@ -726,24 +735,31 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
 
   const loadModules = async (id: string, signal?: AbortSignal) => {
+    const scope = moduleScope
+    const request = ++moduleRequestRef.current
+    const isCurrent = () => scope === moduleScopeRef.current && request === moduleRequestRef.current && !signal?.aborted
     setLoading(true)
     setError(null)
     try {
       const response = await fetch(
         `/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${id}/modules`,
-        { credentials: 'include', signal },
+        { credentials: 'include', cache: 'no-store', signal },
       )
       if (!response.ok) throw new Error(await readError(response))
       const next = await response.json() as StudentPlanModulesResponse
+      if (!isCurrent()) return false
       setModuleState(next)
       setActiveModuleId((current) => next.modules.some((module) => module.selected && module.id === current)
         ? current
         : next.modules.find((module) => module.selected)?.id ?? null)
+      return true
     } catch (requestError) {
-      if (requestError instanceof DOMException && requestError.name === 'AbortError') return
+      if (!isCurrent()) return false
+      if (requestError instanceof DOMException && requestError.name === 'AbortError') return false
       setError(requestError instanceof Error ? requestError.message : 'The plan modules could not be loaded.')
+      return false
     } finally {
-      setLoading(false)
+      if (isCurrent()) setLoading(false)
     }
   }
 
@@ -807,6 +823,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     setExcludedExportModuleIds(new Set())
     setNotesAfterSectionModuleIds(new Set())
     setDocumentRail(null)
+    setComposeOpen(false)
     setDocuments([])
     setDocumentsError(null)
     setSelectedDocumentId(null)
@@ -1969,19 +1986,21 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               title={documentsOpen ? 'Close the document panel before managing modules.' : undefined}
               onClick={() => setManageOpen((current) => !current)}
             >
-              Manage modules {manageOpen ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+              Manage Modules {manageOpen ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
             </Button>
             <Button
-              variant={documentRail === 'preview' ? 'primary' : 'secondary'} size="small"
+              variant={composeOpen ? 'primary' : 'secondary'} size="small"
               icon={<FileSearch size={16} aria-hidden="true" />}
-              aria-expanded={documentRail === 'preview'} aria-controls={documentRailId}
+              aria-haspopup="dialog" aria-expanded={composeOpen} aria-controls={composeDialogId}
               disabled={loading || !moduleState || changingModuleId !== null}
-              onClick={() => {
-                if (documentRail === 'preview') closeDocuments()
-                else { setManageOpen(false); setSelectedDocumentId(null); setDocumentRail('preview') }
+              onClick={async () => {
+                if (!planId) return
+                setManageOpen(false)
+                closeDocuments()
+                if (await loadModules(planId)) setComposeOpen(true)
               }}
             >
-              Preview document
+              Compose Plan
             </Button>
             <Button
               variant={documentRail === 'exports' ? 'primary' : 'secondary'} size="small"
@@ -1989,7 +2008,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               aria-expanded={documentRail === 'exports'} aria-controls={documentRailId}
               onClick={documentRail === 'exports' ? closeDocuments : openDocuments}
             >
-              Exported documents
+              Exported Plans
             </Button>
           </div>
         </div>
@@ -2288,17 +2307,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
         <div className="ipp-module-content-placeholder"><CircleAlert size={22} /><span>No selected module is available to open.</span></div>
       ) : null}
 
-      {documentRail === 'preview' && moduleState ? (
-        <StudentPlanDocumentPreview
-          key={`${context.teacherSectionId}:${context.studentId}:${planId}`}
-          id={documentRailId}
-          endpoint={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/document-preview`}
-          planVersion={moduleState.eTag}
-          excludedModuleIds={[...excludedExportModuleIds].filter(id => selectedModules.some(module => module.id === id))}
-          notesAfterSectionModuleIds={[...notesAfterSectionModuleIds].filter(id => selectedModules.some(module => module.id === id))}
-          onClose={closeDocuments}
-        />
-      ) : documentRail === 'exports' ? (
+      {documentRail === 'exports' ? (
         <CompiledDocumentsPanel
           id={documentRailId}
           documents={documents}
@@ -2312,6 +2321,14 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
         />
       ) : null}
       </div>
+
+      {composeOpen && moduleState ? (
+        <StudentPlanComposer key={`${context.teacherSectionId}:${context.studentId}:${planId}`}
+          id={composeDialogId} studentName={context.studentName} schoolYear={moduleState.details.schoolYear}
+          modules={moduleState.modules} planVersion={moduleState.eTag}
+          endpoint={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/document-preview`}
+          onClose={() => setComposeOpen(false)} />
+      ) : null}
 
       {consentSupportDialogOpen && moduleState ? (
         <ConsentSupportDialog details={moduleState.details} onClose={() => setConsentSupportDialogOpen(false)} onSave={saveConsentSupport} />
@@ -3690,7 +3707,7 @@ const screenerPeriods = ['Fall', 'Winter', 'Spring'] as const
 // Each assessment owns its displayed measures as further result formats are connected.
 type ScreenerMeasure = { key: 'rawScore' | 'standardScore' | 'descriptiveTerm'; label: string }
 const screenerMeasures: Record<string, ScreenerMeasure[]> = Object.fromEntries(
-  ['TOSREC', 'TOWRE', 'TOWRE RW', 'TOWRE NW', 'WRAT-5', 'PNSA'].map(type => [type, [
+  ['CTOPP', 'TOSREC', 'TOWRE', 'TOWRE RW', 'TOWRE NW', 'WRAT-5', 'PNSA'].map(type => [type, [
     { key: 'rawScore', label: 'Raw score' }, { key: 'standardScore', label: 'Standard score' },
     { key: 'descriptiveTerm', label: 'Descriptive term' },
   ]]),

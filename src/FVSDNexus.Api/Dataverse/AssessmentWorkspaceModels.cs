@@ -101,7 +101,11 @@ public sealed record StudentPlanModuleState(
     int? ModuleGroupingOrder = null,
     bool CanHaveGoals = false,
     Guid? CurriculumId = null,
-    string? CurriculumName = null);
+    string? CurriculumName = null,
+    string? SortOrderKey = null,
+    bool CanBeInline = false,
+    bool CompiledPageBreak = false,
+    bool ShowLevelsKey = false);
 
 public sealed record StudentPlanDetails(
     string SchoolYear,
@@ -123,7 +127,11 @@ public sealed record StudentPlanModulesResponse(
     Guid PlanId,
     string ETag,
     StudentPlanDetails Details,
-    IReadOnlyList<StudentPlanModuleState> Modules);
+    IReadOnlyList<StudentPlanModuleState> Modules,
+    [property: System.Text.Json.Serialization.JsonIgnore] StudentPlanDocumentIdentity? DocumentIdentity = null);
+
+// Trusted identity for server-side document composition, never supplied by the browser.
+public sealed record StudentPlanDocumentIdentity(string StudentName, string Asn);
 
 public sealed record StudentPlanConsentSupportCommand(
     bool? ParentalGuardianConsent,
@@ -326,7 +334,8 @@ public sealed record StudentPlanEmpowerGoal(
     string? CurrentLevelFillHex,
     string? CurrentLevelFontHex,
     DateTimeOffset? CurrentDate,
-    string? ETag);
+    string? ETag,
+    string? ProgressionGrade = null);
 
 public sealed record StudentPlanEmpowerResponse(
     Guid PlanId,
@@ -411,7 +420,8 @@ public sealed record StudentPlanFmcsGoal(
     string? CurrentLevelFillHex,
     string? CurrentLevelFontHex,
     DateTimeOffset? CurrentDate,
-    string? ETag);
+    string? ETag,
+    string? ProgressionGrade = null);
 
 public sealed record StudentPlanFmcsResponse(
     Guid PlanId,

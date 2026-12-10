@@ -21,6 +21,7 @@ coverage/
 *.pfx
 *.pem
 *.key
+PDFSharp.txt
 
 # Obsidian personal state (shared vault settings in docs/.obsidian are committed)
 docs/.obsidian/workspace*.json

@@ -305,13 +305,15 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             GetJsonAsync(BuildPlanTosrecScreenersQuery(studentId, schoolYear), cancellationToken),
             GetJsonAsync(BuildPlanTowreScreenersQuery(studentId, schoolYear), cancellationToken),
             GetJsonAsync(BuildPlanWratScreenersQuery(studentId, schoolYear), cancellationToken),
-            GetJsonAsync(BuildPlanPnsaScreenersQuery(studentId, schoolYear), cancellationToken));
+            GetJsonAsync(BuildPlanPnsaScreenersQuery(studentId, schoolYear), cancellationToken),
+            GetJsonAsync(BuildPlanCtoppScreenersQuery(studentId, schoolYear), cancellationToken));
         using var tosrecDocument = assessmentDocuments[0];
         using var towreDocument = assessmentDocuments[1];
         using var wratDocument = assessmentDocuments[2];
         using var pnsaDocument = assessmentDocuments[3];
+        using var ctoppDocument = assessmentDocuments[4];
         var results = ParseStudentPlanScreeners(tosrecDocument.RootElement, towreDocument.RootElement,
-            wratDocument.RootElement, pnsaDocument.RootElement);
+            wratDocument.RootElement, pnsaDocument.RootElement, ctoppDocument.RootElement);
         var entryReason = PlanTosrecEntryReason(schoolYear, currentSchoolYear, subject.StudentGrade, subject.SectionGroup,
             subject.StudentDateOfBirth, subject.StudentAsn, subject.CourseNumber);
         return new StudentPlanScreenersResponse(planId, schoolYear, results,
@@ -696,12 +698,14 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         Guid teacherSectionId,
         Guid studentId,
         Guid planId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string sectionName = "Empower Reading")
     {
+        ValidateSharedLiteracySection(sectionName);
         var subject = await GetPlanSubjectAsync(
             accessContext, developmentRole, isDeveloper, teacherSectionId, studentId, cancellationToken);
         var schoolYear = await GetPlanSchoolYearAsync(subject.StudentId, planId, cancellationToken);
-        return await LoadStudentPlanEmpowerAsync(planId, schoolYear, cancellationToken);
+        return await LoadStudentPlanEmpowerAsync(planId, schoolYear, cancellationToken, sectionName);
     }
 
     public async Task<StudentPlanEmpowerResponse> SaveStudentPlanEmpowerProgressAsync(
@@ -2452,7 +2456,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
 
     internal static string BuildStudentPlanCodingQuery(Guid studentId) =>
         "fvsd_studentdetails?" +
-        "$select=fvsd_studentdetailid,fvsd_spedseriesname,fvsd_spedconditions," +
+        "$select=fvsd_studentdetailid,fvsd_spedseriesname,fvsd_spedconditions,fvsd_spedobservations," +
         "_fvsd_additionalspedcategoryone_value,fvsd_additionalspedconditionsone,fvsd_additionalspedobservationsone," +
         "_fvsd_additionalspedcategorytwo_value,fvsd_additionalspedconditionstwo,fvsd_additionalspedobservationstwo," +
         "_fvsd_additionalspedcategorythree_value,fvsd_additionalspedconditionsthree,fvsd_additionalspedobservationsthree," +
@@ -2491,7 +2495,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         "fvsd_ippsections?" +
         "$select=fvsd_ippsectionid,fvsd_name,fvsd_description,fvsd_frontfacingdescription," +
         "fvsd_includeindropdown,fvsd_showlevelskey,fvsd_lockonselect,fvsd_schoolspecific," +
-        "fvsd_sortorder,fvsd_modulegrouping,fvsd_canhavegoals,_fvsd_curriculum_value,_fvsd_school_value&" +
+        "fvsd_sortorder,fvsd_modulegrouping,fvsd_canhavegoals,fvsd_canbeinline,fvsd_compiledpagebreak,_fvsd_curriculum_value,_fvsd_school_value&" +
         "$filter=statecode eq 0&" +
         "$expand=fvsd_curriculum($select=fvsd_name),fvsd_school($select=name)&$top=5000";
 
@@ -2525,6 +2529,13 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
 
     internal static string BuildPlanWratScreenersQuery(Guid studentId, string schoolYear) =>
         "fvsd_studentwratassessments?" +
+        "$select=fvsd_period,fvsd_assessmentdate,fvsd_rawscore,fvsd_standardscore,fvsd_exempt,fvsd_exemptreason,modifiedon&" +
+        $"$filter={Uri.EscapeDataString($"statecode eq 0 and _fvsd_student_value eq {studentId:D} and fvsd_schoolyear eq '{EscapeODataString(schoolYear)}'")}&" +
+        "$expand=fvsd_descriptiveterm($select=fvsd_name,fvsd_fillhexcode,fvsd_fonthexcode)&" +
+        "$orderby=fvsd_assessmentdate desc,modifiedon desc&$top=50";
+
+    internal static string BuildPlanCtoppScreenersQuery(Guid studentId, string schoolYear) =>
+        "fvsd_studentctoppassessments?" +
         "$select=fvsd_period,fvsd_assessmentdate,fvsd_rawscore,fvsd_standardscore,fvsd_exempt,fvsd_exemptreason,modifiedon&" +
         $"$filter={Uri.EscapeDataString($"statecode eq 0 and _fvsd_student_value eq {studentId:D} and fvsd_schoolyear eq '{EscapeODataString(schoolYear)}'")}&" +
         "$expand=fvsd_descriptiveterm($select=fvsd_name,fvsd_fillhexcode,fvsd_fonthexcode)&" +
@@ -2599,22 +2610,22 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         "$select=fvsd_studentipplevelid&" +
         $"$filter={Uri.EscapeDataString($"fvsd_studentipplevelid eq {recordId:D} and _fvsd_studentipp_value eq {planId:D} and fvsd_section/fvsd_name eq 'Word Study'")}&$top=1";
 
-    internal static string BuildStudentPlanEmpowerGoalsQuery() =>
+    internal static string BuildStudentPlanEmpowerGoalsQuery(string sectionName = "Empower Reading") =>
         "fvsd_ippgoals?" +
         "$select=fvsd_ippgoalid,fvsd_name,fvsd_alias,fvsd_description,fvsd_foundationlevel," +
-        "fvsd_div,fvsd_subsection,fvsd_sortorder,_fvsd_ippsection_value&" +
-        "$filter=statecode eq 0 and fvsd_ippsection/fvsd_name eq 'Empower Reading'&" +
+        "fvsd_div,fvsd_subsection,fvsd_grade,fvsd_sortorder,_fvsd_ippsection_value&" +
+        $"$filter={Uri.EscapeDataString($"statecode eq 0 and fvsd_ippsection/fvsd_name eq '{EscapeODataString(sectionName)}'")}&" +
         "$expand=fvsd_ippsection($select=fvsd_ippsectionid,fvsd_name,fvsd_frontfacingdescription)&" +
         "$orderby=fvsd_sortorder asc,fvsd_name asc&$top=5000";
 
-    internal static string BuildStudentPlanEmpowerLevelsQuery() =>
-        BuildIppSectionLevelsQuery("Empower Reading", "English Language Arts and Literature");
+    internal static string BuildStudentPlanEmpowerLevelsQuery(string sectionName = "Empower Reading") =>
+        BuildIppSectionLevelsQuery(sectionName, "English Language Arts and Literature");
 
-    internal static string BuildStudentPlanEmpowerProgressQuery(Guid planId) =>
+    internal static string BuildStudentPlanEmpowerProgressQuery(Guid planId, string sectionName = "Empower Reading") =>
         "fvsd_studentipplevels?" +
         "$select=fvsd_studentipplevelid,fvsd_name,fvsd_initialdateachieved,fvsd_currentdateachieved," +
         "_fvsd_ippgoal_value,_fvsd_ippinitiallevel_value,_fvsd_ipplevel_value,_fvsd_studentipp_value,modifiedon&" +
-        $"$filter={Uri.EscapeDataString($"_fvsd_studentipp_value eq {planId:D} and fvsd_ippgoal/fvsd_ippsection/fvsd_name eq 'Empower Reading'")}&" +
+        $"$filter={Uri.EscapeDataString($"_fvsd_studentipp_value eq {planId:D} and fvsd_ippgoal/fvsd_ippsection/fvsd_name eq '{EscapeODataString(sectionName)}'")}&" +
         "$expand=fvsd_ippinitiallevel($select=fvsd_ipplevelid,fvsd_name,fvsd_fillhexcode,fvsd_fonthexcode)," +
         "fvsd_ipplevel($select=fvsd_ipplevelid,fvsd_name,fvsd_fillhexcode,fvsd_fonthexcode)&" +
         "$orderby=modifiedon desc&$top=5000";
@@ -2963,7 +2974,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         JsonElement tosrecRoot,
         JsonElement towreRoot,
         JsonElement wratRoot,
-        JsonElement pnsaRoot = default)
+        JsonElement pnsaRoot = default,
+        JsonElement ctoppRoot = default)
     {
         var results = new List<StudentPlanScreenerResult>();
         foreach (var row in tosrecRoot.GetProperty("value").EnumerateArray())
@@ -3007,6 +3019,10 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             foreach (var row in pnsaRows.EnumerateArray())
                 results.Add(CreatePlanScreenerResult(row, "PNSA", "fvsd_standardscore", "fvsd_descriptiveterm"));
 
+        if (ctoppRoot.ValueKind == JsonValueKind.Object && ctoppRoot.TryGetProperty("value", out var ctoppRows))
+            foreach (var row in ctoppRows.EnumerateArray())
+                results.Add(CreatePlanScreenerResult(row, "CTOPP", "fvsd_standardscore", "fvsd_descriptiveterm"));
+
         return results
             .Where(result => result.PeriodSortOrder > 0)
             .GroupBy(result => new { result.AssessmentType, result.Period })
@@ -3048,6 +3064,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
 
     private static int GetPlanScreenerOrder(string assessmentType) => assessmentType switch
     {
+        "CTOPP" => 0,
         "TOSREC" => 1,
         "TOWRE" => 2,
         "TOWRE RW" => 3,
@@ -3251,7 +3268,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                     progress?.CurrentFillHex,
                     progress?.CurrentFontHex,
                     progress?.CurrentDate,
-                    progress?.ETag);
+                    progress?.ETag,
+                    ReadFormattedString(row, "fvsd_grade"));
             })
             .Where(goal => goal is not null)
             .Cast<StudentPlanEmpowerGoal>()
@@ -3444,7 +3462,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                     progress?.CurrentFillHex,
                     progress?.CurrentFontHex,
                     progress?.CurrentDate,
-                    progress?.ETag);
+                    progress?.ETag,
+                    ReadFormattedString(row, "fvsd_grade"));
             })
             .Where(goal => goal is not null)
             .Cast<StudentPlanFmcsGoal>()
@@ -3969,30 +3988,37 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
     private async Task<StudentPlanEmpowerResponse> LoadStudentPlanEmpowerAsync(
         Guid planId,
         string schoolYear,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string sectionName = "Empower Reading")
     {
-        using var goalsDocument = await GetJsonAsync(BuildStudentPlanEmpowerGoalsQuery(), cancellationToken);
-        using var levelsDocument = await GetJsonAsync(BuildStudentPlanEmpowerLevelsQuery(), cancellationToken);
+        using var goalsDocument = await GetJsonAsync(BuildStudentPlanEmpowerGoalsQuery(sectionName), cancellationToken);
+        using var levelsDocument = await GetJsonAsync(BuildStudentPlanEmpowerLevelsQuery(sectionName), cancellationToken);
         using var progressDocument = await GetJsonAsync(
-            BuildStudentPlanEmpowerProgressQuery(planId), cancellationToken);
+            BuildStudentPlanEmpowerProgressQuery(planId, sectionName), cancellationToken);
         var levels = ParseStudentPlanEmpowerLevels(levelsDocument.RootElement);
         var goals = ParseStudentPlanEmpowerGoals(goalsDocument.RootElement, progressDocument.RootElement);
         if (goals.Count == 0)
         {
-            throw new InvalidOperationException("Empower Reading goals are not configured in Dataverse.");
+            throw new InvalidOperationException($"{sectionName} goals are not configured in Dataverse.");
         }
         if (levels.Count == 0)
         {
-            throw new InvalidOperationException("Empower rating levels are not configured in Dataverse.");
+            throw new InvalidOperationException($"{sectionName} rating levels are not configured in Dataverse.");
         }
 
         return new StudentPlanEmpowerResponse(
             planId,
             schoolYear,
-            "Empower Reading",
+            sectionName,
             ParseStudentPlanEmpowerSectionDescription(goalsDocument.RootElement),
             levels,
             goals);
+    }
+
+    internal static void ValidateSharedLiteracySection(string sectionName)
+    {
+        if (sectionName is not ("Empower Reading" or "SHES Foundations" or "RLNS Foundations"))
+            throw new ArgumentException("Select Empower Reading, SHES Foundations or RLNS Foundations for this progression reader.");
     }
 
     private async Task<StudentPlanMathematicsResponse> LoadStudentPlanMathematicsAsync(
@@ -4850,7 +4876,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                     false,
                     "Retained to prevent existing plan data from being hidden.")))
             .Where(module => module.Selected || module.Available)
-            .OrderBy(module => module.SortOrder)
+            .OrderBy(module => StudentPlanModuleOrder.Key(module.SortOrderKey, module.SortOrder), StudentPlanModuleOrder.Comparer)
             .ThenBy(module => module.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var eTag = ReadString(plan, "@odata.etag")
@@ -4870,7 +4896,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             ReadDateTimeOffset(plan, "modifiedon"),
             ReadBoolean(plan, "fvsd_parentalguardianconsent"),
             ReadBoolean(plan, "fvsd_behavioursupportplaninplace"));
-        return new StudentPlanModulesResponse(planId, eTag, details, modules);
+        return new StudentPlanModulesResponse(planId, eTag, details, modules, new(subject.StudentName, subject.StudentAsn));
     }
 
     private async Task UpdateStudentPlanSectionsAsync(
@@ -4965,7 +4991,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             primaryCategoryId,
             primaryCategoryName,
             ParseConditionNames(ReadString(student, "fvsd_spedconditions")),
-            null);
+            ReadString(student, "fvsd_spedobservations"));
         var additionalGroups = new[]
         {
             CreateCodingGroup(
@@ -5204,9 +5230,13 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 ReadString(row, "fvsd_school", "name"),
                 ParseSortOrder(ReadString(row, "fvsd_sortorder")),
                 ReadFormattedString(row, "fvsd_modulegrouping"), ReadInteger(row, "fvsd_modulegrouping"), ReadBoolean(row, "fvsd_canhavegoals") ?? false,
-                ReadGuid(row, "_fvsd_curriculum_value"), ReadString(row, "fvsd_curriculum", "fvsd_name")))
+                ReadGuid(row, "_fvsd_curriculum_value"), ReadString(row, "fvsd_curriculum", "fvsd_name"),
+                ReadString(row, "fvsd_sortorder") ?? ReadInteger(row, "fvsd_sortorder")?.ToString(CultureInfo.InvariantCulture),
+                ReadBoolean(row, "fvsd_canbeinline") ?? false,
+                ReadBoolean(row, "fvsd_compiledpagebreak") ?? false,
+                ReadBoolean(row, "fvsd_showlevelskey") ?? false))
             .Where(module => module.Id != Guid.Empty)
-            .OrderBy(module => module.SortOrder)
+            .OrderBy(module => StudentPlanModuleOrder.Key(module.SortOrderKey, module.SortOrder), StudentPlanModuleOrder.Comparer)
             .ThenBy(module => module.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -5263,7 +5293,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             definition.LockOnSelect || required,
             locked,
             selected && !locked,
-            stateReason, definition.ModuleGrouping, definition.ModuleGroupingOrder, definition.CanHaveGoals, definition.CurriculumId, definition.CurriculumName);
+            stateReason, definition.ModuleGrouping, definition.ModuleGroupingOrder, definition.CanHaveGoals, definition.CurriculumId, definition.CurriculumName,
+            definition.SortOrderKey, definition.CanBeInline, definition.CompiledPageBreak, definition.ShowLevelsKey);
     }
 
     private static HashSet<Guid> ParseIppSectionIds(string? value) =>
@@ -6138,7 +6169,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         bool LockOnSelect,
         bool SchoolSpecific,
         string? SchoolName,
-        int SortOrder, string? ModuleGrouping, int? ModuleGroupingOrder, bool CanHaveGoals, Guid? CurriculumId, string? CurriculumName);
+        int SortOrder, string? ModuleGrouping, int? ModuleGroupingOrder, bool CanHaveGoals, Guid? CurriculumId, string? CurriculumName,
+        string? SortOrderKey = null, bool CanBeInline = false, bool CompiledPageBreak = false, bool ShowLevelsKey = false);
 
     private sealed record DescriptiveTermRange(
         Guid Id,

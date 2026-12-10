@@ -512,6 +512,7 @@ public sealed class DataverseAssessmentWorkspaceClientTests
         Assert.Contains("fvsd_studentdetails", student, StringComparison.Ordinal);
         Assert.Contains($"fvsd_studentdetailid eq {studentId:D}", student, StringComparison.Ordinal);
         Assert.Contains("fvsd_spedseriesname", student, StringComparison.Ordinal);
+        Assert.Contains("fvsd_spedobservations", student, StringComparison.Ordinal);
         Assert.Contains("fvsd_additionalspedcategoryone", student, StringComparison.Ordinal);
         Assert.Contains("fvsd_additionalspedobservationsthree", student, StringComparison.Ordinal);
         Assert.Contains("_fvsd_additionalspedcategoryfour_value", student, StringComparison.Ordinal);

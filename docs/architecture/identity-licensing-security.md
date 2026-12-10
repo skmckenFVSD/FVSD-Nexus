@@ -9,7 +9,7 @@ audience: [architects, developers, leadership]
 owner: Scott McKenzie
 tags: [nexus, nexus/architecture, nexus/identity, nexus/privacy]
 aliases: [Identity, Licensing, Security, SSO, Entra ID]
-updated: 2026-11-17
+updated: 2026-12-10
 related: ["[[architecture/README]]", "[[architecture/pasi-connector]]", "[[architecture/purview-governance]]", "[[capabilities/administration/README]]", "[[capabilities/assessments/README]]", "[[capabilities/pasi-connector/README]]", "[[capabilities/profiles/README]]", "[[capabilities/purview-governance/README]]", "[[decisions/adr/0007-azure-app-and-microsoft-foundry]]", "[[governance/README]]", "[[user-guide/01-getting-started]]", "[[user-guide/06-settings-and-support]]"]
 ---
 
@@ -28,6 +28,12 @@ Users act as themselves. Interactive student-data access must use the named FVSD
 3. Obtain a delegated Dataverse token for the user.
 4. Confirm that the Dataverse user is enabled and has the required security roles.
 5. Permit only the records and operations authorized for that identity.
+
+### Local development token persistence
+
+In Development only, Microsoft.Identity.Web uses a protected file-backed `IDistributedCache` under the current operating-system user's local application-data directory, partitioned by application Client ID. ASP.NET Core Data Protection encrypts each entry with a key-specific purpose; filenames contain hashes. Atomic replacement, absolute/sliding expiry, removal and cancellation are supported. The cache is for one local API process and is outside the repository and OneDrive workspace. It prevents API rebuilds from discarding delegated tokens while the browser's authentication cookie remains valid. A reconnect is still required if an earlier restart already lost the tokens or Microsoft requires fresh authentication.
+
+Production retains its existing in-memory token cache; a governed persistent shared cache is separate deployment work. No Azure infrastructure or Entra registration changes are made by this local fix. Regression checks cover persistence across recreated providers, encrypted contents, absolute/sliding expiry, removal, corrupt/swapped ciphertext and cancellation. An authenticated browser sign-in/restart cycle still needs interactive verification.
 
 ## 🪪 Licensing
 

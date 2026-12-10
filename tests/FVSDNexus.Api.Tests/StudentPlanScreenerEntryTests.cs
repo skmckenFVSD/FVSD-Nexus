@@ -67,6 +67,7 @@ public sealed class StudentPlanScreenerEntryTests
             DataverseAssessmentWorkspaceClient.BuildPlanTosrecScreenersQuery,
             DataverseAssessmentWorkspaceClient.BuildPlanTowreScreenersQuery,
             DataverseAssessmentWorkspaceClient.BuildPlanWratScreenersQuery,
+            DataverseAssessmentWorkspaceClient.BuildPlanCtoppScreenersQuery,
             DataverseAssessmentWorkspaceClient.BuildPlanPnsaScreenersQuery })
         {
             var query = Uri.UnescapeDataString(build(student, "2026 / 2027"));

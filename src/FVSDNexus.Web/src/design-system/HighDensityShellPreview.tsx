@@ -1734,13 +1734,10 @@ function HighDensityShellWorkspace({
             </section>
           </div>
             ) : activeItem === 'class-assignments' ? (
-              liveIppPreviewContext ? (
-                <IppPreview
-                  context={liveIppPreviewContext}
-                  onBackToClassAssignment={() => setLiveIppPreviewContext(null)}
-                />
-              ) : (
+              <>
                 <ClassAssignmentWorkspaceV2
+                  key={`${effectiveRole}:${user.activeDevelopmentUserEmail ?? user.email ?? ''}:${user.currentSchoolYear ?? ''}`}
+                  hidden={Boolean(liveIppPreviewContext)}
                   filtersOpen={filtersOpen}
                   setFiltersOpen={setFiltersOpen}
                   onContextChange={setLiveClassAssignmentContext}
@@ -1748,7 +1745,11 @@ function HighDensityShellWorkspace({
                   currentSchoolYear={user.currentSchoolYear}
                   onOpenIpp={setLiveIppPreviewContext}
                 />
-              )
+                {liveIppPreviewContext ? <IppPreview
+                  context={liveIppPreviewContext}
+                  onBackToClassAssignment={() => setLiveIppPreviewContext(null)}
+                /> : null}
+              </>
         ) : (
         <div className="hd-class-assignment" data-filters={filtersOpen ? 'open' : 'closed'}>
           <aside className="hd-filter-rail" id="class-assignment-filter-rail" aria-label="Class Assignment filters">

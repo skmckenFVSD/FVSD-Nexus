@@ -221,7 +221,8 @@ public interface IDataverseAssessmentWorkspaceClient
         Guid teacherSectionId,
         Guid studentId,
         Guid planId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        string sectionName = "Empower Reading");
 
     Task<StudentPlanEmpowerResponse> SaveStudentPlanEmpowerProgressAsync(
         DataverseAccessContext accessContext,

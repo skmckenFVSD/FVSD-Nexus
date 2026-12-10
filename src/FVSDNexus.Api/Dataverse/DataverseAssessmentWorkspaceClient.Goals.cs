@@ -163,7 +163,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient
     }
 
     internal static IReadOnlyList<StudentPlanGoalSectionOption> GoalSections(StudentPlanModulesResponse modules) =>
-        modules.Modules.Where(module => module.CanHaveGoals && (module.Available || module.Selected)).OrderBy(module => module.SortOrder)
+        modules.Modules.Where(module => module.CanHaveGoals && (module.Available || module.Selected))
+            .OrderBy(module => StudentPlanModuleOrder.Key(module.SortOrderKey, module.SortOrder), StudentPlanModuleOrder.Comparer)
             .Select(module => new StudentPlanGoalSectionOption(module.Id, module.Name, module.CurriculumId, module.CurriculumName)).ToArray();
 
     internal static void ApplyGoalSection(Dictionary<string, object?> payload, StudentPlanGoalInput input,

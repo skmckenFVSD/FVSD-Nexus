@@ -12,17 +12,22 @@ using FVSDNexus.Api.SemanticModel;
 using FVSDNexus.Api.SessionContext;
 using FVSDNexus.Api.WorkIq;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Identity.Web;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Identity.Web.TokenCacheProviders.Distributed;
 using OpenTelemetry.Trace;
 using System.Security.Claims;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDocusign(builder.Configuration);
+var pdfRuntime = PdfSharpRuntime.Initialize(builder.Configuration["PdfRendering:LicenseKey"]);
+builder.Services.AddSingleton(pdfRuntime);
 
 builder.Services.AddOptions<FabricSemanticModelOptions>()
     .Bind(builder.Configuration.GetSection(FabricSemanticModelOptions.SectionName))
@@ -52,7 +57,7 @@ builder.Services.AddOptions<FoundryCopilotOptions>()
     .ValidateOnStart();
 
 builder.Services.AddSingleton<IDevelopmentRoleService, DevelopmentRoleService>();
-builder.Services.AddSingleton<IStudentPlanPdfRenderer, PendingStudentPlanPdfRenderer>();
+builder.Services.AddScoped<IStudentPlanPdfRenderer, PdfSharpStudentPlanRenderer>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SchoolYearSessionContext>();
 builder.Services.AddSingleton<IWorkIqHandoffStore, WorkIqHandoffStore>();
@@ -76,7 +81,7 @@ builder.Services.AddSingleton<TokenCredential>(_ =>
     });
 });
 
-builder.Services
+var downstreamAuthentication = builder.Services
     .AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"))
     // Entra authorization-code requests can target only one downstream resource.
@@ -84,8 +89,22 @@ builder.Services
     .EnableTokenAcquisitionToCallDownstreamApi(
         [
             builder.Configuration["Dataverse:Scope"]!
-        ])
-    .AddInMemoryTokenCaches();
+        ]);
+if (builder.Environment.IsDevelopment())
+{
+    // Retain delegated tokens when the local PDF/API code is rebuilt. The browser
+    // cookie already survives these restarts; an in-memory cache did not.
+    var cacheDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "FVSDNexus", "DevelopmentTokenCache", builder.Configuration["AzureAd:ClientId"]!);
+    downstreamAuthentication.AddDistributedTokenCaches();
+    builder.Services.AddSingleton<IDistributedCache>(services => new DevelopmentTokenCache(cacheDirectory,
+        services.GetRequiredService<IDataProtectionProvider>(), services.GetRequiredService<TimeProvider>()));
+    builder.Services.Configure<MsalDistributedTokenCacheAdapterOptions>(options => options.DisableL1Cache = true);
+}
+else
+{
+    downstreamAuthentication.AddInMemoryTokenCaches();
+}
 
 builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
     .Configure<SchoolYearSessionContext>((options, schoolYears) =>
@@ -158,6 +177,205 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-sample" or "--pdf-screeners-sample" or "--pdf-interventions-sample" or "--pdf-literacy-sample" or "--pdf-fmcs-sample" or "--pdf-rlns-sample" or "--pdf-mathematics-sample" or "--pdf-curriculum-sample" or "--pdf-orientation-sample" or "--pdf-catalog-sample")
+{
+    if (!app.Environment.IsDevelopment() || !pdfRuntime.Licensed)
+        throw new InvalidOperationException("Licensed PDF layout samples are available only in local development.");
+    var signerCount = args.Length == 3 && int.TryParse(args[2], out var count) ? count : 4;
+    if (signerCount is < 0 or > 50) throw new ArgumentException("Use between zero and 50 synthetic signatories.");
+    var sample = StudentPlanOpeningPageSamples.Create(signerCount);
+    Directory.CreateDirectory(args[1]);
+    foreach (var compressed in new[] { false, true })
+    {
+        // Development proof input contains reference catalogue text and synthetic
+        // ratings only. This command never loads or changes a student record.
+        if (args[0] == "--pdf-catalog-sample")
+        {
+            if (args.Length != 3) throw new ArgumentException("Provide an output folder and synthetic reference-catalogue JSON path.");
+            var catalogJson = await File.ReadAllTextAsync(args[2]);
+            var catalogOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+            var catalog = JsonSerializer.Deserialize<StudentPlanEmpowerResponse>(catalogJson, catalogOptions)
+                ?? throw new ArgumentException("Provide a reference-catalogue sample.");
+            foreach (var details in new[] { true, false })
+            foreach (var key in new[] { true, false })
+            {
+                StudentPlanBodyPrintBlock block = catalog.SectionName switch {
+                    "Empower Reading" or "SHES Foundations" => new(catalog.SectionName, true, (section, layout) => StudentPlanLiteracyPrintBlock.Append(section, catalog, layout, details, key, "")),
+                    "RLNS Foundations" => new(catalog.SectionName, true, (section, layout) => StudentPlanRlnsPrintBlock.Append(section, catalog, layout, details, key, "")),
+                    "FMCS Foundations" => new(catalog.SectionName, true, (section, layout) => StudentPlanFmcsPrintBlock.Append(section, JsonSerializer.Deserialize<StudentPlanFmcsResponse>(catalogJson, catalogOptions)!, layout, details, key, "")),
+                    "Mathematics" => new(catalog.SectionName, true, (section, layout) => StudentPlanMathematicsProgressionPrintBlock.Append(section, JsonSerializer.Deserialize<StudentPlanMathematicsResponse>(catalogJson, catalogOptions)!, layout, details, key, "")),
+                    _ => throw new ArgumentException("Select a supported progression module.")
+                };
+                var catalogResult = StudentPlanPdfCompiler.RenderBuilder(sample, compressed, [block]);
+                var catalogPath = Path.Combine(args[1], $"catalog-{(compressed ? "compressed" : "full")}-dual-{details}-key-{key}.pdf");
+                await File.WriteAllBytesAsync(catalogPath, catalogResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = catalogPath, bytes = catalogResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-orientation-sample")
+        {
+            foreach (var details in new[] { true, false })
+            {
+                var orientationBlocks = new List<StudentPlanBodyPrintBlock> {
+                    new(StudentPlanCodingPrintBlock.ModuleName, false, (section, layout) => StudentPlanCodingPrintBlock.Append(section, StudentPlanOpeningPageSamples.Coding(), layout, details, ""))
+                };
+                foreach (var name in new[] { "Empower Reading", "SHES Foundations" })
+                {
+                    var progression = StudentPlanLiteracySamples.Create(name);
+                    orientationBlocks.Add(new(name, false, (section, layout) => StudentPlanLiteracyPrintBlock.Append(section, progression, layout, details, name == "Empower Reading", "")));
+                }
+                orientationBlocks.Add(new(StudentPlanFmcsPrintBlock.ModuleName, false,
+                    (section, layout) => StudentPlanFmcsPrintBlock.Append(section, StudentPlanFmcsSamples.Create(), layout, details, false, "")));
+                orientationBlocks.Add(new(StudentPlanRlnsPrintBlock.ModuleName, false,
+                    (section, layout) => StudentPlanRlnsPrintBlock.Append(section, StudentPlanRlnsSamples.Create(), layout, details, false, "")));
+                orientationBlocks.Add(new(StudentPlanScreenersPrintBlock.ModuleName, false,
+                    (section, layout) => StudentPlanScreenersPrintBlock.Append(section, StudentPlanScreenersSamples.Create(), layout, "")));
+                var orientationResult = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, orientationBlocks);
+                var orientationPath = Path.Combine(args[1], $"mixed-{(compressed ? "compressed" : "full")}-dual-{details}-{signerCount}.pdf");
+                await File.WriteAllBytesAsync(orientationPath, orientationResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = orientationPath, bytes = orientationResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-mathematics-sample")
+        {
+            foreach (var details in new[] { true, false })
+            foreach (var key in new[] { true, false })
+            {
+                var response = StudentPlanMathematicsSamples.Create();
+                StudentPlanBodyPrintBlock block = new("Mathematics", false,
+                    (section, layout) => StudentPlanMathematicsProgressionPrintBlock.Append(section, response, layout, details, key, ""));
+                var mathematicsResult = StudentPlanPdfCompiler.RenderComposedBuilder(sample, compressed, [StudentPlanMathematicsPrintBlock.Compose([block])]);
+                var mathematicsPath = Path.Combine(args[1], $"mathematics-{(compressed ? "compressed" : "full")}-dual-{details}-key-{key}.pdf");
+                await File.WriteAllBytesAsync(mathematicsPath, mathematicsResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = mathematicsPath, bytes = mathematicsResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-curriculum-sample")
+        {
+            var curriculumResult = StudentPlanPdfCompiler.RenderComposedBuilder(sample, compressed, StudentPlanCurriculumSamples.Create());
+            var curriculumPath = Path.Combine(args[1], $"curriculum-{(compressed ? "compressed" : "full")}.pdf");
+            await File.WriteAllBytesAsync(curriculumPath, curriculumResult.Content);
+            Console.WriteLine(JsonSerializer.Serialize(new { path = curriculumPath, bytes = curriculumResult.Content.Length }));
+            continue;
+        }
+        if (args[0] == "--pdf-rlns-sample")
+        {
+            foreach (var details in new[] { true, false })
+            foreach (var key in new[] { true, false })
+            {
+                var response = StudentPlanRlnsSamples.Create();
+                StudentPlanBodyPrintBlock[] blocks = [new(StudentPlanRlnsPrintBlock.ModuleName, true,
+                    (section, layout) => StudentPlanRlnsPrintBlock.Append(section, response, layout, details, key, ""))];
+                var rlnsResult = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, blocks);
+                var rlnsPath = Path.Combine(args[1], $"rlns-{(compressed ? "compressed" : "full")}-dual-{details}-key-{key}-{signerCount}.pdf");
+                await File.WriteAllBytesAsync(rlnsPath, rlnsResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = rlnsPath, bytes = rlnsResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-fmcs-sample")
+        {
+            foreach (var details in new[] { true, false })
+            foreach (var key in new[] { true, false })
+            {
+                var response = StudentPlanFmcsSamples.Create();
+                StudentPlanBodyPrintBlock[] blocks = [new(StudentPlanFmcsPrintBlock.ModuleName, true,
+                    (section, layout) => StudentPlanFmcsPrintBlock.Append(section, response, layout, details, key, ""))];
+                var fmcsResult = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, blocks);
+                var fmcsPath = Path.Combine(args[1], $"fmcs-{(compressed ? "compressed" : "full")}-dual-{details}-key-{key}-{signerCount}.pdf");
+                await File.WriteAllBytesAsync(fmcsPath, fmcsResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = fmcsPath, bytes = fmcsResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-literacy-sample")
+        {
+            foreach (var name in new[] { "Empower Reading", "SHES Foundations" })
+            foreach (var details in new[] { true, false })
+            foreach (var key in new[] { true, false })
+            {
+                var response = StudentPlanLiteracySamples.Create(name);
+                StudentPlanBodyPrintBlock[] blocks = [new(name, true,
+                    (section, layout) => StudentPlanLiteracyPrintBlock.Append(section, response, layout, details, key, ""))];
+                var literacyResult = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, blocks);
+                var literacyPath = Path.Combine(args[1], $"literacy-{(name == "Empower Reading" ? "empower" : "shes")}-{(compressed ? "compressed" : "full")}-dual-{details}-key-{key}-{signerCount}.pdf");
+                await File.WriteAllBytesAsync(literacyPath, literacyResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = literacyPath, bytes = literacyResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-interventions-sample")
+        {
+            foreach (var details in new[] { true, false })
+            foreach (var includeScreeners in new[] { true, false })
+            foreach (var pageBreak in new[] { true, false })
+            {
+                var blocks = new List<StudentPlanBodyPrintBlock>();
+                if (includeScreeners) blocks.Add(new(StudentPlanScreenersPrintBlock.ModuleName, true,
+                    (section, layout) => StudentPlanScreenersPrintBlock.Append(section, StudentPlanScreenersSamples.Create(), layout, "")));
+                blocks.Add(new(StudentPlanInterventionsPrintBlock.ModuleName, pageBreak,
+                    (section, layout) => StudentPlanInterventionsPrintBlock.Append(section, StudentPlanInterventionsSamples.Create(), layout, details,
+                        "Intervention priorities are informed by assessment results, classroom evidence and teacher observations.")));
+                var interventionResult = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, blocks);
+                var interventionPath = Path.Combine(args[1], $"interventions-{(compressed ? "compressed" : "full")}-details-{details}-screeners-{includeScreeners}-break-{pageBreak}-{signerCount}.pdf");
+                await File.WriteAllBytesAsync(interventionPath, interventionResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = interventionPath, bytes = interventionResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-screeners-sample")
+        {
+            foreach (var includeCoding in new[] { true, false })
+            foreach (var pageBreak in new[] { true, false })
+            {
+                var blocks = new List<StudentPlanBodyPrintBlock>();
+                if (includeCoding) blocks.Add(new(StudentPlanCodingPrintBlock.ModuleName, true,
+                    (section, layout) => StudentPlanCodingPrintBlock.Append(section, StudentPlanOpeningPageSamples.Coding(), layout, false, "")));
+                blocks.Add(new(StudentPlanScreenersPrintBlock.ModuleName, pageBreak,
+                    (section, layout) => StudentPlanScreenersPrintBlock.Append(section, StudentPlanScreenersSamples.Create(), layout,
+                        "Standardized assessment results support planning alongside classroom observations and other evidence.")));
+                var screenersResult = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, blocks);
+                var screenersPath = Path.Combine(args[1], $"screeners-{(compressed ? "compressed" : "full")}-coding-{includeCoding}-break-{pageBreak}-{signerCount}.pdf");
+                await File.WriteAllBytesAsync(screenersPath, screenersResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = screenersPath, bytes = screenersResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-coding-sample")
+        {
+            foreach (var details in new[] { true, false })
+            foreach (var pageBreak in new[] { true, false })
+            {
+                var codingResult = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed,
+                    StudentPlanOpeningPageSamples.Coding(), details, pageBreak, "Conditions, coding, goals and accommodations that guide the student's learning supports.");
+                var codingPath = Path.Combine(args[1], $"coding-{(compressed ? "compressed" : "full")}-details-{details}-break-{pageBreak}-{signerCount}.pdf");
+                await File.WriteAllBytesAsync(codingPath, codingResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = codingPath, bytes = codingResult.Content.Length }));
+            }
+            continue;
+        }
+        var result = StudentPlanOpeningPage.Render(sample, compressed);
+        var path = Path.Combine(args[1], $"opening-{(compressed ? "compressed" : "full")}-{signerCount}.pdf");
+        await File.WriteAllBytesAsync(path, result.Content);
+        Console.WriteLine(JsonSerializer.Serialize(new { path, bytes = result.Content.Length, signatories = signerCount, anchors = result.SignatureAnchors?.Count }));
+    }
+    return;
+}
+if (args.Length == 1 && args[0] == "--check-pdf-license")
+{
+    if (!app.Environment.IsDevelopment()) throw new InvalidOperationException("PDF licence diagnostics are available only in local development.");
+    if (!pdfRuntime.Licensed) throw new InvalidOperationException("Configure PdfRendering:LicenseKey in local server secrets before checking the PDF licence.");
+    using var document = new PdfSharp.Pdf.PdfDocument();
+    document.AddPage();
+    var pageCount = document.PageCount;
+    using var output = new MemoryStream();
+    document.Save(output, closeStream: false);
+    Console.WriteLine(JsonSerializer.Serialize(new { licensed = true, pdfSharpVersion = typeof(PdfSharp.Pdf.PdfDocument).Assembly.GetName().Version?.ToString(), migraDocVersion = typeof(MigraDoc.DocumentObjectModel.Document).Assembly.GetName().Version?.ToString(), pdfSharpPages = pageCount, pdfBytes = output.Length }));
+    return;
+}
 // Local operator diagnostics: discovery and envelope reads with the shared client
 // and configuration as the API. Never expose an arbitrary tool-call endpoint.
 if ((args.Length == 1 && args[0] == "--docusign-mcp-tools")
@@ -2531,6 +2749,7 @@ app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stu
         if (document.Content.Length < 5 || !document.Content.AsSpan(0, 5).SequenceEqual("%PDF-"u8))
             return Results.Problem(title: "The document preview could not be generated. Please try again.", statusCode: 502);
         context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'self';";
+        context.Response.Headers["X-Nexus-Preview-Scope"] = document.PreviewScope;
         return Results.File(document.Content, "application/pdf");
     }
     catch (AssessmentWorkspaceAccessException exception)

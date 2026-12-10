@@ -697,7 +697,7 @@
 .hd-program-plan-queue { min-block-size: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .hd-program-plan-queue > .hd-program-plan-queue__scroll { min-block-size: 0; max-block-size: clamp(16rem, 45dvh, 32rem); overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; align-content: start; }
 .hd-program-plans-dashboard > .hd-screeners-dashboard__body[data-teacher-selected="true"] { grid-template-rows: auto minmax(16rem, 1fr); }
-.hd-program-plans-layout[hidden] { display: none !important; }
+.hd-class-assignment[hidden] { display: none !important; }
 .hd-program-plans-layout :is(.hd-filter-rail__header span, .hd-filter-rail__history-title, .hd-screeners-dashboard__heading > div:first-child > span, .hd-screeners-actions > header span, .hd-screeners-accountability > header span, .hd-program-plan-statuses > header span, .hd-program-plan-queue > header span) { text-transform: none; letter-spacing: normal; }
 .hd-workspace[data-workspace="program-plans"] .hd-workspace__heading span { text-transform: none; letter-spacing: normal; }
 .hd-program-plans-dashboard > .hd-screeners-dashboard__body[data-teacher-selected="true"] .hd-program-plan-queue__scroll { max-block-size: none; }

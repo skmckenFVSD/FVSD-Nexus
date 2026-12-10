@@ -1,0 +1,96 @@
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import ts from 'typescript'
+const source = await readFile(new URL('../src/planCompositionOptions.ts', import.meta.url), 'utf8')
+const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext } }).outputText
+const { pageBreakControl, detailsControl, selectedComposerModules } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
+const module = { id: 'strengths', name: 'Strengths', compiledPageBreak: true }
+
+test('composer contains only modules selected in the current IPP, regardless of availability or print defaults', () => {
+  const modules = [
+    { id: 'details', name: 'Student Details', selected: true, available: true },
+    { id: 'empower', name: 'Empower Reading', selected: false, available: true, compiledPageBreak: true },
+    { id: 'fmcs', name: 'FMCS Foundations', selected: true, available: false },
+    { id: 'signatures', name: 'Signatures', selected: false, available: true },
+  ]
+  assert.deepEqual(selectedComposerModules(modules).map(module => module.id), ['details', 'fmcs'])
+  assert.deepEqual(selectedComposerModules(modules.map(module => module.id === 'fmcs' ? { ...module, selected: false } : module)).map(module => module.id), ['details'])
+  assert.equal(modules[1].selected, false)
+})
+
+test('landscape modules require a locked-on page break in both layouts regardless of defaults or overrides', () => {
+  for (const name of ['Empower Reading', 'SHES Foundations', 'FMCS Foundations', 'RLNS Foundations', 'Mathematics']) {
+    const module = { id: name, name, compiledPageBreak: false }
+    for (const compressed of [false, true]) {
+      const control = pageBreakControl(module, true, compressed, { [name]: false })
+      assert.equal(control.visible, true)
+      assert.equal(control.selected, true)
+      assert.equal(control.disabled, true)
+      assert.match(control.tooltip, /landscape page/)
+      assert.match(control.tooltip, /Full and Compressed/)
+      assert.equal(pageBreakControl(module, false, compressed, {}).visible, false)
+    }
+  }
+})
+
+test('progression modules default to dual values and switch to Current only independently', () => {
+  for (const name of ['Empower Reading', 'SHES Foundations', 'FMCS Foundations', 'RLNS Foundations', 'Mathematics']) {
+    const module = { id: name, name }
+    assert.equal(detailsControl(module, true, {}).visible, true)
+    assert.equal(detailsControl(module, true, {}).selected, true)
+    assert.match(detailsControl(module, true, {}).tooltip, /Current only/)
+    assert.equal(detailsControl(module, true, { [name]: false }).selected, false)
+    assert.match(detailsControl(module, true, { [name]: false }).tooltip, /Initial and Current/)
+    assert.equal(detailsControl(module, false, {}).visible, false)
+  }
+})
+
+test('Intervention Details controls Additional Information and retains an independent Coding choice', () => {
+  const intervention = { id: 'interventions', name: 'Intervention Focus' }
+  const coding = { id: 'coding', name: 'Student Conditions and Coding' }
+  assert.equal(detailsControl(intervention, true, {}).visible, true)
+  assert.equal(detailsControl(intervention, true, {}).selected, true)
+  assert.equal(detailsControl(intervention, false, {}).visible, false)
+  assert.equal(detailsControl(intervention, true, { interventions: false }).selected, false)
+  assert.equal(detailsControl(coding, true, { interventions: false }).selected, true)
+  assert.match(detailsControl(intervention, true, {}).accessibleLabel, /Additional Information/)
+  assert.match(detailsControl(coding, true, {}).accessibleLabel, /Goals/)
+})
+
+test('Coding Details defaults on and temporary choices remain available in both layouts', () => {
+  const coding = { id: 'coding', name: 'Student Conditions and Coding' }
+  assert.equal(detailsControl(coding, true, {}).selected, true)
+  assert.equal(detailsControl(coding, true, {}).visible, true)
+  assert.equal(detailsControl(coding, true, { coding: false }).selected, false)
+  assert.equal(detailsControl(coding, false, {}).visible, false)
+  assert.equal(detailsControl({ ...coding, name: 'Student Details' }, true, {}).visible, false)
+  assert.equal(detailsControl({ ...coding, name: 'Signatures' }, true, {}).visible, false)
+})
+
+test('page break follows the default, with temporary overrides in both directions', () => {
+  assert.equal(pageBreakControl(module, true, false, {}).selected, true)
+  assert.equal(pageBreakControl(module, true, false, { strengths: false }).selected, false)
+  assert.equal(pageBreakControl({ ...module, compiledPageBreak: false }, true, false, { strengths: true }).selected, true)
+  assert.equal(pageBreakControl(module, true, false, {}).disabled, false)
+  assert.equal(pageBreakControl(module, true, false, {}).visible, true)
+})
+
+test('turning print off hides the control; compressed disables it and retains Full choices', () => {
+  assert.equal(pageBreakControl(module, false, false, {}).visible, false)
+  const overrides = { strengths: false }
+  assert.equal(pageBreakControl(module, true, true, overrides).disabled, true)
+  assert.equal(pageBreakControl(module, true, true, overrides).selected, false)
+  assert.equal(pageBreakControl(module, true, false, overrides).disabled, false)
+  assert.equal(pageBreakControl(module, true, false, overrides).selected, false)
+})
+
+test('Student Details has no control and Signatures remains locked off when included', () => {
+  assert.equal(pageBreakControl({ ...module, name: 'Student Details' }, true, false, {}).visible, false)
+  const signatures = pageBreakControl({ ...module, name: 'Signatures' }, true, false, { strengths: true })
+  assert.equal(signatures.visible, true)
+  assert.equal(signatures.selected, false)
+  assert.equal(signatures.disabled, true)
+  assert.match(signatures.tooltip, /locked off/)
+  assert.equal(pageBreakControl({ ...module, name: 'Signatures' }, false, false, {}).visible, false)
+})

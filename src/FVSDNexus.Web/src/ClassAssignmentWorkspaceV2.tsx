@@ -65,6 +65,7 @@ type ClassAssignmentContext = {
 }
 
 type Props = {
+  hidden?: boolean
   filtersOpen: boolean
   setFiltersOpen: (open: boolean) => void
   onContextChange: (context: ClassAssignmentContext) => void
@@ -113,7 +114,7 @@ const emptySelection: Selection = {
   studentId: '',
 }
 
-export function ClassAssignmentWorkspaceV2({ filtersOpen, setFiltersOpen, onContextChange, studentDisplayMode, currentSchoolYear, onOpenIpp }: Props) {
+export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFiltersOpen, onContextChange, studentDisplayMode, currentSchoolYear, onOpenIpp }: Props) {
   const [context, setContext] = useState<WorkspaceContext | null>(null)
   const [selection, setSelection] = useState<Selection>(emptySelection)
   const [sectionGroups, setSectionGroups] = useState<SectionGroupOption[]>([])
@@ -305,7 +306,7 @@ export function ClassAssignmentWorkspaceV2({ filtersOpen, setFiltersOpen, onCont
   }
 
   return (
-    <div className="hd-class-assignment" data-filters={filtersOpen ? 'open' : 'closed'}>
+    <div hidden={hidden} className="hd-class-assignment" data-filters={filtersOpen ? 'open' : 'closed'}>
       <aside className="hd-filter-rail" id="class-assignment-filter-rail" aria-label="Class Assignment filters">
         <header className="hd-filter-rail__header">
           <div><span>Class Assignment</span><h2>Filters</h2></div>
