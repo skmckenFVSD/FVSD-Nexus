@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Validated
+> **Status:** Deployed — Compose Plan and DocuSign release, 2026-12-11
 
 Generated: 2026-08-25
 
@@ -1442,7 +1442,7 @@ Application-only release to app-fvsd-insights-iwmpkez4 in rg-fvsd-insights-fvsd-
 
 Current checks: all 809 backend cases, including PEM newline compatibility, and 54 frontend checks pass. Production frontend build, npm audit (including dev dependencies), transitive NuGet vulnerability check, 72-page docs check and Bicep build/lint pass. Official upstream AZD schema validation and read-only provision preview pass; fresh package inspection passes.
 
-The app identity retains vault-scoped Key Vault Secrets User. Live metadata access initially failed with ForbiddenByRbac for the signed-in Subscription Owner. The user explicitly approved a temporary vault-scoped Key Vault Secrets Officer assignment to their own account (assignment 864e39b1-c11c-42fb-a22f-49d932014e66) for credential setup. Secret metadata listing now succeeds. The operator entered all secrets. Both required App Service references are Resolved through the managed identity; no key value is committed or printed. The additional nexus-pdfsharp-loadlicense-key is retained but unused: nexus-pdfsharp-license-key matches the working local licence. Remove only that temporary assignment after references resolve. Do not repeat the earlier policy-rejected scripted private-key transfer.
+The app identity retains vault-scoped Key Vault Secrets User. Live metadata access initially failed with ForbiddenByRbac for the signed-in Subscription Owner. The user explicitly approved a temporary vault-scoped Key Vault Secrets Officer assignment to their own account (assignment 864e39b1-c11c-42fb-a22f-49d932014e66) for credential setup. The operator entered all secrets. Both required App Service references are Resolved through the managed identity; no key value is committed or printed. The additional nexus-pdfsharp-loadlicense-key is retained but unused: nexus-pdfsharp-license-key matches the working local licence. The specific temporary assignment was removed after reference validation; the app's existing read role remains. The earlier policy-rejected scripted private-key transfer was not retried.
 
 The project owner confirmed the first live local DocuSign send succeeded. DocuSign's audit trail shows an external ownership transfer to HR before invitations; there is no ownership-transfer operation in Nexus. Owner retention remains an external follow-up. No live envelope creation or signature request is part of release validation.
 
@@ -1461,4 +1461,18 @@ Final validation proof (2026-12-11, before deployment):
 | Secrets | DocuSign PEM and PDFsharp licence references both Resolved. Values entered by the operator; the blocked scripted private-key transfer was not retried |
 | Package | fvsd-insights-web-azddeploy-1797022393.zip; SHA-256 470c4c3efac9c4fcda764c86fc28b8078bec09b23100b2d36451e62f769c743b; 86 entries; eight JS/CSS assets fingerprinted; no secret-like files or PEM content |
 
-Deploy only this validated package with azd deploy web --from-package. Existing infrastructure and the nexus-assistant service remain unchanged. Enable DocuSign after the new code is deployed. Remove the specifically approved temporary operator grant after credential validation. Browser access host remains unavailable; production health, sign-in redirects and exact assets can be verified, while authenticated UI and final rendered signature placement remain user acceptance checks.
+#### Deployment Proof — 2026-12-11
+
+| Check | Result |
+|---|---|
+| GitHub source | Application commit 870721bc56babdd3f3934f18a60aecd2c47682e1 pushed to main before deployment; subsequent checkpoint changes are documentation only |
+| Deployment | azd deploy web --from-package published the validated ZIP. Kudu deployment e615080c-aec9-45d5-a921-9d3bac9cba83 reports status 4, complete true, active true; completed 2026-12-11T20:56:52.2069925Z |
+| Endpoint | azd show confirms https://app-fvsd-insights-iwmpkez4.azurewebsites.net/ |
+| Health/routes | /health returns HTTP 200 with healthy FVSD Nexus JSON; /, /archive-preview and /shell-preview return HTTP 200 |
+| Exact release | All eight deployed JS/CSS SHA-256 hashes match the validated ZIP |
+| Authentication | /api/me and /api/auth/signin return HTTP 302 to login.microsoftonline.com |
+| Vault/runtime settings | DocuSign private key and PDFsharp licence references are Resolved using the system-assigned identity. DocuSign enabled after deployment. The additional loadlicense secret is unused |
+| Temporary access | Approved operator assignment 864e39b1-c11c-42fb-a22f-49d932014e66 verified absent; app identity retains vault-scoped Key Vault Secrets User |
+| Scope | Existing web application only; no infrastructure provisioning, schema migration, assistant deployment or live signature request |
+
+Browser access host remains unavailable. Authenticated Azure feature workflows, cloud DocuSign sending and final rendered signature placement remain user acceptance checks; successful health and reference checks do not establish those workflows. DocuSign's external HR ownership transfer remains a vendor follow-up.
