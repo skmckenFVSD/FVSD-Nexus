@@ -28,6 +28,7 @@ public sealed class StudentPlanSignatureEnvelopeTests
         Assert.Equal(new DateOnly(2026, 12, 7), envelope.SignatureRequestDate);
         Assert.Equal(new DateOnly(2026, 12, 9), envelope.SignatureCompletedDate);
         Assert.True(envelope.HasActiveEnvelope);
+        Assert.False(envelope.HasIncompleteEnvelope);
         var json = JsonSerializer.Serialize(envelope, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         Assert.DoesNotContain("private-envelope-id", json);
         Assert.DoesNotContain("docuSignEnvelopeId", json);
@@ -67,6 +68,20 @@ public sealed class StudentPlanSignatureEnvelopeTests
         Assert.Empty(response.SignatureReadinessIssues);
         Assert.False(response.CanSendForSignature);
         Assert.True((response with { Envelope = new(null, null, null) }).CanSendForSignature);
+    }
+
+    [Theory]
+    [InlineData(null, false, false)]
+    [InlineData(null, true, false)]
+    [InlineData("envelope-id", false, true)]
+    [InlineData("envelope-id", true, false)]
+    public void Send_lock_requires_an_envelope_without_a_completion_date_even_if_request_date_is_missing(
+        string? envelopeId, bool completed, bool blocked)
+    {
+        var envelope = new StudentPlanSignatureEnvelope(envelopeId, null, completed ? new(2026, 12, 11) : null);
+        var response = new StudentPlanSignaturesResponse(Guid.NewGuid(), "2026 / 2027", [], Envelope: envelope);
+        Assert.Equal(blocked, envelope.HasIncompleteEnvelope);
+        Assert.Equal(!blocked, response.CanSendForSignature);
     }
 
     private static StudentPlanSignatureEnvelope Parse(string json)

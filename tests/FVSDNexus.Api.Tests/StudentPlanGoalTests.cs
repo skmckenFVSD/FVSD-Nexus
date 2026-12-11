@@ -10,6 +10,39 @@ namespace FVSDNexus.Api.Tests;
 public sealed class StudentPlanGoalTests
 {
     [Fact]
+    public void Titles_use_the_new_logical_columns_and_preserve_legacy_updates()
+    {
+        var goal = DataverseAssessmentWorkspaceClient.GoalPayload(new("Goal statement", null, null, Title: "  Literacy  "), 150);
+        Assert.Equal("Literacy", goal["fvsd_goaltitle"]);
+        Assert.DoesNotContain("fvsd_name", goal.Keys);
+        Assert.DoesNotContain("fvsd_goaltitle", DataverseAssessmentWorkspaceClient.GoalPayload(new("Goal statement", null, null)).Keys);
+        Assert.Equal("", DataverseAssessmentWorkspaceClient.GoalPayload(new("Goal statement", null, null, Title: ""))["fvsd_goaltitle"]);
+        Assert.Throws<ArgumentException>(() => DataverseAssessmentWorkspaceClient.GoalPayload(new("Goal", null, null, Title: "Long title"), 5));
+        var response = new StudentPlanGoalsResponse(Guid.NewGuid(), "version", [], [], [], true, ObjectiveTitleMaxLength: 120);
+        var objective = DataverseAssessmentWorkspaceClient.ObjectivePayload(new("Objective statement", null, [], null, null, Title: " Read words "), response);
+        Assert.Equal("Read words", objective["fvsd_objectivetitle"]);
+        Assert.DoesNotContain("fvsd_objectivetitel", objective.Keys);
+        Assert.DoesNotContain("fvsd_name", objective.Keys);
+        Assert.DoesNotContain("fvsd_objectivetitle", DataverseAssessmentWorkspaceClient.ObjectivePayload(new("Objective", null, [], null, null), response).Keys);
+        Assert.Throws<ArgumentException>(() => DataverseAssessmentWorkspaceClient.ObjectivePayload(new("Objective", null, [], null, null, Title: new string('a', 121)), response));
+    }
+
+    [Fact]
+    public void Reads_return_titles_without_changing_internal_names_or_order()
+    {
+        var goalId = Guid.NewGuid();
+        using var goals = JsonDocument.Parse($$"""{"value":[{"fvsd_studentippgoalid":"{{goalId}}","fvsd_name":"INTERNAL|G03","fvsd_goaltitle":"Literacy","fvsd_goaladdedorder":3}]}""");
+        using var children = JsonDocument.Parse($$"""{"value":[{"fvsd_studentippobjectiveid":"{{Guid.NewGuid()}}","_fvsd_studentippgoal_value":"{{goalId}}","fvsd_name":"INTERNAL|G03|O02","fvsd_objectivetitle":"Read words","fvsd_objectiveaddedorder":2}]}""");
+        var goal = Assert.Single(DataverseAssessmentWorkspaceClient.ParseGoals(goals.RootElement, children.RootElement));
+        Assert.Equal("Literacy", goal.Title);
+        Assert.Equal("INTERNAL|G03", goal.Name);
+        var objective = Assert.Single(goal.Objectives);
+        Assert.Equal("Read words", objective.Title);
+        Assert.Equal("INTERNAL|G03|O02", objective.Name);
+        Assert.Contains("fvsd_goaltitle", DataverseAssessmentWorkspaceClient.GoalQuery(Guid.NewGuid()));
+        Assert.Contains("fvsd_objectivetitle", DataverseAssessmentWorkspaceClient.ObjectiveQuery(Guid.NewGuid(), true));
+    }
+    [Fact]
     public void Names_use_immutable_added_order_and_one_plan_prefix()
     {
         Assert.Equal("2026|Student|IPP|G01", StudentPlanGoalRules.GoalName("2026|Student|IPP", 1));

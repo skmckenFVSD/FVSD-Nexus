@@ -1,0 +1,14 @@
+.ipp-signature-request-dialog { width: min(960px, calc(100vw - 40px)); max-width: 960px; }
+.ipp-signature-request-body { overflow-y: auto; min-height: 160px; font-size: 13px; }
+.ipp-signature-review-summary { display: grid; gap: 12px; margin: 0 0 18px; }
+.ipp-signature-review-summary dt { font-weight: 700; }
+.ipp-signature-review-summary dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.ipp-signature-request-body summary { cursor: pointer; font-weight: 600; }
+.ipp-signature-email-body { white-space: pre-wrap; line-height: 1.55; }
+.ipp-signature-review-recipients { display: grid; gap: 12px; margin: 12px 0 18px; }
+.ipp-signature-review-recipients article { border: 1px solid #bfd2e0; border-radius: 10px; padding: 14px; background: #f7fafc; }
+.ipp-signature-review-recipients article > header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: none; color: inherit; padding: 0; }
+.ipp-signature-review-recipients article > header span { margin: 0; color: #36536b; font-size: 12px; font-weight: 500; letter-spacing: normal; text-transform: none; }
+.ipp-signature-review-recipients p { margin: 8px 0; overflow-wrap: anywhere; }
+.ipp-signature-review-confirm { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; }
+.ipp-signature-review-confirm input { margin-top: 4px; }

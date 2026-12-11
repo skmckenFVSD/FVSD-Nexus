@@ -90,6 +90,27 @@ public sealed class StudentPlanDocumentPreviewEndpointTests
         Assert.Equal(1, modules.Calls); // Proxy rejects every operation except the authorized module read.
     }
 
+    [Theory]
+    [InlineData(3, 4, 200)]
+    [InlineData(8, 1, 400)]
+    public async Task Month_filter_is_bound_to_the_IPP_year_and_rejected_before_rendering_when_invalid(int start, int end, int status)
+    {
+        using var factory = CreateFactory(out var modules, out var renderer);
+        renderer.Document = new(Encoding.ASCII.GetBytes("%PDF-1.7\n%%EOF"));
+        using var client = factory.CreateClient();
+        using var request = Request();
+        request.Content = JsonContent.Create(new StudentPlanPreviewOptions(null, null, MonthFilter: new(start, end)));
+        var response = await client.SendAsync(request);
+        Assert.Equal(status, (int)response.StatusCode);
+        Assert.Equal(1, modules.Calls);
+        Assert.Equal(status == 200 ? 1 : 0, renderer.Calls);
+        if (status == 200)
+        {
+            Assert.Equal(new(2026, 12, 1), renderer.Source!.DateRange!.Start);
+            Assert.Equal(new(2027, 2, 1), renderer.Source.DateRange.EndExclusive);
+        }
+    }
+
     private static HttpRequestMessage Request(bool authenticated = true, string? version = "\"v1\"")
     {
         var request = new HttpRequestMessage(HttpMethod.Post,
@@ -143,7 +164,8 @@ public sealed class StudentPlanDocumentPreviewEndpointTests
     {
         public int Calls { get; private set; }
         public StudentPlanPdfDocument? Document { get; set; }
+        public StudentPlanPdfSource? Source { get; private set; }
         public Task<StudentPlanPdfDocument?> RenderAsync(StudentPlanPdfSource source, CancellationToken cancellationToken)
-        { Calls++; return Task.FromResult(Document); }
+        { Calls++; Source = source; return Task.FromResult(Document); }
     }
 }

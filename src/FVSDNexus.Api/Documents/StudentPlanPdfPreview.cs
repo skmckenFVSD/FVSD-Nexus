@@ -9,7 +9,13 @@ public sealed record StudentPlanPreviewOptions(
     bool OpeningPageOnly = false,
     IReadOnlyDictionary<Guid, bool>? PageBreakOverrides = null,
     IReadOnlyDictionary<Guid, bool>? DetailsOverrides = null,
-    bool BuilderPreview = false);
+    bool BuilderPreview = false,
+    bool WritingSnapshotsAtEnd = false,
+    bool WritingWordSnapshotsAtEnd = false,
+    bool GoalObjectiveDetails = false,
+    bool GoalCurriculumDetails = false,
+    bool CommentsInline = false,
+    StudentPlanComposeMonthFilter? MonthFilter = null);
 
 // Provider-neutral source for the shared preview/export rendering pipeline.
 // A renderer must hydrate remaining module content through delegated Dataverse
@@ -27,14 +33,22 @@ public sealed record StudentPlanPdfSource(
     bool OpeningPageOnly = false,
     IReadOnlyDictionary<Guid, bool>? PageBreakOverrides = null,
     IReadOnlyDictionary<Guid, bool>? DetailsOverrides = null,
-    bool BuilderPreview = false)
+    bool BuilderPreview = false,
+    bool WritingSnapshotsAtEnd = false,
+    bool WritingWordSnapshotsAtEnd = false,
+    bool GoalObjectiveDetails = false,
+    bool GoalCurriculumDetails = false,
+    bool CommentsInline = false,
+    StudentPlanComposeMonthFilter? MonthFilter = null)
 {
+    internal StudentPlanComposeDateRange? DateRange => StudentPlanComposeDateRange.Create(Plan.Details.SchoolYear, MonthFilter);
     public bool ShowDetails(Guid moduleId) => DetailsOverrides?.TryGetValue(moduleId, out var show) != true || show;
     // A break starts BEFORE the section. Opening-page modules stay together;
     // compressed layout ignores discretionary breaks. Landscape modules always
     // require a fresh page, even when an older client supplies a false override.
     public IReadOnlySet<Guid> PageBreakBeforeModuleIds => IncludedModules
         .Where(module => module.Name is not ("Student Details" or "Signatures")
+            && !(CommentsInline && module.Name == StudentPlanCommentsPrintBlock.ModuleName)
             && (StudentPlanPrintLayout.UsesLandscape(module.Name) || (!Compressed
                 && (PageBreakOverrides?.TryGetValue(module.Id, out var enabled) == true ? enabled : module.CompiledPageBreak))))
         .Select(module => module.Id).ToHashSet();
@@ -69,9 +83,16 @@ public sealed record StudentPlanPdfSource(
         if ((options.OpeningPageOnly || options.BuilderPreview) && !included.Any(module => module.Name == "Student Details"))
             throw new ArgumentException("Student Details must be included in the opening-page preview.");
         notes.ExceptWith(excluded);
+        _ = StudentPlanComposeDateRange.Create(plan.Details.SchoolYear, options.MonthFilter);
         return new(accessContext, developmentRole, isDeveloper, teacherSectionId, studentId, plan, included, notes,
             options.Compressed, options.OpeningPageOnly, breaks.Where(item => !excluded.Contains(item.Key)).ToDictionary(),
-            details.Where(item => !excluded.Contains(item.Key)).ToDictionary(), options.BuilderPreview);
+            details.Where(item => !excluded.Contains(item.Key)).ToDictionary(), options.BuilderPreview,
+            options.WritingSnapshotsAtEnd && included.Any(module => module.Name == StudentPlanWritingSnapshotPrintBlock.ModuleName),
+            options.WritingWordSnapshotsAtEnd && !options.WritingSnapshotsAtEnd
+                && included.Any(module => module.Name == StudentPlanWritingSnapshotPrintBlock.ModuleName),
+            options.GoalObjectiveDetails && included.Any(module => module.Name == StudentPlanGoalsPrintBlock.ModuleName),
+            options.GoalCurriculumDetails && included.Any(module => module.Name == StudentPlanGoalsPrintBlock.ModuleName),
+            options.CommentsInline && included.Any(module => module.Name == StudentPlanCommentsPrintBlock.ModuleName), options.MonthFilter);
     }
 }
 
@@ -127,7 +148,8 @@ public static class StudentPlanDocumentSections
 }
 
 public sealed record StudentPlanPdfDocument(byte[] Content, string PreviewScope = "plan",
-    IReadOnlyList<StudentPlanSignatureAnchors>? SignatureAnchors = null);
+    IReadOnlyList<StudentPlanSignatureAnchors>? SignatureAnchors = null,
+    DateTimeOffset? ComposedAt = null, string? Keywords = null);
 
 public interface IStudentPlanPdfRenderer
 {

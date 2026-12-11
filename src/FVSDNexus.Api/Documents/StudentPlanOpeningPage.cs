@@ -8,7 +8,7 @@ namespace FVSDNexus.Api.Documents;
 public sealed record StudentPlanOpeningPageModel(StudentPlanDocumentIdentity Identity, StudentPlanDetails Details,
     IReadOnlyList<StudentPlanSignature> Signatures, bool IncludeSignatures, DateTimeOffset PrintedAt,
     string DetailsDescription = "", string SignaturesDescription = "", bool IsLayoutPreview = true,
-    string PreviewLabel = "Opening-page preview");
+    string PreviewLabel = "Opening-page preview", IReadOnlyList<string>? PrintedModuleNames = null, string? ReportingPeriod = null);
 
 public static class StudentPlanOpeningPage
 {
@@ -24,8 +24,7 @@ public static class StudentPlanOpeningPage
     public static Document Build(StudentPlanOpeningPageModel model)
     {
         var document = new Document();
-        document.Info.Title = "Individual Education Plan - opening page preview";
-        document.Info.Author = "Fort Vermilion School Division";
+        StudentPlanDocumentProperties.Apply(document, model);
         var normal = document.Styles[StyleNames.Normal]!;
         normal.Font.Name = NexusPdfFonts.Family;
         normal.Font.Size = StudentPlanPrintLayout.OpeningPage.BodyFontPoints;
@@ -43,8 +42,8 @@ public static class StudentPlanOpeningPage
         Style(continuation, 8, true, Blue);
         continuation.Format.Borders.Bottom.Width = .5;
         continuation.Format.Borders.Bottom.Color = Line;
-        Footer(section.Footers.FirstPage, model.PrintedAt, model.IsLayoutPreview ? model.PreviewLabel : null);
-        Footer(section.Footers.Primary, model.PrintedAt, model.IsLayoutPreview ? model.PreviewLabel : null);
+        Footer(section.Footers.FirstPage, model.PrintedAt);
+        Footer(section.Footers.Primary, model.PrintedAt);
 
         Masthead(section, model.Details.SchoolYear);
         var intro = section.AddParagraph("This Individual Education Plan outlines your child's strengths, learning needs, goals, supports, and progress. The plan is reviewed and updated as your child progresses.");
@@ -78,11 +77,10 @@ public static class StudentPlanOpeningPage
         schoolYear.Format.Alignment = ParagraphAlignment.Right;
     }
 
-    internal static void Footer(HeaderFooter footer, DateTimeOffset printedAt, string? previewLabel, double? contentWidth = null)
+    internal static void Footer(HeaderFooter footer, DateTimeOffset printedAt, double? contentWidth = null)
     {
-        var local = TimeZoneInfo.ConvertTime(printedAt, Mountain);
-        var paragraph = footer.AddParagraph((previewLabel is not null ? previewLabel + " | " : "") + "Private and Confidential | Last printed: "
-            + local.ToString("MMMM d, yyyy 'at' h:mm tt", Canadian) + (Mountain.IsDaylightSavingTime(local) ? " MDT" : " MST"));
+        var paragraph = footer.AddParagraph("Private and Confidential | Last Composed: "
+            + CompositionTime(printedAt));
         Style(paragraph, 6.5, false, Muted);
         paragraph.Format.Borders.Top.Width = .5;
         paragraph.Format.Borders.Top.Color = Line;
@@ -92,6 +90,9 @@ public static class StudentPlanOpeningPage
         paragraph.AddText("Page ");
         paragraph.AddPageField();
     }
+
+    internal static string CompositionTime(DateTimeOffset composedAt) => TimeZoneInfo.ConvertTime(composedAt, Mountain)
+        .ToString("MMMM d, yyyy 'at' h:mm tt", Canadian) + " ABT";
 
 
 }

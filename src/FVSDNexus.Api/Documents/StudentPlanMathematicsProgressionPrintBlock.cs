@@ -30,6 +30,8 @@ internal static class StudentPlanMathematicsProgressionPrintBlock
         if (sets.Count == 0)
         {
             var heading = Heading(section, ModuleName, layout);
+            var intro = string.IsNullOrWhiteSpace(description) ? response.SectionDescription : description;
+            if (!string.IsNullOrWhiteSpace(intro)) ModuleDescription(section.AddParagraph(intro), layout);
             Style(section.AddParagraph("No saved progression goals recorded for this plan."), layout.BodyFontPoints, false, Ink);
             return heading;
         }
@@ -63,7 +65,7 @@ internal static class StudentPlanMathematicsProgressionPrintBlock
             {
                 var intro = string.IsNullOrWhiteSpace(description) ? response.SectionDescription : description;
                 if (!string.IsNullOrWhiteSpace(intro))
-                    Style(grid.All(table.AddRow()).AddParagraph(intro), compressed ? 6.5 : layout.BodyFontPoints - 1, false, Muted);
+                    ModuleDescription(grid.All(table.AddRow()).AddParagraph(intro), layout, compressed ? 6.5 : layout.BodyFontPoints - 1);
             }
             if (key)
             {

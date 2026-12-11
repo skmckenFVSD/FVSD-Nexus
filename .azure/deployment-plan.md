@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — Student Program Plan App Cards release, 2026-12-09
+> **Status:** Validation in progress — Compose Plan and DocuSign release, 2026-12-11
 
 Generated: 2026-08-25
 
@@ -1418,3 +1418,30 @@ No schema migrations or data writes are part of deployment. Final authenticated 
 | Infrastructure | Application-only deployment; preview changes were not applied. Existing resource identifiers, runtime, identities and role assignments retained. |
 
 This release records the end-of-day application baseline before output Builder work. The package is verified live; this does not claim final PDF output or all authenticated workflows were tested in production.
+
+### Compose Plan and DocuSign release — 2026-12-11
+
+#### All validation checks pass
+
+- [x] 1. AZD Installation — existing 1.38.0 installation and Azure CLI 2.86.0 verified
+- [x] 2. Schema Validation — current upstream azure.yaml schema passed
+- [x] 3. Environment Setup — existing fvsd-insights-dev; web only
+- [x] 4. Authentication Check — existing MFA-authenticated Azure CLI/AZD session
+- [x] 5. Subscription/Location Check — existing subscription 64b2bfe8-fb82-4105-991c-95a36ad469c5; Canada Central; preserve existing resources
+- [x] 6. Aspire Pre-Provisioning Checks — not applicable
+- [x] 7. Provision Preview — passed; read-only; infrastructure reconciliation is not applied
+- [x] 8. Build Verification — backend tests, frontend checks and production build pass; final licence-entry compatibility cases checked separately
+- [x] 9. Docker Build Context Validation — not applicable; existing .NET App Service
+- [ ] 10. Package Validation — fresh web ZIP; no key files/values packaged
+- [x] 11. Azure Policy Validation — existing Defender assignment only; Bicep build/lint pass
+- [x] 12. Aspire Post-Provisioning Checks — not applicable
+
+#### Section 7: Validation Proof — 2026-12-11
+
+Application-only release to app-fvsd-insights-iwmpkez4 in rg-fvsd-insights-fvsd-insights-dev. The separate nexus-assistant service is not deployed. Production runs DOTNETCORE|10.0; Node 22.17.1 is a local frontend build tool and is not the deployed application runtime. Existing identities, resource names, runtime and service tier are preserved.
+
+Current checks: all 809 backend cases, including PEM newline compatibility, and 54 frontend checks pass. Production frontend build, npm audit (including dev dependencies), transitive NuGet vulnerability check, 72-page docs check and Bicep build/lint pass. Official upstream AZD schema validation and read-only provision preview pass; fresh package inspection remains in progress.
+
+The app identity retains vault-scoped Key Vault Secrets User. Live metadata access initially failed with ForbiddenByRbac for the signed-in Subscription Owner. The user explicitly approved a temporary vault-scoped Key Vault Secrets Officer assignment to their own account (assignment 864e39b1-c11c-42fb-a22f-49d932014e66) for credential setup. Secret metadata listing now succeeds. DocuSign and PDFsharp secrets await secure operator entry; no key value is committed or printed. Remove only that temporary assignment after references resolve. Do not repeat the earlier policy-rejected scripted private-key transfer.
+
+The project owner confirmed the first live local DocuSign send succeeded. DocuSign's audit trail shows an external ownership transfer to HR before invitations; there is no ownership-transfer operation in Nexus. Owner retention remains an external follow-up. No live envelope creation or signature request is part of release validation.

@@ -14,8 +14,7 @@ internal static class StudentPlanDetailsPrintBlock
         var description = section.AddParagraph(string.IsNullOrWhiteSpace(descriptionText)
             ? "Please review these student details and notify the school if any information is incorrect."
             : descriptionText);
-        Style(description, 8, false, Muted);
-        description.Format.SpaceAfter = 5;
+        ModuleDescription(description, StudentPlanPrintLayout.OpeningPage);
         StudentDetails(section, identity, details);
     }
 

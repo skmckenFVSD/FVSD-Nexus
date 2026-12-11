@@ -20,6 +20,12 @@ public static class DocusignEndpoints
         services.AddSingleton<DocusignConnection>();
         services.AddSingleton<IDocusignAccessTokenProvider>(provider => provider.GetRequiredService<DocusignConnection>());
         services.AddSingleton<IDocusignMcpClient, DocusignMcpClient>();
+        services.AddScoped<StudentPlanEnvelopePreparation>();
+        services.AddScoped<StudentPlanEnvelopePostSend>();
+        services.AddSingleton<StudentPlanSignatureReviewStore>();
+        services.AddScoped<StudentPlanSignatureWorkflow>();
+        services.AddScoped<IDocusignSenderIdentity, DocusignSenderIdentity>();
+        services.AddScoped<IDocusignEnvelopeSendingClient, DocusignEnvelopeSendingClient>();
         services.AddHttpClient("Docusign", client => client.Timeout = TimeSpan.FromSeconds(45))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         return services;

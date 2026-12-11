@@ -174,7 +174,7 @@ public sealed record StudentPlanSignaturesResponse(
     IReadOnlyList<string>? Warnings = null,
     StudentPlanSignatureEnvelope? Envelope = null)
 {
-    public bool CanSendForSignature => SignatureReadinessIssues.Count == 0 && Envelope?.HasActiveEnvelope != true;
+    public bool CanSendForSignature => SignatureReadinessIssues.Count == 0 && Envelope?.HasIncompleteEnvelope != true;
     public IReadOnlyList<string> SignatureReadinessIssues => StudentPlanSignatureDesignation.ReadinessIssues(Signatures);
 }
 
@@ -184,6 +184,7 @@ public sealed record StudentPlanSignatureEnvelope(
     DateOnly? SignatureCompletedDate)
 {
     public bool HasActiveEnvelope => !string.IsNullOrWhiteSpace(DocuSignEnvelopeId);
+    public bool HasIncompleteEnvelope => HasActiveEnvelope && !SignatureCompletedDate.HasValue;
     public bool CanCheckStatus => HasActiveEnvelope && SignatureRequestDate.HasValue;
     public string? RunVersion => HasActiveEnvelope
         ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
@@ -245,10 +246,11 @@ public sealed record StudentPlanOralReadingFluencyResult(
     Guid Id,
     string Name,
     DateTimeOffset? AssessmentDate,
-    int LevelOfReading,
+    int? LevelOfReading,
     string LevelOfReadingLabel,
-    int WordsPerMinute,
-    string? ETag);
+    int? WordsPerMinute,
+    string? ETag,
+    DateTimeOffset? CreatedOn = null);
 
 public sealed record StudentPlanOralReadingFluencyResponse(
     Guid PlanId,
@@ -474,7 +476,7 @@ public sealed record StudentPlanWritingSnapshotContent(
 
 public sealed record StudentPlanTeacherCommentRecord(
     Guid Id,
-    Guid SectionId,
+    Guid? SectionId,
     string SectionName,
     string CommentsAndNextSteps,
     string? AdditionalObservations,
@@ -490,7 +492,7 @@ public sealed record StudentPlanTeacherCommentsResponse(
     IReadOnlyList<StudentPlanTeacherCommentRecord> Comments);
 
 public sealed record StudentPlanTeacherCommentCommand(
-    Guid SectionId,
+    Guid? SectionId,
     DateOnly CommentDate,
     string CommentsAndNextSteps,
     string? AdditionalObservations,

@@ -11,9 +11,12 @@ internal static class StudentPlanPrintStyles
     internal static readonly Color Ink = Color.Parse("#173B56");
     internal static readonly Color Muted = Color.Parse("#53697A");
     internal static readonly Color Blue = Color.Parse("#1E5279");
+    internal static readonly Color GroupTeal = Color.Parse("#176F7A");
+    internal static readonly object GroupHeadingTag = new();
+    internal static readonly object FlowBlockGapTag = new();
     internal static readonly Color Line = Color.Parse("#D6E2EA");
     internal static readonly CultureInfo Canadian = CultureInfo.GetCultureInfo("en-CA");
-    internal const double MarginMm = 14;
+    internal const double MarginMm = 10;
     internal static double ContentWidth => Unit.FromInch(8.5).Point - 2 * Unit.FromMillimeter(MarginMm).Point;
     internal static double ContentWidthFor(Section section) =>
         Unit.FromInch(section.PageSetup.Orientation == Orientation.Landscape ? 11 : 8.5).Point - 2 * Unit.FromMillimeter(MarginMm).Point;
@@ -64,6 +67,42 @@ internal static class StudentPlanPrintStyles
         paragraph.Format.SpaceBefore = 4;
         paragraph.Format.SpaceAfter = 2;
         paragraph.Format.KeepWithNext = true;
+    }
+
+    internal static Table GroupHeading(Section section, string text)
+    {
+        var table = Table(section, ContentWidthFor(section));
+        table.Tag = GroupHeadingTag;
+        table.TopPadding = table.BottomPadding = 6;
+        table.Format.KeepWithNext = true;
+        var row = table.AddRow();
+        row.Shading.Color = GroupTeal;
+        Style(row[0].AddParagraph(text), 13, true, Colors.White);
+        var gap = section.AddParagraph();
+        gap.Tag = GroupHeadingTag;
+        gap.Format.Font.Size = 1;
+        gap.Format.LineSpacingRule = LineSpacingRule.Exactly;
+        gap.Format.LineSpacing = 9;
+        gap.Format.KeepWithNext = true;
+        return table;
+    }
+
+    internal static void ModuleDescription(Paragraph paragraph, StudentPlanPrintLayout layout, double? size = null)
+    {
+        Style(paragraph, size ?? layout.BodyFontPoints - 1, false, Muted);
+        paragraph.Format.SpaceAfter = layout.BodyFontPoints;
+        paragraph.Format.KeepWithNext = true;
+    }
+
+    internal static void FlowBlockGap(Section section, StudentPlanPrintLayout layout)
+    {
+        var gap = section.AddParagraph();
+        gap.Tag = FlowBlockGapTag;
+        gap.Format.Font.Size = 1;
+        gap.Format.LineSpacingRule = LineSpacingRule.Exactly;
+        gap.Format.LineSpacing = 2 * layout.BodyFontPoints;
+        gap.Format.SpaceBefore = gap.Format.SpaceAfter = 0;
+        gap.Format.KeepWithNext = true;
     }
 
     internal static void Style(Paragraph paragraph, double size, bool bold, Color color)

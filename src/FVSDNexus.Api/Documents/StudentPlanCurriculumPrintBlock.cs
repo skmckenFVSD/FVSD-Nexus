@@ -27,7 +27,7 @@ internal static class StudentPlanPrintComposition
         foreach (var section in sections.Where(section => section.Key != "opening"))
         {
             var blocks = section.Modules.Where(module => builders.ContainsKey(module.Id) && emitted.Add(module.Id))
-                .Select(module => builders[module.Id]).ToArray();
+                .Select(module => builders[module.Id] with { ModuleGrouping = module.ModuleGrouping }).ToArray();
             // Pending child builders must not create a misleading empty heading.
             if (blocks.Length == 0) continue;
             result.Add(section.CurriculumName switch {

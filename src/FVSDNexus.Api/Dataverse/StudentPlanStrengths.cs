@@ -4,7 +4,7 @@ namespace FVSDNexus.Api.Dataverse;
 
 public sealed record StudentPlanStrength(Guid Id, string Description, DateTimeOffset? Date,
     bool IncludeInExport, string AddedBy, DateTimeOffset? CreatedOn, int? State, int? Status,
-    string StatusLabel, string? ETag)
+    string StatusLabel, string? ETag, string? AreasForImprovement = null)
 {
     public bool Editable => State == 0 && Status == 1 || State == 3 && Status == 4;
 }
@@ -71,7 +71,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
     }
 
     internal static string BuildStudentPlanStrengthsQuery(Guid planId, Guid? strengthId = null) =>
-        "fvsd_ippactivities?$select=activityid,subject,description,actualstart,fvsd_includeinexport,statecode,statuscode,createdon,_createdby_value&" +
+        "fvsd_ippactivities?$select=activityid,subject,description,activityadditionalparams,actualstart,fvsd_includeinexport,statecode,statuscode,createdon,_createdby_value&" +
         $"$filter={Uri.EscapeDataString($"_regardingobjectid_value eq {planId:D} and subject eq 'Strengths'" + (strengthId is not null ? $" and activityid eq {strengthId:D}" : ""))}&" +
         "$expand=createdby($select=fullname)&$orderby=actualstart asc,createdon asc,activityid asc&$top=5000";
 
@@ -83,7 +83,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
                 ReadString(row, "createdby", "fullname") ?? ReadFormattedString(row, "_createdby_value") ?? "Not recorded",
                 ReadDateTimeOffset(row, "createdon"), ReadInteger(row, "statecode"), ReadInteger(row, "statuscode"),
                 ReadFormattedString(row, "statuscode") ?? (ReadInteger(row, "statuscode") switch { 1 => "Open", 2 => "Completed", 3 => "Canceled", 4 => "Scheduled", _ => "Not recorded" }),
-                ReadString(row, "@odata.etag"))).ToArray();
+                ReadString(row, "@odata.etag"), ReadString(row, "activityadditionalparams"))).ToArray();
 
     internal static void ValidateStudentPlanStrengthUpdate(StudentPlanStrength strength, string? eTag)
     {

@@ -28,9 +28,7 @@ internal static class StudentPlanRlnsPrintBlock
         if (!string.IsNullOrWhiteSpace(intro))
         {
             var copy = section.AddParagraph(intro);
-            Style(copy, layout.BreakBeforeModules ? layout.BodyFontPoints - 1 : 6.5, false, Muted);
-            copy.Format.SpaceAfter = layout.BreakBeforeModules ? layout.CellPaddingPoints : .5;
-            copy.Format.KeepWithNext = true;
+            ModuleDescription(copy, layout, layout.BreakBeforeModules ? layout.BodyFontPoints - 1 : 6.5);
         }
         var lessons = Lessons(response);
         if (lessons.Count == 0)

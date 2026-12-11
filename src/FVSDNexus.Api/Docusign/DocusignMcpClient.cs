@@ -8,11 +8,15 @@ namespace FVSDNexus.Api.Docusign;
 public sealed record DocusignMcpTool(string Name, string? Description, JsonElement? InputSchema = null);
 public sealed record DocusignEnvelopeStatus(Guid EnvelopeId, string Status, string? SentDateTime,
     string? CompletedDateTime, string? StatusChangedDateTime);
+public sealed record DocusignRecipientStatus(string RecipientId, int RecipientType, string Name, string? Email,
+    string Status, string? SentDateTime, string? SignedDateTime);
 public interface IDocusignMcpClient
 {
     Task<IReadOnlyList<DocusignMcpTool>> ListToolsAsync(CancellationToken cancellationToken);
     Task<DocusignEnvelopeStatus> GetEnvelopeStatusAsync(Guid envelopeId, CancellationToken cancellationToken);
     Task<DocusignEnvelopeStatus> GetEnvelopeStatusViaApiAsync(Guid envelopeId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DocusignRecipientStatus>> GetEnvelopeRecipientsViaApiAsync(Guid envelopeId, CancellationToken cancellationToken) =>
+        throw new DocusignConnectionException("Recipient status synchronization is not available on this connection.");
 }
 
 internal sealed class DocusignMcpClient(IHttpClientFactory clients, IDocusignAccessTokenProvider tokens,
@@ -75,6 +79,46 @@ internal sealed class DocusignMcpClient(IHttpClientFactory clients, IDocusignAcc
         using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
         return FindEnvelope(document.RootElement, envelopeId, 0)
             ?? throw new DocusignConnectionException("Docusign returned no status for the requested envelope.");
+    }
+
+    public async Task<IReadOnlyList<DocusignRecipientStatus>> GetEnvelopeRecipientsViaApiAsync(Guid envelopeId, CancellationToken cancellationToken)
+    {
+        if (envelopeId == Guid.Empty) throw new ArgumentException("Enter a valid envelope ID.");
+        if (!Uri.TryCreate(options.Value.AccountBaseUri, UriKind.Absolute, out var baseUri)
+            || baseUri.Scheme != "https" || !baseUri.Host.EndsWith(".docusign.net", StringComparison.OrdinalIgnoreCase)
+            || baseUri.AbsolutePath != "/" || baseUri.Query.Length != 0 || baseUri.UserInfo.Length != 0)
+            throw new DocusignConnectionException("Configure the verified Docusign account base URI before synchronizing recipient dates.");
+        var token = await tokens.GetAccessTokenAsync(cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(baseUri,
+            $"restapi/v2.1/accounts/{Uri.EscapeDataString(options.Value.AccountId)}/envelopes/{envelopeId:D}/recipients"));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await clients.CreateClient("Docusign").SendAsync(request, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new DocusignConnectionException($"Docusign's recipient-status API returned HTTP {(int)response.StatusCode}. No signature dates were updated.");
+        using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+        return ParseRecipientStatuses(document.RootElement);
+    }
+
+    internal static IReadOnlyList<DocusignRecipientStatus> ParseRecipientStatuses(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object || root.TryGetProperty("errorDetails", out _))
+            throw new DocusignConnectionException("Docusign returned invalid recipient status details.");
+        var recipients = new List<DocusignRecipientStatus>();
+        foreach (var (group, type) in new[] { ("signers", 1), ("inPersonSigners", 2), ("carbonCopies", 3), ("certifiedDeliveries", 4) })
+        {
+            if (!root.TryGetProperty(group, out var values)) continue;
+            if (values.ValueKind != JsonValueKind.Array) throw new DocusignConnectionException("Docusign returned invalid recipient status details.");
+            foreach (var value in values.EnumerateArray())
+            {
+                if (value.ValueKind != JsonValueKind.Object || value.TryGetProperty("errorDetails", out _))
+                    throw new DocusignConnectionException("Docusign could not retrieve every recipient's status. No dates were updated.");
+                recipients.Add(new(ReadText(value, "recipientId") ?? "", type,
+                    ReadText(value, type == 2 ? "signerName" : "name") ?? "", ReadText(value, "email"),
+                    ReadText(value, "status") ?? "", ReadText(value, "sentDateTime"), ReadText(value, "signedDateTime")));
+            }
+        }
+        if (recipients.Count == 0) throw new DocusignConnectionException("Docusign returned no recipients. No signature dates were updated.");
+        return recipients;
     }
 
     private async Task<(string? Session, string Version)> InitializeAsync(string token, HttpClient client, CancellationToken cancellationToken)

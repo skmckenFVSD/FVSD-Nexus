@@ -22,9 +22,7 @@ internal static class StudentPlanCodingPrintBlock
         if (!string.IsNullOrWhiteSpace(description))
         {
             var intro = primary.AddRow()[0].AddParagraph(description);
-            Style(intro, layout.BodyFontPoints - 1, false, Muted);
-            intro.Format.SpaceAfter = layout.CellPaddingPoints;
-            intro.Format.KeepWithNext = true;
+            ModuleDescription(intro, layout);
         }
         Title(primary, ["Primary SPED Coding"], layout);
         Values(primary, ["Coding: " + CodingLabel(coding.Primary, coding.Categories)], layout);

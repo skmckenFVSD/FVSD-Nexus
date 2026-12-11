@@ -65,6 +65,7 @@ public sealed class StudentPlanCurriculumCompositionTests
         Assert.Contains("ORF selected content", ddl);
         Assert.Contains("Word Study selected content", ddl);
         Assert.Contains("Math selected content", ddl);
+        Assert.DoesNotContain(StudentPlanDocumentSections.EnglishLanguageArts, ddl);
         Assert.DoesNotContain("Unselected content", ddl);
         Assert.Equal(Orientation.Portrait, document.Sections[0].PageSetup.Orientation);
         Assert.Equal(Orientation.Landscape, document.LastSection.PageSetup.Orientation);

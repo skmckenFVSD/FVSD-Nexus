@@ -36,7 +36,9 @@ internal static class StudentPlanLiteracyPrintBlock
             var title = empty.AddRow();
             title[0].Shading.Color = Blue;
             Style(title[0].AddParagraph(response.SectionName), 10, true, Colors.White);
-            title.KeepWith = 1;
+            var intro = string.IsNullOrWhiteSpace(description) ? response.SectionDescription : description;
+            if (!string.IsNullOrWhiteSpace(intro)) ModuleDescription(empty.AddRow()[0].AddParagraph(intro), layout);
+            title.KeepWith = empty.Rows.Count;
             empty.AddRow()[0].AddParagraph("No saved progression goals recorded for this plan.");
             return empty;
         }
@@ -85,7 +87,7 @@ internal static class StudentPlanLiteracyPrintBlock
             Style(titleCell.AddParagraph(titleText), compressed ? moduleHeading ? 9 : 7 : 10, true, moduleHeading ? Colors.White : Blue);
             var intro = string.IsNullOrWhiteSpace(description) ? response.SectionDescription : description;
             if (sharedHeading && !string.IsNullOrWhiteSpace(intro))
-                Style(grid.All(table.AddRow()).AddParagraph(intro), compressed ? 6.5 : layout.BodyFontPoints - 1, false, Muted);
+                ModuleDescription(grid.All(table.AddRow()).AddParagraph(intro), layout, compressed ? 6.5 : layout.BodyFontPoints - 1);
 
             if (setKey) AddLevelsKey(grid, levels, layout);
             var headerCount = table.Rows.Count;

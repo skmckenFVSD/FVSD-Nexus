@@ -13,9 +13,7 @@ internal static class StudentPlanSignaturesPrintBlock
         var explanation = section.AddParagraph(string.IsNullOrWhiteSpace(descriptionText)
             ? "Your signature confirms that you have reviewed and participated in your child's Individual Education Plan (IEP). Please provide any comments, questions, or concerns below. The IEP will be reviewed and updated as needed."
             : descriptionText);
-        Style(explanation, 8, false, Muted);
-        explanation.Format.SpaceAfter = 7;
-        explanation.Format.KeepWithNext = true;
+        ModuleDescription(explanation, StudentPlanPrintLayout.OpeningPage);
         SignatureTable(section, signatures);
     }
 

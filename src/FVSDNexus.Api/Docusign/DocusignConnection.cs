@@ -155,7 +155,11 @@ internal sealed class DocusignConnection(IHttpClientFactory clients, IOptions<Do
         }));
         var input = $"{header}.{payload}";
         using var rsa = RSA.Create();
-        rsa.ImportFromPem(options.PrivateKeyPem);
+        // Secret-entry UIs can preserve line breaks as literal escape sequences.
+        // Accept that representation as well as the original multiline PEM.
+        var pem = options.PrivateKeyPem.Replace("\\r\\n", "\n", StringComparison.Ordinal)
+            .Replace("\\n", "\n", StringComparison.Ordinal).Replace("\\r", "\n", StringComparison.Ordinal);
+        rsa.ImportFromPem(pem);
         return input + "." + WebEncoders.Base64UrlEncode(rsa.SignData(Encoding.ASCII.GetBytes(input), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
     }
 }

@@ -30,16 +30,19 @@ public sealed partial class DataverseAssessmentWorkspaceClient
         var assigned = await LoadAssignedOutcomesAsync(assignedIds, ct);
         var knowledge = await LoadAssignedKnowledgeAsync(parsedGoals.SelectMany(goal => goal.Objectives).SelectMany(objective => ReadOutcomeIds(objective.KnowledgeUnderstandingAndSkills)).Distinct().ToArray(), ct);
         var grades = await LoadCurriculumGradesAsync(ct);
+        using var goalTitleSchema = await GetJsonAsync("EntityDefinitions(LogicalName='fvsd_studentippgoal')/Attributes(LogicalName='fvsd_goaltitle')/Microsoft.Dynamics.CRM.StringAttributeMetadata?$select=MaxLength", ct);
+        using var objectiveTitleSchema = await GetJsonAsync("EntityDefinitions(LogicalName='fvsd_studentippobjective')/Attributes(LogicalName='fvsd_objectivetitle')/Microsoft.Dynamics.CRM.StringAttributeMetadata?$select=MaxLength", ct);
         return new(planId, ReadString(parent.RootElement, "@odata.etag") ?? "",
             parsedGoals.Select(goal => goal with { Objectives = goal.Objectives.Select(objective => objective with { AssignedKnowledge = ReadOutcomeIds(objective.KnowledgeUnderstandingAndSkills).Select(id => knowledge.FirstOrDefault(item => item.Id == id)
                 ?? new StudentPlanCurriculumItem(id, "Unavailable curriculum item", "", "", 0, Active: false)).ToArray() }).ToArray(), AssignedLearningOutcomes = ReadOutcomeIds(goal.LearningOutcomes).Select(id => assigned.FirstOrDefault(item => item.Id == id)
-                ?? new StudentPlanCurriculumItem(id, "Unavailable learning outcome", "", "", 0, Active: false)).ToArray() }).ToArray(), progress, assessment, hasOrder, sectionOptions, grades);
+                ?? new StudentPlanCurriculumItem(id, "Unavailable learning outcome", "", "", 0, Active: false)).ToArray() }).ToArray(), progress, assessment, hasOrder, sectionOptions, grades,
+            ReadInteger(goalTitleSchema.RootElement, "MaxLength") ?? 100, ReadInteger(objectiveTitleSchema.RootElement, "MaxLength") ?? 100);
     }
 
-    internal static string GoalQuery(Guid planId) => "fvsd_studentippgoals?$select=fvsd_studentippgoalid,fvsd_name,fvsd_goaladdedorder,fvsd_goalsortorder,fvsd_longtermgoal,fvsd_parentorguardianresponsibilitiesoractions,fvsd_goaldate,_fvsd_section_value,fvsd_learningoutcomes,statecode&" +
+    internal static string GoalQuery(Guid planId) => "fvsd_studentippgoals?$select=fvsd_studentippgoalid,fvsd_name,fvsd_goaltitle,fvsd_goaladdedorder,fvsd_goalsortorder,fvsd_longtermgoal,fvsd_parentorguardianresponsibilitiesoractions,fvsd_goaldate,_fvsd_section_value,fvsd_learningoutcomes,statecode&" +
         $"$filter=_fvsd_studentipp_value eq {planId:D}&$orderby=fvsd_goalsortorder asc,fvsd_goaladdedorder asc&$top=5000";
     internal static string ObjectiveQuery(Guid planId, bool hasOrder) =>
-        "fvsd_studentippobjectives?$select=fvsd_studentippobjectiveid,fvsd_name,_fvsd_studentippgoal_value,fvsd_shorttermobjective,fvsd_learningstrategies,fvsd_assessmentprocedures,fvsd_objectiveprogress,fvsd_lastassessmentdate,fvsd_knowledgeunderstandingandskills,statecode,createdon" +
+        "fvsd_studentippobjectives?$select=fvsd_studentippobjectiveid,fvsd_name,fvsd_objectivetitle,_fvsd_studentippgoal_value,fvsd_shorttermobjective,fvsd_learningstrategies,fvsd_assessmentprocedures,fvsd_objectiveprogress,fvsd_lastassessmentdate,fvsd_knowledgeunderstandingandskills,statecode,createdon" +
         (hasOrder ? ",fvsd_objectiveaddedorder,fvsd_objectivesortorder" : "") +
         $"&$filter=fvsd_studentippgoal/_fvsd_studentipp_value eq {planId:D}&$orderby=" +
         (hasOrder ? "fvsd_objectivesortorder asc,fvsd_objectiveaddedorder asc" : "createdon asc") + "&$top=5000";
@@ -58,7 +61,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
                 ReadInteger(row, "fvsd_objectiveaddedorder") ?? 0, ReadInteger(row, "fvsd_objectivesortorder") ?? 0,
                 ReadString(row, "fvsd_shorttermobjective") ?? "", ReadString(row, "fvsd_learningstrategies") ?? "",
                 (ReadString(row, "fvsd_assessmentprocedures") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(value => int.Parse(value.Trim(), CultureInfo.InvariantCulture)).ToArray(),
-                ReadInteger(row, "fvsd_objectiveprogress"), ReadString(row, "fvsd_lastassessmentdate"), ReadString(row, "@odata.etag"), ReadString(row, "fvsd_knowledgeunderstandingandskills"))))
+                ReadInteger(row, "fvsd_objectiveprogress"), ReadString(row, "fvsd_lastassessmentdate"), ReadString(row, "@odata.etag"), ReadString(row, "fvsd_knowledgeunderstandingandskills"), Title: ReadString(row, "fvsd_objectivetitle"))))
             .ToArray();
         return goals.GetProperty("value").EnumerateArray().Where(row => (ReadInteger(row, "statecode") ?? 0) == 0)
             .Select(row => new StudentPlanGoal(ReadGuid(row, "fvsd_studentippgoalid") ?? Guid.Empty,
@@ -66,7 +69,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
                 ReadInteger(row, "fvsd_goalsortorder") ?? 0, ReadString(row, "fvsd_longtermgoal") ?? "",
                 ReadString(row, "fvsd_parentorguardianresponsibilitiesoractions") ?? "", ReadString(row, "fvsd_goaldate"), ReadString(row, "@odata.etag"),
                 children.Where(child => child.Parent == ReadGuid(row, "fvsd_studentippgoalid")).Select(child => child.Record)
-                    .OrderBy(child => child.SortOrder).ThenBy(child => child.AddedOrder).ThenBy(child => child.Id).ToArray(), ReadGuid(row, "_fvsd_section_value"), ReadFormattedString(row, "_fvsd_section_value"), ReadString(row, "fvsd_learningoutcomes")))
+                    .OrderBy(child => child.SortOrder).ThenBy(child => child.AddedOrder).ThenBy(child => child.Id).ToArray(), ReadGuid(row, "_fvsd_section_value"), ReadFormattedString(row, "_fvsd_section_value"), ReadString(row, "fvsd_learningoutcomes"), Title: ReadString(row, "fvsd_goaltitle")))
             .OrderBy(goal => goal.SortOrder).ThenBy(goal => goal.AddedOrder).ThenBy(goal => goal.Id).ToArray();
     }
 
@@ -95,7 +98,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
             {
                 using var all = await GetAllJsonAsync(GoalQuery(planId), ct);
                 var added = NextGoalOrder(all.RootElement, "fvsd_goaladdedorder");
-                var payload = GoalPayload(command.Goal);
+                var payload = GoalPayload(command.Goal, current.GoalTitleMaxLength);
                 ApplyGoalSection(payload, command.Goal!, current.SectionOptions ?? [], null);
                 await ApplyLearningOutcomesAsync(payload, command.Goal!, null, ct);
                 payload["fvsd_name"] = StudentPlanGoalRules.GoalName(ReadString(parent.RootElement, "fvsd_name") ?? throw new ArgumentException("The annual plan requires a name."), added);
@@ -107,7 +110,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient
             }
             case "update-goal":
                 RequireGoal(goal); StudentPlanGoalRules.Version(command.ETag, goal!.ETag);
-                var goalPayload = GoalPayload(command.Goal);
+                var goalPayload = GoalPayload(command.Goal, current.GoalTitleMaxLength);
                 ApplyGoalSection(goalPayload, command.Goal!, current.SectionOptions ?? [], goal.SectionId);
                 await ApplyLearningOutcomesAsync(goalPayload, command.Goal!, goal.LearningOutcomes, ct);
                 writes.Add(new(HttpMethod.Patch, $"fvsd_studentippgoals({goal.Id:D})", goalPayload, command.ETag));
@@ -191,12 +194,14 @@ public sealed partial class DataverseAssessmentWorkspaceClient
     {
         for (var i = 0; i < order.Count; i++) writes.Add(new(HttpMethod.Patch, $"{table}({order[i].Id:D})", new Dictionary<string, object?> { [field] = i + 1 }, order[i].ETag));
     }
-    internal static Dictionary<string, object?> GoalPayload(StudentPlanGoalInput? input)
+    internal static Dictionary<string, object?> GoalPayload(StudentPlanGoalInput? input, int titleMaxLength = 100)
     {
         if (input is null) throw new ArgumentException("Goal details are required.");
-        return new() { ["fvsd_longtermgoal"] = StudentPlanGoalRules.Text(input.Description, "Long-term goal", true),
+        var payload = new Dictionary<string, object?> { ["fvsd_longtermgoal"] = StudentPlanGoalRules.Text(input.Description, "Long-term goal", true),
             ["fvsd_parentorguardianresponsibilitiesoractions"] = StudentPlanGoalRules.Text(input.Responsibilities, "Parent or guardian responsibilities or actions"),
             ["fvsd_goaldate"] = input.GoalDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
+        if (input.Title is not null) payload["fvsd_goaltitle"] = StudentPlanGoalRules.Title(input.Title, "Goal title", titleMaxLength);
+        return payload;
     }
     internal static Dictionary<string, object?> ObjectivePayload(StudentPlanObjectiveInput? input, StudentPlanGoalsResponse current)
     {
@@ -205,10 +210,12 @@ public sealed partial class DataverseAssessmentWorkspaceClient
         if (procedures.Any(value => !current.AssessmentOptions.Any(option => option.Value == value))
             || input.Progress is {} progress && !current.ProgressOptions.Any(option => option.Value == progress))
             throw new ArgumentException("Select valid objective progress and assessment procedures.");
-        return new() { ["fvsd_shorttermobjective"] = StudentPlanGoalRules.Text(input.Description, "Short-term objective", true),
+        var payload = new Dictionary<string, object?> { ["fvsd_shorttermobjective"] = StudentPlanGoalRules.Text(input.Description, "Short-term objective", true),
             ["fvsd_learningstrategies"] = StudentPlanGoalRules.Text(input.LearningStrategies, "Learning strategies"),
             ["fvsd_assessmentprocedures"] = procedures.Length == 0 ? null : string.Join(",", procedures),
             ["fvsd_objectiveprogress"] = input.Progress,
             ["fvsd_lastassessmentdate"] = input.LastAssessmentDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
+        if (input.Title is not null) payload["fvsd_objectivetitle"] = StudentPlanGoalRules.Title(input.Title, "Objective title", current.ObjectiveTitleMaxLength);
+        return payload;
     }
 }

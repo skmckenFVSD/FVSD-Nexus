@@ -1,0 +1,1 @@
+White Lucide message-square-text icon from the installed lucide-react 1.34.0 package. ISC licence is retained in LICENSE-curriculum-icons.txt and copied to publish output. Source SHA-256: 7877ae1dc28c021d6a52b9c298aad24dbfd010198771a10b9e5a1eb26e23d235

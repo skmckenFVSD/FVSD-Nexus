@@ -58,6 +58,7 @@ builder.Services.AddOptions<FoundryCopilotOptions>()
 
 builder.Services.AddSingleton<IDevelopmentRoleService, DevelopmentRoleService>();
 builder.Services.AddScoped<IStudentPlanPdfRenderer, PdfSharpStudentPlanRenderer>();
+builder.Services.AddSingleton<StudentPlanCompositionTicket>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SchoolYearSessionContext>();
 builder.Services.AddSingleton<IWorkIqHandoffStore, WorkIqHandoffStore>();
@@ -145,6 +146,11 @@ builder.Services.AddHttpClient<IDataverseAccessContextClient, DataverseAccessCon
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+builder.Services.AddHttpClient<IPlanComposerPreferencesClient, DataversePlanComposerPreferencesClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
 builder.Services.AddHttpClient<IDataverseAssessmentWorkspaceClient, DataverseAssessmentWorkspaceClient>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(30);
@@ -177,7 +183,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
-if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-sample" or "--pdf-screeners-sample" or "--pdf-interventions-sample" or "--pdf-literacy-sample" or "--pdf-fmcs-sample" or "--pdf-rlns-sample" or "--pdf-mathematics-sample" or "--pdf-curriculum-sample" or "--pdf-orientation-sample" or "--pdf-catalog-sample")
+if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-sample" or "--pdf-screeners-sample" or "--pdf-interventions-sample" or "--pdf-literacy-sample" or "--pdf-fmcs-sample" or "--pdf-rlns-sample" or "--pdf-mathematics-sample" or "--pdf-curriculum-sample" or "--pdf-orientation-sample" or "--pdf-catalog-sample" or "--pdf-orf-sample" or "--pdf-word-study-sample" or "--pdf-writing-snapshot-sample" or "--pdf-goals-sample" or "--pdf-strengths-sample" or "--pdf-comments-sample" or "--pdf-grouping-sample" or "--pdf-contents-sample" or "--pdf-date-filter-sample")
 {
     if (!app.Environment.IsDevelopment() || !pdfRuntime.Licensed)
         throw new InvalidOperationException("Licensed PDF layout samples are available only in local development.");
@@ -187,6 +193,167 @@ if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-
     Directory.CreateDirectory(args[1]);
     foreach (var compressed in new[] { false, true })
     {
+        if (args[0] == "--pdf-date-filter-sample")
+        {
+            foreach (var (name, from, through) in new[] { ("full-year", 0, 9), ("fall", 1, 2), ("winter", 3, 4), ("february", 5, 5), ("may", 8, 8) })
+            foreach (var relocated in new[] { false, true })
+            {
+                var filtered = await StudentPlanDateFilterSamples.Create(new(from, through), relocated);
+                var proof = StudentPlanPdfCompiler.RenderComposedBuilder(sample with {
+                    ReportingPeriod = filtered.Label,
+                    PrintedModuleNames = ["Student Details", "Signatures", "Screener Results", "Oral Reading Fluency (ORF)", "Word Study", "Writing Snapshot", "Strengths", StudentPlanCommentsPrintBlock.ModuleName]
+                }, compressed, filtered.Groups);
+                var proofPath = Path.Combine(args[1], $"dates-{(compressed ? "compressed" : "full")}-{name}-relocated-{relocated}.pdf");
+                await File.WriteAllBytesAsync(proofPath, proof.Content);
+                await File.WriteAllTextAsync(Path.ChangeExtension(proofPath, ".json"), JsonSerializer.Serialize(new {
+                    filtered.Label, filtered.AllMarkers, filtered.ExpectedMarkers, filtered.AllScores, filtered.ExpectedScores, filtered.FileReads
+                }));
+                Console.WriteLine(JsonSerializer.Serialize(new { path = proofPath, bytes = proof.Content.Length, filtered.FileReads }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-contents-sample")
+        {
+            foreach (var variant in new[] { "normal", "stress", "signatures", "attachments", "opening-only" })
+            {
+                IReadOnlyList<StudentPlanPrintGroup> groups = variant == "stress" ? StudentPlanContentsSamples.Stress()
+                    : variant == "opening-only" ? [] : StudentPlanGroupedPrintSamples.Create(inline: variant == "attachments");
+                if (variant == "attachments")
+                {
+                    var writing = await StudentPlanWritingSnapshotMedia.PrepareAsync(StudentPlanWritingSnapshotSamples.Create().Snapshots,
+                        true, StudentPlanWritingSnapshotSamples.Load, CancellationToken.None);
+                    groups = StudentPlanWritingSnapshotPrintBlock.WithAttachments(groups, writing);
+                }
+                var contentsOpening = variant == "signatures" ? StudentPlanOpeningPageSamples.Create(20) : sample;
+                var printedNames = new[] { "Student Details" }.Concat(contentsOpening.IncludeSignatures ? ["Signatures"] : [])
+                    .Concat(groups.SelectMany(group => group.Blocks).Select(block => block.Name).Where(name => name != "Attachments"))
+                    .Concat(variant == "attachments" ? ["Writing Snapshot", StudentPlanCommentsPrintBlock.ModuleName] : []).ToArray();
+                var proof = StudentPlanPdfCompiler.RenderComposedBuilder(contentsOpening with { PrintedModuleNames = printedNames }, compressed, groups);
+                var proofPath = Path.Combine(args[1], $"contents-{(compressed ? "compressed" : "full")}-{variant}.pdf");
+                await File.WriteAllBytesAsync(proofPath, proof.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = proofPath, bytes = proof.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-grouping-sample")
+        {
+            var samples = await StudentPlanWritingSnapshotMedia.PrepareAsync(StudentPlanWritingSnapshotSamples.Create().Snapshots,
+                false, StudentPlanWritingSnapshotSamples.Load, CancellationToken.None);
+            StudentPlanPrintGroup[] writingGroups = [
+                new("Overview", [new("Screener Results", false, (section, _) => section.AddParagraph("SYNTHETIC OVERVIEW EVIDENCE"), "Student Overview")]),
+                new("Writing", [new("Writing Snapshot", false, (section, layout) => StudentPlanWritingSnapshotPrintBlock.Append(section,
+                    [samples[0]], layout, StudentPlanWritingSnapshotSamples.Description), "Literacy")])
+            ];
+            var writingProof = StudentPlanPdfCompiler.RenderComposedBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, writingGroups);
+            var writingPath = Path.Combine(args[1], $"grouping-{(compressed ? "compressed" : "full")}-writing-first.pdf");
+            await File.WriteAllBytesAsync(writingPath, writingProof.Content);
+            Console.WriteLine(JsonSerializer.Serialize(new { path = writingPath, bytes = writingProof.Content.Length }));
+            foreach (var landscapeFirst in new[] { false, true })
+            foreach (var inline in new[] { false, true })
+            {
+                var groups = StudentPlanGroupedPrintSamples.Create(landscapeFirst, inline);
+                var proof = StudentPlanPdfCompiler.RenderComposedBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, groups);
+                var proofPath = Path.Combine(args[1], $"grouping-{(compressed ? "compressed" : "full")}-landscape-first-{landscapeFirst}-inline-{inline}.pdf");
+                await File.WriteAllBytesAsync(proofPath, proof.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = proofPath, bytes = proof.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-comments-sample")
+        {
+            foreach (var variant in new[] { "normal", "empty", "all-inline", "general", "long", "real-empower", "attachments" })
+            foreach (var inline in new[] { false, true })
+            foreach (var details in new[] { false, true })
+            {
+                var modules = StudentPlanCommentsPrintSamples.Modules;
+                var commentModule = modules.Single(module => module.Id == StudentPlanCommentsPrintSamples.CommentsId);
+                var comments = StudentPlanCommentsPrintBlock.Prepare(StudentPlanCommentsPrintSamples.Create(variant), modules);
+                var parents = StudentPlanCommentsPrintSamples.Parents(variant == "real-empower");
+                var built = StudentPlanCommentsPrintBlock.Place(parents, commentModule, comments, inline, details, requestedBreak: true);
+                var commentGroups = StudentPlanPrintComposition.Compose(StudentPlanDocumentSections.Compose(modules), built);
+                if (variant == "attachments")
+                {
+                    var writing = await StudentPlanWritingSnapshotMedia.PrepareAsync(StudentPlanWritingSnapshotSamples.Create().Snapshots,
+                        true, StudentPlanWritingSnapshotSamples.Load, CancellationToken.None);
+                    commentGroups = StudentPlanWritingSnapshotPrintBlock.WithAttachments(commentGroups, writing);
+                }
+                var commentProof = StudentPlanPdfCompiler.RenderComposedBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, commentGroups);
+                var commentPath = Path.Combine(args[1], $"comments-{(compressed ? "compressed" : "full")}-{variant}-inline-{inline}-details-{details}.pdf");
+                await File.WriteAllBytesAsync(commentPath, commentProof.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = commentPath, bytes = commentProof.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-strengths-sample")
+        {
+            foreach (var variant in new[] { "normal", "empty", "excluded", "blank", "areas-only", "long", "short-lines", "landscape", "attachments" })
+            foreach (var details in new[] { false, true })
+            {
+                var strengths = StudentPlanStrengthsPrintSamples.Create(variant);
+                var strengthBlocks = new List<StudentPlanBodyPrintBlock> {
+                    new(variant == "landscape" ? "Mathematics" : "Synthetic preceding module", false,
+                        (section, _) => section.AddParagraph("SYNTHETIC PRECEDING MODULE - flow proof only.")),
+                    new(StudentPlanStrengthsPrintBlock.ModuleName, variant == "normal",
+                        (section, layout) => StudentPlanStrengthsPrintBlock.Append(section, strengths, layout, details, StudentPlanStrengthsPrintSamples.Description))
+                };
+                var strengthGroups = strengthBlocks.Select(block => new StudentPlanPrintGroup(block.Name, [block])).ToArray();
+                if (variant == "attachments")
+                {
+                    var writing = await StudentPlanWritingSnapshotMedia.PrepareAsync(StudentPlanWritingSnapshotSamples.Create().Snapshots,
+                        true, StudentPlanWritingSnapshotSamples.Load, CancellationToken.None);
+                    strengthGroups = StudentPlanWritingSnapshotPrintBlock.WithAttachments(strengthGroups, writing).ToArray();
+                }
+                var strengthProof = StudentPlanPdfCompiler.RenderComposedBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, strengthGroups);
+                var strengthPath = Path.Combine(args[1], $"strengths-{(compressed ? "compressed" : "full")}-{variant}-details-{details}.pdf");
+                await File.WriteAllBytesAsync(strengthPath, strengthProof.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = strengthPath, bytes = strengthProof.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-goals-sample")
+        {
+            var variants = Enumerable.Range(0, 8).Select(bits => (Name: $"details-{bits}", Bits: bits)).Concat([
+                ("stress", 7), ("empty", 0), ("blank", 7), ("landscape", 7), ("stages", 0), ("reference", 7), ("titles", 7)
+            ]);
+            foreach (var (name, bits) in variants)
+            {
+                var goals = StudentPlanGoalsPrintSamples.Create(name == "stress");
+                if (name == "reference") goals = StudentPlanGoalsPrintSamples.Reference();
+                if (name == "titles") goals = goals with { Goals = goals.Goals.Select((goal, index) => goal with {
+                    Title = index == 0 ? "Develop mathematical thinking through familiar representations and practical activities" : "Develop literacy through reading, writing and oral communication",
+                    Objectives = goal.Objectives.Select(objective => objective with { Title = $"Apply learning strategy {objective.AddedOrder} in familiar activities" }).ToArray()
+                }).ToArray() };
+                if (name == "empty") goals = goals with { Goals = [] };
+                if (name == "stages") goals = goals with { Goals = [goals.Goals[1] with {
+                    Objectives = new int?[] { 1, 2, 3, 4, 5, null, 99 }.Select((stage, index) => goals.Goals[1].Objectives[0] with {
+                        Id = Guid.NewGuid(), AddedOrder = index + 1, SortOrder = index + 1, Progress = stage,
+                        Description = $"STAGE {index + 1} EVIDENCE", AssignedKnowledge = []
+                    }).ToArray()
+                }] };
+                if (name == "blank") goals = goals with { Goals = [goals.Goals[0] with {
+                    Description = "", Responsibilities = "", SectionName = null,
+                    Objectives = goals.Goals[0].Objectives.Select((objective, index) => objective with {
+                        Progress = index == 0 ? null : 99, LastAssessmentDate = null,
+                        Description = "", LearningStrategies = "", AssessmentProcedures = [99],
+                        AssignedKnowledge = [new(Guid.NewGuid(), "Unavailable curriculum item", "", "", 0, Active: false)]
+                    }).ToArray(), AssignedLearningOutcomes = [new(Guid.NewGuid(), "Unavailable learning outcome", "", "", 0, Active: false)]
+                }] };
+                var blocks = new List<StudentPlanBodyPrintBlock>();
+                if (name == "landscape") blocks.Add(new("Mathematics", false,
+                    (section, _) => section.AddParagraph("SYNTHETIC LANDSCAPE PREDECESSOR")));
+                else blocks.Add(new("Synthetic preceding module", false,
+                    (section, _) => section.AddParagraph("SYNTHETIC PRECEDING MODULE")));
+                blocks.Add(new(StudentPlanGoalsPrintBlock.ModuleName, (bits & 1) != 0,
+                    (section, layout) => StudentPlanGoalsPrintBlock.Append(section, goals, layout,
+                        (bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0,
+                        "Long-term goals and short-term objectives that guide learning, support and progress.")));
+                var proof = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, blocks);
+                var goalsProofPath = Path.Combine(args[1], $"goals-{(compressed ? "compressed" : "full")}-{name}.pdf");
+                await File.WriteAllBytesAsync(goalsProofPath, proof.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = goalsProofPath, bytes = proof.Content.Length }));
+            }
+            continue;
+        }
         // Development proof input contains reference catalogue text and synthetic
         // ratings only. This command never loads or changes a student record.
         if (args[0] == "--pdf-catalog-sample")
@@ -304,6 +471,116 @@ if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-
                 var literacyPath = Path.Combine(args[1], $"literacy-{(name == "Empower Reading" ? "empower" : "shes")}-{(compressed ? "compressed" : "full")}-dual-{details}-key-{key}-{signerCount}.pdf");
                 await File.WriteAllBytesAsync(literacyPath, literacyResult.Content);
                 Console.WriteLine(JsonSerializer.Serialize(new { path = literacyPath, bytes = literacyResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-writing-snapshot-sample")
+        {
+            foreach (var variant in new[] { "auto", "end", "word-only", "word-only-flow", "word-only-break", "export-filter", "export-none", "long", "empty", "image", "pdf", "missing", "unsupported", "jpeg", "file-image", "corrupt-image", "annotated", "protected", "rotated", "rotated180", "rotated270" })
+            {
+                var response = StudentPlanWritingSnapshotSamples.Create(variant == "long");
+                if (variant == "empty") response = response with { Snapshots = [] };
+                if (variant is "export-filter" or "export-none") response = response with {
+                    Snapshots = response.Snapshots.Select(snapshot => snapshot with {
+                        IncludeInExport = variant == "export-filter" && snapshot.CommentDate!.Value.Day is 2 or 4 or 6
+                    }).ToArray()
+                };
+                StudentPlanWritingSnapshotContent? special = variant switch {
+                    "jpeg" => new(StudentPlanWritingSnapshotSamples.Jpeg, "image/jpeg", "synthetic-image.jpg"),
+                    "file-image" => new(StudentPlanWritingSnapshotSamples.Png, "application/octet-stream", "file-column-image.png"),
+                    "corrupt-image" => new([137, 80, 78, 71, 13, 10, 26, 10], "image/png", "unreadable-image.png"),
+                    "annotated" => new(StudentPlanWritingSnapshotSamples.AnnotatedPdf, "application/pdf", "annotated.pdf"),
+                    "protected" => new(StudentPlanWritingSnapshotSamples.ProtectedPdf, "application/pdf", "protected.pdf"),
+                    "rotated" => new(StudentPlanWritingSnapshotSamples.RotatedPdf, "application/pdf", "rotated.pdf"),
+                    "rotated180" => new(StudentPlanWritingSnapshotSamples.Rotated180Pdf, "application/pdf", "rotated180.pdf"),
+                    "rotated270" => new(StudentPlanWritingSnapshotSamples.Rotated270Pdf, "application/pdf", "rotated270.pdf"),
+                    _ => null
+                };
+                if (special is not null) response = response with { Snapshots = [response.Snapshots.First() with {
+                    HasWritingSampleImage = variant is "jpeg" or "corrupt-image", HasWritingSampleFile = variant is not ("jpeg" or "corrupt-image"),
+                    WritingSampleFileName = special.FileName, Description = "<p>SYNTHETIC SPECIAL SAMPLE COMMENT</p>"
+                }] };
+                var day = variant switch { "image" => 1, "pdf" => 2, "missing" => 3, "unsupported" => 4, _ => 0 };
+                if (day > 0) response = response with { Snapshots = response.Snapshots.Where(snapshot => snapshot.CommentDate!.Value.Day == day).ToArray() };
+                var prepared = await StudentPlanWritingSnapshotMedia.PrepareAsync(response.Snapshots, variant == "end",
+                    special is null ? StudentPlanWritingSnapshotSamples.Load : (_, _, _) => Task.FromResult(special), CancellationToken.None,
+                    wordOnlyAtEnd: variant.StartsWith("word-only", StringComparison.Ordinal) || variant == "export-filter");
+                if (variant is "pdf" or "rotated" or "rotated180" or "rotated270" && prepared.Sum(entry => entry.Pages.Count) != 2)
+                    throw new InvalidOperationException("The synthetic PDF proof must retain both source pages.");
+                if (variant is "image" or "jpeg" or "file-image" && prepared.Sum(entry => entry.Pages.Count) != 1)
+                    throw new InvalidOperationException("The synthetic image proof must retain its inline sample.");
+                if (variant is "missing" or "unsupported" or "corrupt-image" or "annotated" or "protected"
+                    && prepared.Any(entry => !entry.AtEnd || entry.Pages.Count > 0))
+                    throw new InvalidOperationException("The synthetic unavailable sample must have a final Attachments entry.");
+                var children = new List<StudentPlanBodyPrintBlock>();
+                if (variant is "word-only-flow" or "word-only-break")
+                    children.Add(new("Synthetic preceding module", false,
+                        (section, _) => section.AddParagraph("SYNTHETIC PRECEDING MODULE - page boundary proof only.")));
+                var inline = prepared.Where(snapshot => !snapshot.AtEnd).ToArray();
+                if (inline.Length > 0 || prepared.Count == 0) children.Add(new(StudentPlanWritingSnapshotPrintBlock.ModuleName, variant == "word-only-break",
+                    (section, layout) => StudentPlanWritingSnapshotPrintBlock.Append(section, inline, layout, StudentPlanWritingSnapshotSamples.Description)));
+                var groups = new List<StudentPlanPrintGroup>();
+                if (children.Count > 0) groups.Add(StudentPlanElaPrintBlock.Compose(children));
+                // Explicitly synthetic placement marker: the production Teacher
+                // Comments builder is still pending and is not replaced by this.
+                groups.Add(new("Synthetic comments placement proof", [new("Synthetic comments placement proof", false,
+                    (section, _) => section.AddParagraph("SYNTHETIC END OF TEACHER COMMENTS AND NOTES - placement proof only."))]));
+                var writingResult = StudentPlanPdfCompiler.RenderComposedBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed,
+                    StudentPlanWritingSnapshotPrintBlock.WithAttachments(groups, prepared.Where(snapshot => snapshot.AtEnd).ToArray(), breakBefore: variant != "word-only-flow"));
+                var writingPath = Path.Combine(args[1], $"writing-snapshot-{(compressed ? "compressed" : "full")}-{variant}.pdf");
+                await File.WriteAllBytesAsync(writingPath, writingResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = writingPath, bytes = writingResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-word-study-sample")
+        {
+            foreach (var variant in new[] { "reference", "ongoing", "empty", "stress", "mixed", "flow", "break" })
+            {
+                var response = StudentPlanWordStudySamples.Create(variant == "stress");
+                if (variant == "empty") response = response with { Records = [] };
+                if (variant == "ongoing") response = response with { Records = [response.Records[0] with {
+                    TermEndDate = null, FinishingLevelId = null, FinishingLevelName = null,
+                    FinishingStageReference = null, FinishingExpectedGrade = null
+                }] };
+                StudentPlanBodyPrintBlock wordStudy = new(StudentPlanWordStudyPrintBlock.ModuleName, variant == "break",
+                    (section, layout) => StudentPlanWordStudyPrintBlock.Append(section, response, layout, StudentPlanWordStudySamples.Description));
+                var groups = new List<StudentPlanPrintGroup>();
+                if (variant == "mixed") groups.Add(new(StudentPlanFmcsPrintBlock.ModuleName, [new(StudentPlanFmcsPrintBlock.ModuleName, true,
+                    (section, layout) => StudentPlanFmcsPrintBlock.Append(section, StudentPlanFmcsSamples.Create(), layout, false, false, ""))]));
+                var children = new List<StudentPlanBodyPrintBlock>();
+                if (variant is "flow" or "break") children.Add(new(StudentPlanOralReadingFluencyPrintBlock.ModuleName, false,
+                    (section, layout) => StudentPlanOralReadingFluencyPrintBlock.Append(section, StudentPlanOralReadingFluencySamples.Reference(), layout, StudentPlanOralReadingFluencySamples.Description)));
+                children.Add(wordStudy);
+                groups.Add(StudentPlanElaPrintBlock.Compose(children));
+                var wordStudyResult = StudentPlanPdfCompiler.RenderComposedBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, groups);
+                var wordStudyPath = Path.Combine(args[1], $"word-study-{(compressed ? "compressed" : "full")}-{variant}.pdf");
+                await File.WriteAllBytesAsync(wordStudyPath, wordStudyResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = wordStudyPath, bytes = wordStudyResult.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-orf-sample")
+        {
+            foreach (var variant in new[] { "reference", "results", "empty", "stress", "mixed", "flow", "break" })
+            {
+                var response = StudentPlanOralReadingFluencySamples.Create(variant == "stress");
+                if (variant == "reference") response = StudentPlanOralReadingFluencySamples.Reference();
+                if (variant == "empty") response = response with { Results = [] };
+                StudentPlanBodyPrintBlock orf = new(StudentPlanOralReadingFluencyPrintBlock.ModuleName, variant == "break",
+                    (section, layout) => StudentPlanOralReadingFluencyPrintBlock.Append(section, response, layout, StudentPlanOralReadingFluencySamples.Description));
+                var groups = new List<StudentPlanPrintGroup>();
+                if (variant == "mixed") groups.Add(new(StudentPlanFmcsPrintBlock.ModuleName, [new(StudentPlanFmcsPrintBlock.ModuleName, true,
+                    (section, layout) => StudentPlanFmcsPrintBlock.Append(section, StudentPlanFmcsSamples.Create(), layout, false, false, ""))]));
+                var children = new List<StudentPlanBodyPrintBlock>();
+                if (variant is "flow" or "break") children.Add(new("Synthetic preceding section", false,
+                    (section, _) => section.AddParagraph("Synthetic preceding content for ORF page-break proof.")));
+                children.Add(orf);
+                groups.Add(StudentPlanElaPrintBlock.Compose(children));
+                var orfResult = StudentPlanPdfCompiler.RenderComposedBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, groups);
+                var orfPath = Path.Combine(args[1], $"orf-{(compressed ? "compressed" : "full")}-{variant}.pdf");
+                await File.WriteAllBytesAsync(orfPath, orfResult.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = orfPath, bytes = orfResult.Content.Length }));
             }
             continue;
         }
@@ -620,6 +897,8 @@ app.MapGet("/api/me", (
         currentSchoolYear = schoolYears.GetCurrentSchoolYear(context.User)
     });
 });
+
+app.MapPlanComposerPreferences();
 
 app.MapGet("/api/dataverse/access-context", async (
     HttpContext context,
@@ -2429,10 +2708,63 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
     }
 });
 
-app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/signatures/envelope-status", async (
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/documents/{documentId:guid}/signature-review", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, Guid documentId, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDevelopmentRoleService developmentRoles,
+    StudentPlanSignatureWorkflow workflow, IOptions<DocusignOptions> options, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    if (!DocusignEndpoints.IsSameOriginAction(context, options.Value)) return Results.BadRequest(new { title = "Open Get Signatures within the selected IPP." });
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled) return Results.Forbid();
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        if (role.ActiveUserEmail is not null || (role.ActiveRole is not null && role.ActiveRole != access.EffectiveRole))
+            return Results.Problem(title: "Return to your real user and role before requesting signatures.", statusCode: 403);
+        return Results.Ok(await workflow.ReviewAsync(access, role.ActiveRole, role.IsDeveloper,
+            GetUserEmail(context.User) ?? throw new AssessmentWorkspaceAccessException("A signed-in user is required."),
+            teacherSectionId, studentId, planId, documentId, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
+    catch (DocusignConnectionException exception) { return Results.Problem(title: exception.Message, statusCode: 503); }
+    catch (HttpRequestException) { return Results.Problem(title: "The signature review service could not be reached. Try again.", statusCode: 502); }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/signatures/send", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, StudentPlanSignatureSendCommand command, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDevelopmentRoleService developmentRoles,
+    StudentPlanSignatureWorkflow workflow, IOptions<DocusignOptions> options, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    if (!DocusignEndpoints.IsSameOriginAction(context, options.Value)) return Results.BadRequest(new { title = "Send signatures from the reviewed IPP request." });
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled) return Results.Forbid();
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        if (role.ActiveUserEmail is not null || (role.ActiveRole is not null && role.ActiveRole != access.EffectiveRole))
+            return Results.Problem(title: "Return to your real user and role before sending signatures.", statusCode: 403);
+        // Finish send/tracking even if the browser closes while the request runs.
+        using var sendTimeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        return Results.Ok(await workflow.SendAsync(access, role.ActiveRole, role.IsDeveloper,
+            GetUserEmail(context.User) ?? throw new AssessmentWorkspaceAccessException("A signed-in user is required."),
+            teacherSectionId, studentId, planId, command, sendTimeout.Token));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
+    catch (DocusignConnectionException exception) { return Results.Problem(title: exception.Message, statusCode: 503); }
+    catch (HttpRequestException) { return Results.Problem(title: "The request could not be confirmed. Retry from this same review to recover its envelope.", statusCode: 502); }
+    catch (OperationCanceledException) { return Results.Problem(title: "The request timed out. Retry from this same review to recover its envelope without creating another.", statusCode: 504); }
+});
+
+app.MapMethods("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/signatures/envelope-status", ["GET", "POST"], async (
     Guid teacherSectionId, Guid studentId, Guid planId, HttpContext context,
     IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
-    IDevelopmentRoleService developmentRoles, IDocusignMcpClient docusign, TimeProvider clock,
+    IDevelopmentRoleService developmentRoles, IDocusignMcpClient docusign, TimeProvider clock, IOptions<DocusignOptions> docusignOptions,
     CancellationToken cancellationToken) =>
 {
     context.Response.Headers.CacheControl = "no-store";
@@ -2442,6 +2774,16 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
     try
     {
         var role = developmentRoles.GetContext(context);
+        if (HttpMethods.IsPost(context.Request.Method))
+        {
+            if (!DocusignEndpoints.IsSameOriginAction(context, docusignOptions.Value))
+                return Results.BadRequest(new { error = "Use Check status within the IPP to update signature dates." });
+            return Results.Ok(await StudentPlanEnvelopeStatusChecks.SynchronizeAsync(
+                token => assessments.GetStudentPlanSignaturesAsync(accessContext, role.ActiveRole, role.IsDeveloper,
+                    teacherSectionId, studentId, planId, token), docusign,
+                (command, token) => assessments.SaveStudentPlanSignatureTrackingAsync(accessContext, role.ActiveRole, role.IsDeveloper,
+                    teacherSectionId, studentId, planId, command, token), clock, cancellationToken));
+        }
         return Results.Ok(await StudentPlanEnvelopeStatusChecks.CheckAsync(
             token => assessments.GetStudentPlanSignaturesAsync(accessContext, role.ActiveRole, role.IsDeveloper,
                 teacherSectionId, studentId, planId, token),
@@ -2723,7 +3065,7 @@ app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stu
     StudentPlanPreviewOptions options, HttpContext context,
     IDataverseAccessContextClient accessContextClient,
     IDataverseAssessmentWorkspaceClient assessments,
-    IDevelopmentRoleService developmentRoles, IStudentPlanPdfRenderer renderer,
+    IDevelopmentRoleService developmentRoles, IStudentPlanPdfRenderer renderer, StudentPlanCompositionTicket compositions,
     CancellationToken cancellationToken) =>
 {
     context.Response.Headers.CacheControl = "private, no-store";
@@ -2750,6 +3092,9 @@ app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stu
             return Results.Problem(title: "The document preview could not be generated. Please try again.", statusCode: 502);
         context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'self';";
         context.Response.Headers["X-Nexus-Preview-Scope"] = document.PreviewScope;
+        if (options.BuilderPreview && !options.OpeningPageOnly && plan.DocumentIdentity is not null
+            && document.ComposedAt is not null && document.Keywords is not null)
+            context.Response.Headers["X-Nexus-Composition"] = compositions.Create(context.User, teacherSectionId, studentId, plan, document);
         return Results.File(document.Content, "application/pdf");
     }
     catch (AssessmentWorkspaceAccessException exception)
@@ -2763,6 +3108,53 @@ app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stu
     catch (InvalidOperationException exception)
     {
         return Results.Problem(title: exception.Message, statusCode: 409);
+    }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/documents", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, StudentPlanCompositionTicket compositions, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student program plan access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var development = developmentRoles.GetContext(context);
+        var plan = await assessments.GetStudentPlanModulesAsync(accessContext, development.ActiveRole,
+            development.IsDeveloper, teacherSectionId, studentId, planId, cancellationToken);
+        var expectedVersion = context.Request.Headers.IfMatch.FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(expectedVersion))
+            return Results.Problem(title: "Refresh the composed PDF before saving it.", statusCode: 428);
+        if (!string.Equals(expectedVersion, plan.ETag, StringComparison.Ordinal))
+            return Results.Problem(title: "The plan has changed. Reload it and refresh the preview before saving.", statusCode: 409);
+        if (!context.Request.HasFormContentType)
+            return Results.Problem(title: "A composed PDF and its composition receipt are required.", statusCode: 400);
+        var form = await context.Request.ReadFormAsync(cancellationToken);
+        var receiptText = form["composition"].Count == 1 ? form["composition"][0] : null;
+        var file = form.Files.GetFile("pdf");
+        if (string.IsNullOrWhiteSpace(receiptText) || file is null || form.Files.Count != 1 || file.Length is < 5 or > StudentPlanCompositionTicket.MaxPdfBytes)
+            return Results.Problem(title: "A composed PDF up to 20 MB and its composition receipt are required.", statusCode: 400);
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, cancellationToken);
+        var content = buffer.ToArray();
+        var receipt = compositions.Validate(receiptText, context.User, teacherSectionId, studentId, planId, plan.ETag, content);
+        var saved = await assessments.SaveStudentPlanDocumentAsync(accessContext, development.ActiveRole,
+            development.IsDeveloper, teacherSectionId, studentId, planId, receipt.Note(GetDisplayName(context.User), content), cancellationToken);
+        return Results.Ok(saved);
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.Problem(title: exception.Message, statusCode: 400); }
+    catch (InvalidDataException) { return Results.Problem(title: "The composed PDF upload could not be read.", statusCode: 400); }
+    catch (HttpRequestException exception)
+    {
+        return Results.Problem(title: exception.StatusCode == System.Net.HttpStatusCode.Forbidden
+            ? "Your account does not have permission to attach a composed plan to this IPP."
+            : "The plan could not be attached. Please try Save to Plan again. The same composition will not create duplicate attachments.",
+            statusCode: exception.StatusCode == System.Net.HttpStatusCode.Forbidden ? 403 : 502);
     }
 });
 

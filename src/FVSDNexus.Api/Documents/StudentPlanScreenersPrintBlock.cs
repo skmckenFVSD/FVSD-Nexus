@@ -31,7 +31,7 @@ internal static class StudentPlanScreenersPrintBlock
         {
             var intro = table.AddRow();
             intro[0].MergeRight = 5;
-            Style(intro[0].AddParagraph(description), layout.BodyFontPoints - 1, false, Muted);
+            ModuleDescription(intro[0].AddParagraph(description), layout);
         }
         var legend = table.AddRow();
         legend[0].MergeRight = 5;

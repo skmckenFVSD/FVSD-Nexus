@@ -1196,7 +1196,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         var sectionNavigationProperty = await GetIppActivitySectionNavigationPropertyAsync(cancellationToken);
         var payload = BuildStudentPlanTeacherCommentPayload(command);
         payload["regardingobjectid_fvsd_studentipp@odata.bind"] = $"/fvsd_studentipps({planId:D})";
-        payload[$"{sectionNavigationProperty}@odata.bind"] = $"/fvsd_ippsections({command.SectionId:D})";
+        ApplyTeacherCommentSection(payload, sectionNavigationProperty, command.SectionId, creating: true);
         var commentId = await CreateRecordAsync(
             "fvsd_ippactivities", payload, "activityid", cancellationToken);
         await SetIppActivityOpenAsync(commentId, cancellationToken);
@@ -1228,7 +1228,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         await EnsureTeacherCommentAvailableAsync(planId, commentId, cancellationToken);
         var sectionNavigationProperty = await GetIppActivitySectionNavigationPropertyAsync(cancellationToken);
         var payload = BuildStudentPlanTeacherCommentPayload(command);
-        payload[$"{sectionNavigationProperty}@odata.bind"] = $"/fvsd_ippsections({command.SectionId:D})";
+        ApplyTeacherCommentSection(payload, sectionNavigationProperty, command.SectionId, creating: false);
         await SendJsonAsync(
             HttpMethod.Patch,
             $"fvsd_ippactivities({commentId:D})",
@@ -1925,7 +1925,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
 
         var row = rows[0];
         var mimeType = ReadString(row, "mimetype") ?? "application/octet-stream";
-        var fileName = ReadString(row, "filename") ?? "compiled-iep.pdf";
+        var fileName = ReadString(row, "filename") ?? "Document.pdf";
         var encodedContent = ReadString(row, "documentbody");
         if (string.IsNullOrWhiteSpace(encodedContent))
         {
@@ -3082,20 +3082,24 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 var id = ReadGuid(row, "fvsd_studentipplevelid");
                 var level = ReadInteger(row, "fvsd_levelofreading");
                 var wordsPerMinute = ReadInteger(row, "fvsd_wordsperminute");
-                return id is null || level is null || wordsPerMinute is null
+                // Keep incomplete saved assessments visible; a missing score is
+                // not zero and must not become a chronological comparison.
+                return id is null
                     ? null
                     : new StudentPlanOralReadingFluencyResult(
                         id.Value,
                         ReadString(row, "fvsd_name") ?? "Oral Reading Fluency",
                         ReadDateTimeOffset(row, "fvsd_currentdateachieved"),
-                        level.Value,
-                        ReadFormattedString(row, "fvsd_levelofreading") ?? $"Level {level.Value}",
-                        wordsPerMinute.Value,
-                        ReadString(row, "@odata.etag"));
+                        level,
+                        ReadFormattedString(row, "fvsd_levelofreading") ?? (level is null ? "—" : $"Level {level.Value}"),
+                        wordsPerMinute,
+                        ReadString(row, "@odata.etag"),
+                        ReadDateTimeOffset(row, "createdon"));
             })
             .Where(result => result is not null)
             .Cast<StudentPlanOralReadingFluencyResult>()
             .OrderByDescending(result => result.AssessmentDate)
+            .ThenByDescending(result => result.CreatedOn)
             .ThenByDescending(result => result.Id)
             .ToArray();
 
@@ -3574,7 +3578,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             {
                 var id = ReadGuid(row, "activityid");
                 var sectionId = ReadGuid(row, "_fvsd_section_value");
-                if (id is null || sectionId is null)
+                if (id is null)
                 {
                     return null;
                 }
@@ -3584,8 +3588,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                         : null;
                 return new StudentPlanTeacherCommentRecord(
                     id.Value,
-                    sectionId.Value,
-                    ReadFormattedString(row, "_fvsd_section_value") ?? "Plan section",
+                    sectionId,
+                    sectionId is null ? "General Comments" : ReadFormattedString(row, "_fvsd_section_value") ?? "Plan section",
                     ReadString(row, "description") ?? string.Empty,
                     ReadString(row, "activityadditionalparams"),
                     ReadBoolean(row, "fvsd_includeinexport") ?? false,
@@ -4383,6 +4387,12 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             "Teacher Comment and Next Steps",
             "Signatures"
         };
+        if (command.SectionId is null)
+        {
+            if (!modules.Any(module => module.Selected && module.Name == "Teacher Comment and Next Steps"))
+                throw new ArgumentException("Include Teacher Comment and Next Steps in this plan before adding General Comments.");
+            return;
+        }
         if (!modules.Any(module =>
             module.Id == command.SectionId
             && module.Selected
@@ -4405,6 +4415,13 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             ["actualstart"] = commentDate,
             ["actualend"] = commentDate
         };
+    }
+
+    internal static void ApplyTeacherCommentSection(Dictionary<string, object?> payload, string navigation,
+        Guid? sectionId, bool creating)
+    {
+        if (sectionId is { } id) payload[$"{navigation}@odata.bind"] = $"/fvsd_ippsections({id:D})";
+        else if (!creating) payload[$"{navigation}@odata.bind"] = null;
     }
 
     private async Task EnsureTeacherCommentAvailableAsync(

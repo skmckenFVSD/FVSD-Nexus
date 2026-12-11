@@ -9,7 +9,7 @@ audience: [teachers, school-administration, student-support]
 owner: Scott McKenzie
 tags: [nexus, nexus/user-guide, nexus/ipp]
 aliases: [IEP / IPP guide, Guide chapter 5]
-updated: 2026-11-17
+updated: 2026-12-11
 related: ["[[capabilities/ipp/README]]", "[[decisions/adr/0006-modular-annual-student-plans]]", "[[user-guide/03-class-assignments]]"]
 chapter: IEP / IPP annual plans
 order: 5
@@ -92,17 +92,29 @@ The **Signatures** module lists everyone who needs to sign or receive the plan, 
 1. Open the **Signatures** module and select **Add signature**.
 2. Choose the **Recipient Type** and **Signatory Role**, then enter the **Signatory Name** and **Signatory Email**.
 3. Set the **Signatory Order**. It controls the DocuSign routing order.
-4. Save the recipient. The card shows its order, **Status**, and the **Requested** and **Signed** dates, which are updated automatically.
+4. Save the recipient. The card shows its order, **Status**, and the **Requested** and **Signed** dates.
+
+When the IPP has a saved DocuSign envelope and request date, select **Check status** to refresh the envelope's request/completion dates and each recipient's requested/signed dates from DocuSign. The cards refresh after the dates save. If the envelope's recipients no longer match the IPP, Nexus stops the update and asks you to review Signatures.
+
+An existing envelope without a **Signature completed date** blocks another signature request. If that saved envelope is incorrect, contact a **System Admin** for correction. A completed envelope does not impose this lock.
 
 > [!IMPORTANT]
 > Enter and check parent or guardian contact details carefully. **Routing order is locked after signature requests begin.**
 
 ## 📄 Find compiled documents
 
-1. In the plan, select **Compiled documents** to open the **Annual plan files** panel.
-2. Select a document and choose **Download PDF**.
+1. In the plan, select **Exported Plans** to open the **Annual plan files** panel.
+2. Select a document to preview it.
+3. Select **Download PDF** to download a copy.
 
-Until the remaining plan modules are complete, **Request document** is not yet available and the panel may show **No compiled documents yet**.
+To request signatures, select **Get Signatures** beside Download PDF. Review the selected filename, sender, recipients, signing order and messages. Check that the names and signature areas in the PDF match those recipients, then select **Send Signatures**. Opening the review does not send a request. After confirmed sending, Nexus saves the envelope and request dates and locks another request until completion.
+
+If sending is interrupted, retry from the same review to recover its retained envelope. Do not start a separate request. Sending currently requires the connected DocuSign sender to match your signed-in account; individual-user and Principal fallback configuration is needed for other staff.
+
+To create an exported plan, open **Compose Plan**, check the preview and select **Save to Plan**. The PDF is attached to the current IPP and appears in **Exported Plans**.
+
+> [!NOTE]
+> The **Save** button inside the PDF viewer saves a local copy to your computer. It may suggest the filename `content.pdf`; enter a recognisable filename before saving. Saving from the viewer does not update the document attached to the IPP. Use **Save to Plan** in **Compose Plan** to attach a newly composed version.
 
 ---
 

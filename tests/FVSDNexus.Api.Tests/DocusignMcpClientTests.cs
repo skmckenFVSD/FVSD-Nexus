@@ -109,6 +109,35 @@ public sealed class DocusignMcpClientTests
     }
 
     [Fact]
+    public async Task Recipient_status_reads_use_the_private_account_API_and_keep_signer_and_host_identities_separate()
+    {
+        var id = Guid.NewGuid();
+        var handler = new QueueHandler(Json("""
+            {"signers":[{"recipientId":"17","name":"Teacher","email":"teacher@example.test","status":"completed","sentDateTime":"2026-12-11T18:00:00Z","signedDateTime":"2026-12-11T19:00:00Z"}],
+             "inPersonSigners":[{"recipientId":"4","hostName":"Teacher","hostEmail":"teacher@example.test","signerName":"Parent","status":"sent"}],
+             "carbonCopies":[{"recipientId":"8","name":"Copy","email":"copy@example.test","status":"created"}],"certifiedDeliveries":[]}
+            """));
+        var client = new DocusignMcpClient(new ClientFactory(handler), new TokenProvider(),
+            Options.Create(new DocusignOptions { AccountId = "account-one", AccountBaseUri = "https://ca.docusign.net" }));
+        var recipients = await client.GetEnvelopeRecipientsViaApiAsync(id, CancellationToken.None);
+        Assert.Equal(3, recipients.Count);
+        Assert.Equal("Parent", recipients.Single(recipient => recipient.RecipientType == 2).Name);
+        Assert.Equal("2026-12-11T19:00:00Z", recipients[0].SignedDateTime);
+        Assert.Equal("GET", handler.Methods.Single());
+        Assert.Equal($"https://ca.docusign.net/restapi/v2.1/accounts/account-one/envelopes/{id:D}/recipients", handler.Uris.Single());
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"signers\":[{\"errorDetails\":{\"message\":\"private\"}}]}")]
+    [InlineData("{\"signers\":{}}")]
+    public void Incomplete_or_failed_recipient_results_cannot_be_used_to_clear_dates(string payload)
+    {
+        using var json = JsonDocument.Parse(payload);
+        Assert.Throws<DocusignConnectionException>(() => DocusignMcpClient.ParseRecipientStatuses(json.RootElement));
+    }
+
+    [Fact]
     public async Task Gateway_failure_reports_the_status_and_stage_without_echoing_the_response_body()
     {
         var handler = new QueueHandler(new HttpResponseMessage(HttpStatusCode.LengthRequired) { Content = new StringContent("private vendor response") });

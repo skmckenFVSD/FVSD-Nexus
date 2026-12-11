@@ -445,6 +445,10 @@ public interface IDataverseAssessmentWorkspaceClient
         string? eTag,
         CancellationToken cancellationToken = default);
 
+    Task<StudentPlanSignaturesResponse> SaveStudentPlanSignatureTrackingAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId,
+        StudentPlanSignatureTrackingCommand command, CancellationToken cancellationToken = default);
+
     Task<StudentPlanSignaturesResponse> GetStudentPlanSignaturesAsync(
         DataverseAccessContext accessContext,
         string? developmentRole,
@@ -537,6 +541,11 @@ public interface IDataverseAssessmentWorkspaceClient
         Guid studentId,
         Guid planId,
         CancellationToken cancellationToken = default);
+
+    Task<StudentPlanDocument> SaveStudentPlanDocumentAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId,
+        StudentPlanComposedDocument document, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("Saving composed plans is not configured.");
 
     Task<StudentPlanDocumentContent> GetStudentPlanDocumentContentAsync(
         DataverseAccessContext accessContext,

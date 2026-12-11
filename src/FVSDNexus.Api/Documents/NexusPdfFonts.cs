@@ -5,8 +5,10 @@ namespace FVSDNexus.Api.Documents;
 public sealed class NexusPdfFonts : IFontResolver
 {
     public const string Family = "Nexus Sans";
+    public const string SymbolsFamily = "Nexus Symbols";
 
     public FontResolverInfo? ResolveTypeface(string familyName, bool bold, bool italic) =>
+        familyName == SymbolsFamily ? new FontResolverInfo("NotoSansMath-Regular") :
         familyName is Family or "Noto Sans" or "Arial" or "Courier New" or "Symbol" or "Wingdings"
             ? new FontResolverInfo($"NotoSans-{(bold ? "Bold" : "")}{(italic ? "Italic" : "")}{(!bold && !italic ? "Regular" : "")}")
             : null;

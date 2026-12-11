@@ -4,8 +4,60 @@ import test from 'node:test'
 import ts from 'typescript'
 const source = await readFile(new URL('../src/planCompositionOptions.ts', import.meta.url), 'utf8')
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext } }).outputText
-const { pageBreakControl, detailsControl, selectedComposerModules } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
+const { pageBreakControl, commentsInlineControl, detailsControl, goalSupplementControl, selectedComposerModules, writingSnapshotPlacementControl, writingSnapshotWordPlacementControl } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
 const module = { id: 'strengths', name: 'Strengths', compiledPageBreak: true }
+
+test('Strengths Details defaults on and controls Areas for Improvement only', () => {
+  assert.equal(detailsControl(module, true, {}).visible, true)
+  assert.equal(detailsControl(module, true, {}).selected, true)
+  assert.equal(detailsControl(module, true, { strengths: false }).selected, false)
+  assert.equal(detailsControl(module, false, {}).visible, false)
+  assert.match(detailsControl(module, true, {}).accessibleLabel, /Areas for Improvement/)
+  assert.match(detailsControl(module, true, {}).tooltip, /Identified Strengths, author and Evidence Date stay visible/)
+})
+
+test('Goals has independent Goal, Objective and Curriculum details controls with readable tooltips', () => {
+  const goals = { id: 'goals', name: 'Goals and Objectives' }
+  assert.equal(detailsControl(goals, true, {}).selected, true)
+  assert.equal(detailsControl(goals, true, { goals: false }).selected, false)
+  assert.match(detailsControl(goals, true, {}).tooltip, /Parent or Guardian responsibilities and Learning Outcomes/)
+  assert.equal(detailsControl(goals, false, {}).visible, false)
+  for (const kind of ['objective', 'curriculum']) {
+    const control = goalSupplementControl(goals, true, kind, false)
+    assert.equal(control.visible, true)
+    assert.equal(control.selected, false)
+    assert.equal(goalSupplementControl(goals, true, kind, true).selected, true)
+    assert.equal(goalSupplementControl(goals, false, kind, true).visible, false)
+    assert.equal(goalSupplementControl(module, true, kind, true).visible, false)
+  }
+  assert.match(goalSupplementControl(goals, true, 'objective', false).tooltip, /Learning Strategies and Assessment Procedures/)
+  assert.match(goalSupplementControl(goals, true, 'curriculum', false).tooltip, /Knowledge, Understanding and Skills/)
+  assert.equal(goalSupplementControl(goals, true, 'curriculum', false).selected, false)
+  assert.equal(detailsControl(goals, true, { goals: false }).selected, false)
+})
+
+test('Word-only placement has an independent accessible control on included Writing Snapshot only', () => {
+  const snapshot = { id: 'writing', name: 'Writing Snapshot' }
+  assert.equal(writingSnapshotWordPlacementControl(snapshot, true, false).visible, true)
+  assert.equal(writingSnapshotWordPlacementControl(snapshot, true, false).selected, false)
+  assert.match(writingSnapshotWordPlacementControl(snapshot, true, false).tooltip, /Keep other snapshots/)
+  assert.match(writingSnapshotWordPlacementControl(snapshot, true, true).accessibleLabel, /only Word/)
+  assert.equal(writingSnapshotWordPlacementControl(snapshot, true, true).selected, true)
+  assert.equal(writingSnapshotWordPlacementControl(snapshot, false, true).visible, false)
+  assert.equal(writingSnapshotWordPlacementControl(module, true, true).visible, false)
+})
+
+test('Writing Snapshot placement is temporary, visible only when included, and independent of Details', () => {
+  const snapshot = { id: 'writing', name: 'Writing Snapshot' }
+  assert.equal(writingSnapshotPlacementControl(snapshot, true, false).visible, true)
+  assert.equal(writingSnapshotPlacementControl(snapshot, true, false).selected, false)
+  assert.match(writingSnapshotPlacementControl(snapshot, true, false).tooltip, /automatically/)
+  assert.equal(writingSnapshotPlacementControl(snapshot, true, true).selected, true)
+  assert.match(writingSnapshotPlacementControl(snapshot, true, true).tooltip, /Return renderable/)
+  assert.equal(writingSnapshotPlacementControl(snapshot, false, true).visible, false)
+  assert.equal(writingSnapshotPlacementControl(module, true, false).visible, false)
+  assert.equal(detailsControl(snapshot, true, {}).visible, false)
+})
 
 test('composer contains only modules selected in the current IPP, regardless of availability or print defaults', () => {
   const modules = [
@@ -93,4 +145,24 @@ test('Student Details has no control and Signatures remains locked off when incl
   assert.equal(signatures.disabled, true)
   assert.match(signatures.tooltip, /locked off/)
   assert.equal(pageBreakControl({ ...module, name: 'Signatures' }, false, false, {}).visible, false)
+})
+
+test('Comments inline placement suppresses its page split and keeps Details independent', () => {
+  const comments = { id: 'comments', name: 'Teacher Comment and Next Steps', compiledPageBreak: true }
+  assert.equal(commentsInlineControl(comments, true, false).selected, false)
+  assert.equal(commentsInlineControl(comments, true, true).visible, true)
+  assert.equal(commentsInlineControl(comments, false, true).visible, false)
+  assert.equal(commentsInlineControl(module, true, true).visible, false)
+  for (const compressed of [false, true]) {
+    const split = pageBreakControl(comments, true, compressed, { comments: true }, true)
+    assert.equal(split.selected, false)
+    assert.equal(split.disabled, true)
+    assert.match(split.tooltip, /suppressed/)
+  }
+  assert.equal(pageBreakControl(comments, true, false, { comments: true }, false).selected, true)
+  assert.equal(detailsControl(comments, true, {}).selected, true)
+  assert.equal(detailsControl(comments, true, { comments: false }).selected, false)
+  assert.match(detailsControl(comments, true, {}).tooltip, /inline and collected comments/)
+  assert.equal(detailsControl(comments, false, {}).visible, false)
+  assert.equal(pageBreakControl(module, true, false, {}, true).selected, true)
 })

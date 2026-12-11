@@ -41,6 +41,7 @@ import type { IppPreviewContext } from './IppPreview'
 import { Button } from './components/ui'
 import { StudentPlanComposer } from './StudentPlanComposer'
 import { StudentPlanGoals } from './StudentPlanGoals'
+import { StudentPlanSignatureRequest } from './StudentPlanSignatureRequest'
 import { StudentPlanStrengths } from './StudentPlanStrengths'
 import { groupPlanModules } from './planModuleGroups'
 import './StudentPlanCoding.css'
@@ -149,12 +150,13 @@ type StudentPlanSignaturesResponse = {
     signatureRequestDate: string | null
     signatureCompletedDate: string | null
     hasActiveEnvelope: boolean
+    hasIncompleteEnvelope: boolean
     canCheckStatus: boolean
     runVersion: string | null
   } | null
 }
 
-type StudentPlanEnvelopeStatusResponse = { status: string; checkedAt: string; runVersion: string }
+type StudentPlanEnvelopeStatusResponse = { status: string; checkedAt: string; runVersion: string; signatures?: StudentPlanSignaturesResponse }
 
 type StudentPlanSignatureChoiceOption = {
   value: number
@@ -212,9 +214,9 @@ type StudentPlanScreenersResponse = {
 type StudentPlanOralReadingFluencyResult = {
   id: string
   assessmentDate?: string | null
-  levelOfReading: number
+  levelOfReading: number | null
   levelOfReadingLabel: string
-  wordsPerMinute: number
+  wordsPerMinute: number | null
   eTag?: string | null
 }
 
@@ -428,7 +430,7 @@ type StudentPlanWritingSnapshotCommand = {
 
 type StudentPlanTeacherCommentRecord = {
   id: string
-  sectionId: string
+  sectionId: string | null
   sectionName: string
   commentsAndNextSteps: string
   additionalObservations?: string | null
@@ -446,7 +448,7 @@ type StudentPlanTeacherCommentsResponse = {
 }
 
 type StudentPlanTeacherCommentCommand = {
-  sectionId: string
+  sectionId: string | null
   commentDate: string
   commentsAndNextSteps: string
   additionalObservations: string | null
@@ -733,6 +735,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [documentsLoading, setDocumentsLoading] = useState(false)
   const [documentsError, setDocumentsError] = useState<string | null>(null)
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
+  const [signatureReviewDocumentId, setSignatureReviewDocumentId] = useState<string | null>(null)
 
   const loadModules = async (id: string, signal?: AbortSignal) => {
     const scope = moduleScope
@@ -815,6 +818,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     setAttendanceDialogOpen(false)
     setConsentSupportDialogOpen(false)
     setSignatures(null)
+    setSignatureReviewDocumentId(null)
     setSignaturesError(null)
     setSignatureOptions(null)
     setSignatureOptionsError(null)
@@ -1040,7 +1044,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   }, [activeModule?.name, context.studentId, context.teacherSectionId, interventions?.planId, planId])
 
   useEffect(() => {
-    if (!planId || !isOpeningSection || !signaturesModule || signatures?.planId === planId) return
+    if (!planId || (!(isOpeningSection && signaturesModule) && !documentsOpen) || signatures?.planId === planId) return
     const controller = new AbortController()
     setSignaturesLoading(true)
     setSignaturesError(null)
@@ -1059,7 +1063,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       setSignaturesError(requestError instanceof Error ? requestError.message : 'Signatures could not be loaded.')
     }).finally(() => { if (!controller.signal.aborted) setSignaturesLoading(false) })
     return () => controller.abort()
-  }, [isOpeningSection, signaturesModule?.id, context.studentId, context.teacherSectionId, planId, signatures?.planId])
+  }, [isOpeningSection, signaturesModule?.id, documentsOpen, context.studentId, context.teacherSectionId, planId, signatures?.planId])
 
   useEffect(() => {
     if (!planId || activeModule?.name !== 'Student Conditions and Coding' || coding?.planId === planId) return
@@ -1392,14 +1396,16 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     if (!planId) throw new Error('Open the annual plan before checking signature status.')
     const response = await fetch(
       `/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/signatures/envelope-status`,
-      { credentials: 'include', signal },
+      { method: 'POST', credentials: 'include', signal, headers: { 'X-FVSD-Nexus-Integration': '1' } },
     )
     if (!response.ok) {
       const message = await readError(response)
       if (response.status === 409) setSignatures(null)
       throw new Error(message)
     }
-    return await response.json() as StudentPlanEnvelopeStatusResponse
+    const next = await response.json() as StudentPlanEnvelopeStatusResponse
+    if (next.signatures) setSignatures(next.signatures)
+    return next
   }
 
   const loadOralReadingFluencyOptions = async () => {
@@ -2170,7 +2176,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               activeModule.name === 'Oral Reading Fluency (ORF)' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openOralReadingFluencyDialog(null)}>Add ORF result</Button> :
               activeModule.name === 'Word Study' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openWordStudyDialog(null)}>Add Word Study record</Button> :
               activeModule.name === 'Writing Snapshot' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openWritingSnapshotDialog(null)}>Add writing snapshot</Button> :
-              activeModule.name === 'Teacher Comment and Next Steps' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openTeacherCommentDialog(null)} disabled={teacherCommentSectionOptions.length === 0}>Add comment</Button> :
+              activeModule.name === 'Teacher Comment and Next Steps' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openTeacherCommentDialog(null)}>Add comment</Button> :
               activeModule.name === 'Intervention Focus' ? <Button variant="secondary" size="small" icon={<Plus size={16} />} onClick={() => openInterventionDialog(null)}>Add intervention</Button> : null
             }
           /> : null}
@@ -2313,6 +2319,8 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
           documents={documents}
           loading={documentsLoading}
           error={documentsError}
+          signatureState={signatures?.planId === planId ? signatures : null}
+          onRequestSignatures={() => { if (selectedDocumentId) setSignatureReviewDocumentId(selectedDocumentId) }}
           selectedDocumentId={selectedDocumentId}
           onSelect={setSelectedDocumentId}
           onRefresh={() => void loadDocuments()}
@@ -2321,6 +2329,13 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
         />
       ) : null}
       </div>
+
+      {signatureReviewDocumentId && planId ? <StudentPlanSignatureRequest
+        key={`${planId}:${signatureReviewDocumentId}`}
+        reviewUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/documents/${signatureReviewDocumentId}/signature-review`}
+        sendUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/signatures/send`}
+        onClose={() => setSignatureReviewDocumentId(null)}
+        onSent={next => { setSignatures(next as StudentPlanSignaturesResponse); setSignaturesError(null) }} /> : null}
 
       {composeOpen && moduleState ? (
         <StudentPlanComposer key={`${context.teacherSectionId}:${context.studentId}:${planId}`}
@@ -2454,6 +2469,8 @@ function CompiledDocumentsPanel({
   onRefresh,
   onClose,
   contentUrl,
+  signatureState,
+  onRequestSignatures,
 }: {
   id: string
   documents: StudentPlanDocument[]
@@ -2464,8 +2481,14 @@ function CompiledDocumentsPanel({
   onRefresh: () => void
   onClose: () => void
   contentUrl: (documentId: string, download: boolean) => string
+  signatureState: StudentPlanSignaturesResponse | null
+  onRequestSignatures: () => void
 }) {
   const selectedDocument = documents.find((document) => document.id === selectedDocumentId) ?? null
+  const signatureSendDisabledReason = signatureState?.envelope?.hasIncompleteEnvelope
+    ? 'A signature request is already in progress. Check its status or contact a System Admin if the saved envelope is incorrect.'
+    : !signatureState ? 'Signature request eligibility has not been loaded.'
+      : !signatureState.canSendForSignature ? signatureState.signatureReadinessIssues.join(' ') : undefined
   const selectedDocumentDownloadUrl = selectedDocument
     ? `https://fvsdef.crm3.dynamics.com/WebResources/fvsd_ippnotedownload?data=${encodeURIComponent(selectedDocument.id.replaceAll('{', '').replaceAll('}', '').trim())}`
     : null
@@ -2530,6 +2553,7 @@ function CompiledDocumentsPanel({
 
       <footer>
         {selectedDocument ? (
+          <>
           <a
             className="ui-button ui-button--primary ui-button--small"
             href={selectedDocumentDownloadUrl ?? undefined}
@@ -2538,16 +2562,12 @@ function CompiledDocumentsPanel({
           >
             <Download size={16} /> Download PDF
           </a>
-        ) : (
-          <Button variant="primary" size="small"
-            type="button"
-
-            disabled
-            title="Document compilation will be connected after the remaining plan modules are complete."
-          >
-            <FilePlus2 size={16} /> Request document
-          </Button>
-        )}
+          <Button variant="primary" size="small" disabled={!signatureState?.canSendForSignature}
+            onClick={onRequestSignatures}
+            title={signatureSendDisabledReason}
+            icon={<Signature size={16} aria-hidden="true" />}>Get Signatures</Button>
+          </>
+        ) : null}
         <Button variant="secondary" size="small" onClick={onClose}>Close</Button>
       </footer>
     </aside>
@@ -3795,11 +3815,11 @@ function OralReadingFluencyDocument({ response, loading, error, onEdit }: {
                 {results.map((result, index) => {
                   const currentDate = result.assessmentDate ? new Date(result.assessmentDate).getTime() : Number.NaN
                   const previous = results.slice(index + 1).find((candidate) => {
-                    if (!candidate.assessmentDate || Number.isNaN(currentDate)) return false
+                    if (!candidate.assessmentDate || candidate.wordsPerMinute === null || result.wordsPerMinute === null || Number.isNaN(currentDate)) return false
                     return new Date(candidate.assessmentDate).getTime() < currentDate
                   })
-                  const change = previous ? result.wordsPerMinute - previous.wordsPerMinute : null
-                  const readingLevelChanged = previous
+                  const change = previous?.wordsPerMinute != null && result.wordsPerMinute !== null ? result.wordsPerMinute - previous.wordsPerMinute : null
+                  const readingLevelChanged = previous && previous.levelOfReading !== null && result.levelOfReading !== null
                     ? previous.levelOfReading !== result.levelOfReading
                     : false
                   const changeLabel = change === null
@@ -3813,8 +3833,8 @@ function OralReadingFluencyDocument({ response, loading, error, onEdit }: {
                           <thead><tr><th scope="col">Reading level</th><th scope="col">Words per minute</th><th scope="col">WPM change</th></tr></thead>
                           <tbody><tr>
                             <td>{result.levelOfReadingLabel}</td>
-                            <td><strong className="ipp-orf-card-score">{result.wordsPerMinute}</strong></td>
-                            <td>{changeLabel === null ? <span className="ipp-orf-card-first">First result</span> : <strong className="ipp-orf-card-change">{changeLabel}</strong>}</td>
+                            <td><strong className="ipp-orf-card-score">{result.wordsPerMinute ?? '—'}</strong></td>
+                            <td>{changeLabel === null ? <span className="ipp-orf-card-first">{result.wordsPerMinute === null || !result.assessmentDate ? '—' : 'First result'}</span> : <strong className="ipp-orf-card-change">{changeLabel}</strong>}</td>
                           </tr></tbody>
                         </table>
                       </div>
@@ -3860,8 +3880,8 @@ function OralReadingFluencyDialog({
   const [assessmentDate, setAssessmentDate] = useState(
     toPlanDateInput(result?.assessmentDate),
   )
-  const [levelOfReading, setLevelOfReading] = useState(result ? String(result.levelOfReading) : '')
-  const [wordsPerMinute, setWordsPerMinute] = useState(result ? String(result.wordsPerMinute) : '')
+  const [levelOfReading, setLevelOfReading] = useState(result?.levelOfReading != null ? String(result.levelOfReading) : '')
+  const [wordsPerMinute, setWordsPerMinute] = useState(result?.wordsPerMinute != null ? String(result.wordsPerMinute) : '')
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [dialogError, setDialogError] = useState<string | null>(null)
@@ -5151,6 +5171,7 @@ function WritingSnapshotDialog({ snapshot, onClose, onSave, onDelete }: {
               />
               <small>Image, up to 8 MB.{snapshot?.hasWritingSampleImage ? ' A writing sample image is currently attached.' : ''}</small>
             </label>
+            <small className="full-width">Word documents cannot be displayed within the plan. Attach them separately when exporting.</small>
           </div>
           {(writingSampleFile || writingSampleImage) && snapshot && (snapshot.hasWritingSampleFile || snapshot.hasWritingSampleImage) ? (
             <div className="ipp-writing-snapshot-replace-notice">
@@ -5190,9 +5211,10 @@ function TeacherCommentsDocument({ response, loading, error, sections, onEdit }:
   const comments = response?.comments ?? []
   const sectionOrder = new Map(sections.map((section, index) => [section.id, index]))
   const groupedMap = comments.reduce((groups, comment) => {
-    const group = groups.get(comment.sectionId) ?? []
+    const key = comment.sectionId ?? 'general'
+    const group = groups.get(key) ?? []
     group.push(comment)
-    groups.set(comment.sectionId, group)
+    groups.set(key, group)
     return groups
   }, new Map<string, StudentPlanTeacherCommentRecord[]>())
   const grouped = Array.from(groupedMap.entries())
@@ -5251,7 +5273,7 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
   onDelete: (comment: StudentPlanTeacherCommentRecord) => Promise<void>
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [sectionId, setSectionId] = useState(comment?.sectionId ?? sections[0]?.id ?? '')
+  const [sectionId, setSectionId] = useState(comment?.sectionId ?? '')
   const [commentDate, setCommentDate] = useState(
     toPlanDateInput(comment?.commentDate) || new Date().toISOString().slice(0, 10),
   )
@@ -5276,7 +5298,7 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setDialogError(null)
-    if (!sections.some((section) => section.id === sectionId)) {
+    if (sectionId && !sections.some((section) => section.id === sectionId)) {
       setDialogError('Select an available plan Section.')
       return
     }
@@ -5291,7 +5313,7 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
     try {
       setSaving(true)
       await onSave({
-        sectionId,
+        sectionId: sectionId || null,
         commentDate,
         commentsAndNextSteps,
         additionalObservations: additionalObservations.trim() || null,
@@ -5337,8 +5359,8 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
           <div className="ipp-intervention-fields ipp-teacher-comment-fields">
             <label>
               <span>Section</span>
-              <select value={sectionId} required onChange={(event) => setSectionId(event.target.value)}>
-                <option value="">Select plan section</option>
+              <select value={sectionId} onChange={(event) => setSectionId(event.target.value)}>
+                <option value="">General Comments (no section)</option>
                 {sections.map((section) => <option value={section.id} key={section.id}>{section.name}</option>)}
               </select>
             </label>
@@ -5367,7 +5389,7 @@ function TeacherCommentDialog({ comment, sections, onClose, onSave, onDelete }: 
           {comment ? <Button variant="danger-soft" size="small" type="button"  onClick={() => void remove()} disabled={saving || deleting}>{deleting ? <RefreshCw className="spin" size={16} /> : <Trash2 size={16} />}{deleting ? 'Deleting…' : 'Delete'}</Button> : null}
           <span className="ipp-dialog-footer-spacer" />
           <Button variant="secondary" size="small" type="button"  onClick={close} disabled={saving || deleting}>Cancel</Button>
-          <Button variant="primary" size="small" type="submit"  disabled={saving || deleting || sections.length === 0}>{saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}{saving ? 'Saving…' : comment ? 'Save comment' : 'Add comment'}</Button>
+          <Button variant="primary" size="small" type="submit"  disabled={saving || deleting}>{saving ? <RefreshCw className="spin" size={16} /> : <Save size={16} />}{saving ? 'Saving…' : comment ? 'Save comment' : 'Add comment'}</Button>
         </footer>
       </form>
     </dialog>
@@ -5402,7 +5424,7 @@ function SignaturesDocument({ response, loading, error, onAdd, onEdit, onReorder
 
   useEffect(() => {
     statusController.current?.abort()
-    setEnvelopeStatus(null)
+    setEnvelopeStatus(current => current?.runVersion === response?.envelope?.runVersion ? current : null)
     setStatusError(null)
     setCheckingStatus(false)
     return () => statusController.current?.abort()
@@ -5416,7 +5438,8 @@ function SignaturesDocument({ response, loading, error, onAdd, onEdit, onReorder
     setStatusError(null)
     try {
       const next = await onCheckStatus(controller.signal)
-      if (!controller.signal.aborted && next.runVersion === response.envelope.runVersion) setEnvelopeStatus(next)
+      if (!controller.signal.aborted && (next.runVersion === response.envelope.runVersion
+        || next.runVersion === next.signatures?.envelope?.runVersion)) setEnvelopeStatus(next)
     } catch (requestError) {
       if (!controller.signal.aborted) setStatusError(requestError instanceof Error ? requestError.message : 'Envelope status could not be checked.')
     } finally {
@@ -5546,7 +5569,9 @@ function SignaturesDocument({ response, loading, error, onAdd, onEdit, onReorder
               <span>Drag cards to set the routing order.</span>
               <section className="ipp-signature-run" aria-label="Current signature run">
                 <h5>Current signature run</h5>
-                <p>{response?.envelope?.canCheckStatus ? 'Signature request in progress' : response?.envelope?.hasActiveEnvelope ? 'Envelope saved; signature request date is missing' : 'No active signature request'}</p>
+                <p>{response?.envelope?.hasActiveEnvelope && response.envelope.signatureCompletedDate ? 'Signature request completed'
+                  : response?.envelope?.hasIncompleteEnvelope ? 'Signature request in progress. Contact a System Admin if the saved envelope is incorrect.'
+                    : 'No active signature request'}</p>
                 <dl>
                   <div><dt>Signature request date</dt><dd>{formatPlanDate(response?.envelope?.signatureRequestDate)}</dd></div>
                   <div><dt>Signature completed date</dt><dd>{formatPlanDate(response?.envelope?.signatureCompletedDate)}</dd></div>

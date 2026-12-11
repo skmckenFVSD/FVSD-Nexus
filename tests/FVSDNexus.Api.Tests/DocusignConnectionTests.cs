@@ -54,6 +54,19 @@ public sealed class DocusignConnectionTests
     }
 
     [Theory]
+    [InlineData("\\n")]
+    [InlineData("\\r\\n")]
+    public void Jwt_key_accepts_literal_newline_escapes_from_secret_entry_forms(string lineEnding)
+    {
+        using var rsa = RSA.Create(2048);
+        var options = new DocusignOptions { ClientId = "integration", DesignatedUserId = "service-user",
+            PrivateKeyPem = rsa.ExportRSAPrivateKeyPem().ReplaceLineEndings(lineEnding) };
+        var jwt = DocusignConnection.BuildJwtAssertion(options, DateTimeOffset.UtcNow).Split('.');
+        Assert.True(rsa.VerifyData(Encoding.ASCII.GetBytes(jwt[0] + "." + jwt[1]),
+            WebEncoders.Base64UrlDecode(jwt[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+    }
+
+    [Theory]
     [InlineData("https://ca.docusign.net", true)]
     [InlineData("https://ca.docusign.net/", true)]
     [InlineData("https://na1.docusign.net", false)]

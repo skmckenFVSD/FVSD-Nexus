@@ -23,7 +23,7 @@ internal static class StudentPlanInterventionsPrintBlock
         {
             var introduction = table.AddRow();
             introduction[0].MergeRight = 4;
-            Style(introduction[0].AddParagraph(description), layout.BodyFontPoints - 1, false, Muted);
+            ModuleDescription(introduction[0].AddParagraph(description), layout);
         }
         var headings = table.AddRow();
         headings.Shading.Color = Color.Parse("#F2F8FA");
