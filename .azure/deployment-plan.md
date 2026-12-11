@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Validation in progress — Compose Plan and DocuSign release, 2026-12-11
+> **Status:** Validated
 
 Generated: 2026-08-25
 
@@ -1432,7 +1432,7 @@ This release records the end-of-day application baseline before output Builder w
 - [x] 7. Provision Preview — passed; read-only; infrastructure reconciliation is not applied
 - [x] 8. Build Verification — backend tests, frontend checks and production build pass; final licence-entry compatibility cases checked separately
 - [x] 9. Docker Build Context Validation — not applicable; existing .NET App Service
-- [ ] 10. Package Validation — fresh web ZIP; no key files/values packaged
+- [x] 10. Package Validation — fresh web ZIP inspected; no key files/PEM content packaged
 - [x] 11. Azure Policy Validation — existing Defender assignment only; Bicep build/lint pass
 - [x] 12. Aspire Post-Provisioning Checks — not applicable
 
@@ -1440,8 +1440,25 @@ This release records the end-of-day application baseline before output Builder w
 
 Application-only release to app-fvsd-insights-iwmpkez4 in rg-fvsd-insights-fvsd-insights-dev. The separate nexus-assistant service is not deployed. Production runs DOTNETCORE|10.0; Node 22.17.1 is a local frontend build tool and is not the deployed application runtime. Existing identities, resource names, runtime and service tier are preserved.
 
-Current checks: all 809 backend cases, including PEM newline compatibility, and 54 frontend checks pass. Production frontend build, npm audit (including dev dependencies), transitive NuGet vulnerability check, 72-page docs check and Bicep build/lint pass. Official upstream AZD schema validation and read-only provision preview pass; fresh package inspection remains in progress.
+Current checks: all 809 backend cases, including PEM newline compatibility, and 54 frontend checks pass. Production frontend build, npm audit (including dev dependencies), transitive NuGet vulnerability check, 72-page docs check and Bicep build/lint pass. Official upstream AZD schema validation and read-only provision preview pass; fresh package inspection passes.
 
-The app identity retains vault-scoped Key Vault Secrets User. Live metadata access initially failed with ForbiddenByRbac for the signed-in Subscription Owner. The user explicitly approved a temporary vault-scoped Key Vault Secrets Officer assignment to their own account (assignment 864e39b1-c11c-42fb-a22f-49d932014e66) for credential setup. Secret metadata listing now succeeds. DocuSign and PDFsharp secrets await secure operator entry; no key value is committed or printed. Remove only that temporary assignment after references resolve. Do not repeat the earlier policy-rejected scripted private-key transfer.
+The app identity retains vault-scoped Key Vault Secrets User. Live metadata access initially failed with ForbiddenByRbac for the signed-in Subscription Owner. The user explicitly approved a temporary vault-scoped Key Vault Secrets Officer assignment to their own account (assignment 864e39b1-c11c-42fb-a22f-49d932014e66) for credential setup. Secret metadata listing now succeeds. The operator entered all secrets. Both required App Service references are Resolved through the managed identity; no key value is committed or printed. The additional nexus-pdfsharp-loadlicense-key is retained but unused: nexus-pdfsharp-license-key matches the working local licence. Remove only that temporary assignment after references resolve. Do not repeat the earlier policy-rejected scripted private-key transfer.
 
 The project owner confirmed the first live local DocuSign send succeeded. DocuSign's audit trail shows an external ownership transfer to HR before invitations; there is no ownership-transfer operation in Nexus. Owner retention remains an external follow-up. No live envelope creation or signature request is part of release validation.
+
+Final validation proof (2026-12-11, before deployment):
+
+| Check | Result |
+|---|---|
+| Source checkpoint | GitHub main: 870721bc56babdd3f3934f18a60aecd2c47682e1 |
+| Backend | dotnet test tests/FVSDNexus.Api.Tests -c Release --no-restore: 809 passed |
+| Frontend | Production build and 54 node checks passed; Node 22.17.1 is build-only |
+| Dependencies/docs | npm audit including dev: zero vulnerabilities; NuGet transitive check: none known; docs guide rebuilt and 72 pages checked |
+| Schema | azure.yaml passes the current official Azure Developer CLI JSON schema |
+| Infrastructure preview | azd provision --preview --no-prompt passed; no create/delete actions. Existing telemetry/web reconciliation will not be applied |
+| Runtime/target | Existing DOTNETCORE 10.0 Linux App Service; one web deployment target in Canada Central; existing subscription/environment |
+| Static RBAC | infra/resources.bicep retains vault-scoped Key Vault Secrets User for the app identity; no app role expansion |
+| Secrets | DocuSign PEM and PDFsharp licence references both Resolved. Values entered by the operator; the blocked scripted private-key transfer was not retried |
+| Package | fvsd-insights-web-azddeploy-1797022393.zip; SHA-256 470c4c3efac9c4fcda764c86fc28b8078bec09b23100b2d36451e62f769c743b; 86 entries; eight JS/CSS assets fingerprinted; no secret-like files or PEM content |
+
+Deploy only this validated package with azd deploy web --from-package. Existing infrastructure and the nexus-assistant service remain unchanged. Enable DocuSign after the new code is deployed. Remove the specifically approved temporary operator grant after credential validation. Browser access host remains unavailable; production health, sign-in redirects and exact assets can be verified, while authenticated UI and final rendered signature placement remain user acceptance checks.
