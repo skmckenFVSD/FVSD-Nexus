@@ -9,6 +9,39 @@ namespace FVSDNexus.Api.Tests;
 public sealed class StudentPlanCommentsPrintTests
 {
     [Theory]
+    [InlineData(false, false)] [InlineData(false, true)]
+    [InlineData(true, false)] [InlineData(true, true)]
+    public void Commentary_follows_Complexity_on_a_new_page_and_attachments_follow_all_comments(bool compressed, bool inline)
+    {
+        var groups = StudentPlanBehaviourPlanPrintSamples.Commentary(inline);
+        Assert.Equal(["Strengths", "Behaviour Plan", StudentPlanCommentsPrintBlock.ModuleName, "Attachments"],
+            groups.SelectMany(group => group.Blocks).Select(block => block.Name));
+        var doc = StudentPlanPdfCompiler.BuildComposedBuilder(StudentPlanOpeningPageSamples.Create(0), compressed, groups, out var printed);
+        var ddl = DdlWriter.WriteToString(doc);
+        Assert.True(ddl.IndexOf("Complexity", StringComparison.Ordinal) < ddl.IndexOf("Commentary", StringComparison.Ordinal));
+        Assert.True(ddl.IndexOf("Commentary", StringComparison.Ordinal) < ddl.IndexOf("General Comments: Comment 1", StringComparison.Ordinal));
+        Assert.True(ddl.IndexOf("General Comments: Comment 1", StringComparison.Ordinal) < ddl.IndexOf("MISSING SAMPLE COMMENT", StringComparison.Ordinal));
+        Assert.Equal(inline, ddl.IndexOf("BEHAVIOUR ASSIGNED COMMENT", StringComparison.Ordinal) < ddl.IndexOf("Commentary", StringComparison.Ordinal));
+        var elements = doc.LastSection.Elements.Cast<DocumentObject>().ToArray();
+        var commentElements = printed.Single(block => block.Name == StudentPlanCommentsPrintBlock.ModuleName).Elements;
+        var start = Array.FindIndex(elements, element => commentElements.Contains(element));
+        Assert.True(start > 0);
+        Assert.IsType<PageBreak>(elements[start - 1]);
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void Collected_comments_require_a_page_start_despite_old_false_preferences(bool compressed)
+    {
+        var access = new DataverseAccessContext(true, Guid.NewGuid(), null, "teacher@example.test", null, "Teacher", "Teacher", false, true, false, null, null);
+        var comments = StudentPlanCommentsPrintSamples.Module(Guid.NewGuid(), StudentPlanCommentsPrintBlock.ModuleName, 6);
+        var plan = new StudentPlanModulesResponse(Guid.NewGuid(), "v1", StudentPlanOpeningPageSamples.Create(0).Details, [comments]);
+        var source = StudentPlanPdfSource.Create(access, null, false, Guid.NewGuid(), Guid.NewGuid(), plan,
+            new(null, null, Compressed: compressed, PageBreakOverrides: new Dictionary<Guid, bool> { [comments.Id] = false }));
+        Assert.Contains(comments.Id, source.PageBreakBeforeModuleIds);
+    }
+
+    [Theory]
     [InlineData(false, false, false)] [InlineData(false, false, true)]
     [InlineData(false, true, false)] [InlineData(false, true, true)]
     [InlineData(true, false, false)] [InlineData(true, false, true)]

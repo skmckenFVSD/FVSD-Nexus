@@ -12,6 +12,9 @@ public sealed record StudentPlanPrintLayout(double BodyFontPoints, double CellPa
     public static StudentPlanPrintLayout For(bool compressed) => compressed ? Compressed : Full;
     public static bool UsesLandscape(string moduleName) => moduleName is
         "Empower Reading" or "SHES Foundations" or "FMCS Foundations" or "RLNS Foundations" or "Mathematics";
+    public static bool RequiresPageBreak(string moduleName, bool behaviourIncluded = true) => UsesLandscape(moduleName)
+        || moduleName is "Behaviour Plan" or StudentPlanCommentsPrintBlock.ModuleName
+        || moduleName == StudentPlanReflectionTransitionPrintBlock.ModuleName && !behaviourIncluded;
     public const double SignatureHeightPoints = 42;
     public const double CommentHeightPoints = 38;
 }

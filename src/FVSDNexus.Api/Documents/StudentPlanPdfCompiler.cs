@@ -42,6 +42,7 @@ internal static class StudentPlanPdfCompiler
         var document = StudentPlanOpeningPage.Build(opening);
         StudentPlanDocumentProperties.Apply(document, opening, groups.SelectMany(group => group.Blocks).Select(block => block.Name));
         var printed = new List<StudentPlanPrintedBlock>();
+        var behaviourIncluded = groups.SelectMany(group => group.Blocks).Any(block => block.Name == "Behaviour Plan");
         if (groups.Any(group => group.Blocks.Count > 0))
         {
             var section = document.LastSection;
@@ -71,7 +72,8 @@ internal static class StudentPlanPdfCompiler
                 if (landscape || section.PageSetup.Orientation == Orientation.Landscape || includeContents && printed.Count == 0)
                     section = AddBodySection(document, opening, landscape);
                 else
-                    StartBodyBlock(section, firstBodyBlock: printed.Count == 0, compressed, block.BreakBefore, showGroupHeading);
+                    StartBodyBlock(section, firstBodyBlock: printed.Count == 0, compressed, block.BreakBefore, showGroupHeading,
+                        requiredBreak: StudentPlanPrintLayout.RequiresPageBreak(block.Name, behaviourIncluded));
                 var start = section.Elements.Count;
                 if (showGroupHeading) GroupHeading(section, grouping!);
                 var target = block.Append(section, StudentPlanPrintLayout.For(compressed));
@@ -104,12 +106,12 @@ internal static class StudentPlanPdfCompiler
         return section;
     }
 
-    internal static void StartBodyBlock(Section section, bool firstBodyBlock, bool compressed, bool requestedBreak, bool groupStarts = false)
+    internal static void StartBodyBlock(Section section, bool firstBodyBlock, bool compressed, bool requestedBreak, bool groupStarts = false, bool requiredBreak = false)
     {
         // The opening Student Details/Signatures block always ends its page,
         // including signature continuation pages. Compression only overrides
         // discretionary breaks between subsequent body modules.
-        if (firstBodyBlock || groupStarts || (!compressed && requestedBreak)) section.AddPageBreak();
+        if (firstBodyBlock || groupStarts || requiredBreak || (!compressed && requestedBreak)) section.AddPageBreak();
         // Place the previous block's ending space only when another block
         // follows in flow, avoiding a trailing spacer-only page at document end.
         else FlowBlockGap(section, StudentPlanPrintLayout.For(compressed));

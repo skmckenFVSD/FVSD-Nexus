@@ -2,6 +2,27 @@ namespace FVSDNexus.Api.Dataverse;
 
 public interface IDataverseAssessmentWorkspaceClient
 {
+    Task<StudentPlanReflectionTransitionResponse> GetStudentPlanReflectionTransitionAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
+        CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    Task<StudentPlanReflectionTransitionResponse> SaveStudentPlanReflectionTransitionAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
+        StudentReflectionTransitionInput command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    Task<StudentPlanBehaviourPlansResponse> GetStudentPlanBehaviourPlansAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
+        CancellationToken cancellationToken = default);
+    Task<StudentPlanBehaviourPlansResponse> SaveStudentPlanBehaviourPlanAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
+        StudentBehaviourPlanInput command, CancellationToken cancellationToken = default);
+    Task<StudentPlanBehaviourPlansResponse> ChangeStudentPlanCrisisManagementPlansAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
+        StudentCrisisManagementPlanChange command, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<StudentPlanCurriculumItem>> GetStudentPlanCurriculumAsync(
         DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper, Guid teacherSectionId,
         Guid studentId, Guid planId, string level, Guid? parentId, CancellationToken cancellationToken = default, Guid? curriculumId = null, int? grade = null);
@@ -533,6 +554,14 @@ public interface IDataverseAssessmentWorkspaceClient
         string eTag,
         CancellationToken cancellationToken = default);
 
+    Task<StudentPlanExternalTeamResponse> GetStudentPlanExternalTeamAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
+        CancellationToken cancellationToken = default) => throw new NotSupportedException("External team members are not configured.");
+
+    Task<StudentPlanExternalTeamResponse> ChangeStudentPlanExternalTeamAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
+        StudentPlanExternalTeamChange command, CancellationToken cancellationToken = default) => throw new NotSupportedException("External team members are not configured.");
+
     Task<IReadOnlyList<StudentPlanDocument>> GetStudentPlanDocumentsAsync(
         DataverseAccessContext accessContext,
         string? developmentRole,
@@ -546,6 +575,11 @@ public interface IDataverseAssessmentWorkspaceClient
         string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId,
         StudentPlanComposedDocument document, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("Saving composed plans is not configured.");
+
+    Task<StudentPlanDocument> UploadStudentPlanDocumentAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, Guid teacherSectionId, Guid studentId, Guid planId,
+        StudentPlanDocumentUpload document, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("Document uploads are not configured.");
 
     Task<StudentPlanDocumentContent> GetStudentPlanDocumentContentAsync(
         DataverseAccessContext accessContext,

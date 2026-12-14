@@ -183,7 +183,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
-if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-sample" or "--pdf-screeners-sample" or "--pdf-interventions-sample" or "--pdf-literacy-sample" or "--pdf-fmcs-sample" or "--pdf-rlns-sample" or "--pdf-mathematics-sample" or "--pdf-curriculum-sample" or "--pdf-orientation-sample" or "--pdf-catalog-sample" or "--pdf-orf-sample" or "--pdf-word-study-sample" or "--pdf-writing-snapshot-sample" or "--pdf-goals-sample" or "--pdf-strengths-sample" or "--pdf-comments-sample" or "--pdf-grouping-sample" or "--pdf-contents-sample" or "--pdf-date-filter-sample")
+if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-sample" or "--pdf-screeners-sample" or "--pdf-interventions-sample" or "--pdf-literacy-sample" or "--pdf-fmcs-sample" or "--pdf-rlns-sample" or "--pdf-mathematics-sample" or "--pdf-curriculum-sample" or "--pdf-orientation-sample" or "--pdf-catalog-sample" or "--pdf-orf-sample" or "--pdf-word-study-sample" or "--pdf-writing-snapshot-sample" or "--pdf-goals-sample" or "--pdf-strengths-sample" or "--pdf-comments-sample" or "--pdf-grouping-sample" or "--pdf-contents-sample" or "--pdf-date-filter-sample" or "--pdf-behaviour-sample" or "--pdf-reflection-sample")
 {
     if (!app.Environment.IsDevelopment() || !pdfRuntime.Licensed)
         throw new InvalidOperationException("Licensed PDF layout samples are available only in local development.");
@@ -193,6 +193,48 @@ if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-
     Directory.CreateDirectory(args[1]);
     foreach (var compressed in new[] { false, true })
     {
+        if (args[0] == "--pdf-reflection-sample")
+        {
+            foreach (var scenario in new[] { "with-behaviour-flow", "with-behaviour-break", "without-behaviour", "stress", "empty" })
+            foreach (var details in new[] { false, true })
+            {
+                var blocks = StudentPlanReflectionTransitionPrintSamples.Blocks(scenario.StartsWith("with-", StringComparison.Ordinal),
+                    scenario == "with-behaviour-break", details, scenario == "stress", scenario == "empty");
+                var proof = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, blocks);
+                var proofPath = Path.Combine(args[1], $"reflection-{(compressed ? "compressed" : "full")}-{scenario}-details-{details}.pdf");
+                await File.WriteAllBytesAsync(proofPath, proof.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = proofPath, bytes = proof.Content.Length }));
+            }
+            continue;
+        }
+        if (args[0] == "--pdf-behaviour-sample")
+        {
+            foreach (var inline in new[] { false, true })
+            {
+                var commentaryProof = StudentPlanPdfCompiler.RenderComposedBuilder(sample with { IncludeSignatures = signerCount > 0 },
+                    compressed, StudentPlanBehaviourPlanPrintSamples.Commentary(inline));
+                var commentaryPath = Path.Combine(args[1], $"commentary-{(compressed ? "compressed" : "full")}-inline-{inline}.pdf");
+                await File.WriteAllBytesAsync(commentaryPath, commentaryProof.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = commentaryPath, bytes = commentaryProof.Content.Length }));
+            }
+            foreach (var variant in new[] { "sample", "stress", "no-items", "empty" })
+            foreach (var details in new[] { false, true })
+            {
+                var behaviour = StudentPlanBehaviourPlanPrintSamples.Create(variant == "stress");
+                if (variant == "no-items") behaviour = behaviour with { BehaviourPlans = [behaviour.BehaviourPlans[0] with { CrisisManagementPlans = [] }] };
+                if (variant == "empty") behaviour = behaviour with { BehaviourPlans = [] };
+                StudentPlanBodyPrintBlock[] blocks = [
+                    new("Synthetic preceding module", false, (section, _) => section.AddParagraph("PRECEDING MODULE END")),
+                    new(StudentPlanBehaviourPlanPrintBlock.ModuleName, false,
+                        (section, layout) => StudentPlanBehaviourPlanPrintBlock.Append(section, behaviour, layout, details, "A shared plan for consistent support and agreed responses."))
+                ];
+                var proof = StudentPlanPdfCompiler.RenderBuilder(sample with { IncludeSignatures = signerCount > 0 }, compressed, blocks);
+                var proofPath = Path.Combine(args[1], $"behaviour-{(compressed ? "compressed" : "full")}-{variant}-details-{details}.pdf");
+                await File.WriteAllBytesAsync(proofPath, proof.Content);
+                Console.WriteLine(JsonSerializer.Serialize(new { path = proofPath, bytes = proof.Content.Length }));
+            }
+            continue;
+        }
         if (args[0] == "--pdf-date-filter-sample")
         {
             foreach (var (name, from, through) in new[] { ("full-year", 0, 9), ("fall", 1, 2), ("winter", 3, 4), ("february", 5, 5), ("may", 8, 8) })
@@ -2632,6 +2674,148 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
     catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
 });
 
+app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/external-team", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetStudentPlanExternalTeamAsync(access, role.ActiveRole, role.IsDeveloper,
+            teacherSectionId, studentId, planId, schoolYears.GetCurrentSchoolYear(context.User), cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/external-team/changes", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, StudentPlanExternalTeamChange command, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.ChangeStudentPlanExternalTeamAsync(access, role.ActiveRole, role.IsDeveloper,
+            teacherSectionId, studentId, planId, schoolYears.GetCurrentSchoolYear(context.User), command, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.Problem(title: exception.Message, statusCode: 400); }
+});
+
+app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/reflection-transition", async (
+    Guid teacherSectionId, Guid studentId, Guid planId,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetStudentPlanReflectionTransitionAsync(
+            accessContext, role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId,
+            schoolYears.GetCurrentSchoolYear(context.User), cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/reflection-transition/changes", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, StudentReflectionTransitionInput command,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.SaveStudentPlanReflectionTransitionAsync(accessContext, role.ActiveRole,
+            role.IsDeveloper, teacherSectionId, studentId, planId, schoolYears.GetCurrentSchoolYear(context.User), command, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
+});
+
+app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/behaviour-plans", async (
+    Guid teacherSectionId, Guid studentId, Guid planId,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetStudentPlanBehaviourPlansAsync(
+            accessContext, role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId,
+            schoolYears.GetCurrentSchoolYear(context.User), cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/behaviour-plans/changes", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, StudentBehaviourPlanInput command,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.SaveStudentPlanBehaviourPlanAsync(accessContext, role.ActiveRole,
+            role.IsDeveloper, teacherSectionId, studentId, planId, schoolYears.GetCurrentSchoolYear(context.User), command, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
+});
+
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/crisis-management-plans/changes", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, StudentCrisisManagementPlanChange command,
+    HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Student Program Plan access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.ChangeStudentPlanCrisisManagementPlansAsync(accessContext,
+            role.ActiveRole, role.IsDeveloper, teacherSectionId, studentId, planId,
+            schoolYears.GetCurrentSchoolYear(context.User), command, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
+    catch (ArgumentException exception) { return Results.BadRequest(new { title = exception.Message }); }
+});
+
 app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/goals", async (
     Guid teacherSectionId, Guid studentId, Guid planId,
     HttpContext context, IDataverseAccessContextClient accessContextClient,
@@ -3158,6 +3342,51 @@ app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stu
     }
 });
 
+app.MapPost("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/documents/upload", async (
+    Guid teacherSectionId, Guid studentId, Guid planId, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Student program plan access is not enabled for this user.", statusCode: 403);
+    if (context.Request.Headers["X-Nexus-Document-Upload"] != "true")
+        return Results.Problem(title: "Upload documents from Document Management within the selected IPP.", statusCode: 400);
+    try
+    {
+        var development = developmentRoles.GetContext(context);
+        // Verify assignment/student/IPP scope before buffering the attachment.
+        await assessments.GetStudentPlanModulesAsync(access, development.ActiveRole, development.IsDeveloper,
+            teacherSectionId, studentId, planId, cancellationToken);
+        if (!context.Request.HasFormContentType) throw new ArgumentException("Choose a document to upload.");
+        var form = await context.Request.ReadFormAsync(cancellationToken);
+        var file = form.Files.GetFile("file");
+        if (file is null || form.Files.Count != 1 || file.Length is < 1 or > StudentPlanDocumentUpload.MaxBytes)
+            throw new ArgumentException("Choose one non-empty document up to 20 MB.");
+        if (!Guid.TryParse(form["id"].FirstOrDefault(), out var id) || id == Guid.Empty)
+            throw new ArgumentException("Reopen Upload document and try again.");
+        using var buffer = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(buffer, cancellationToken);
+        var upload = StudentPlanDocumentUpload.Create(id, form["title"].FirstOrDefault(), form["description"].FirstOrDefault(),
+            file.FileName, buffer.ToArray());
+        return Results.Ok(await assessments.UploadStudentPlanDocumentAsync(access, development.ActiveRole, development.IsDeveloper,
+            teacherSectionId, studentId, planId, upload, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (ArgumentException exception) { return Results.Problem(title: exception.Message, statusCode: 400); }
+    catch (InvalidDataException) { return Results.Problem(title: "The document upload could not be read.", statusCode: 400); }
+    catch (HttpRequestException exception)
+    {
+        return Results.Problem(title: exception.StatusCode == System.Net.HttpStatusCode.Forbidden
+            ? "Your account does not have permission to attach documents to this IPP."
+            : exception.StatusCode == System.Net.HttpStatusCode.BadRequest
+                ? "Dataverse could not accept this attachment. Check the file type and your organisation's attachment size limit."
+                : "The document could not be uploaded. Try again; retrying this upload will not create a duplicate attachment.",
+            statusCode: exception.StatusCode == System.Net.HttpStatusCode.Forbidden ? 403 : 502);
+    }
+});
+
 app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/plans/{planId:guid}/documents", async (
     Guid teacherSectionId,
     Guid studentId,
@@ -3231,13 +3460,14 @@ app.MapGet("/api/class-assignments/teacher-sections/{teacherSectionId:guid}/stud
         context.Response.Headers.ContentSecurityPolicy =
             "default-src 'none'; frame-ancestors 'self';";
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        var mimeType = string.Equals(document.MimeType, "application/pdf", StringComparison.OrdinalIgnoreCase)
-            ? document.MimeType
-            : "application/pdf";
+        var pdf = string.Equals(document.MimeType, "application/pdf", StringComparison.OrdinalIgnoreCase);
+        // Only PDFs are displayed inline. Other note attachments download with
+        // their original names and types rather than being treated as PDFs.
+        var mimeType = pdf ? "application/pdf" : "application/octet-stream";
         return Results.File(
             document.Content,
             mimeType,
-            download ? document.FileName : null,
+            download || !pdf ? document.FileName : null,
             enableRangeProcessing: true);
     }
     catch (AssessmentWorkspaceAccessException exception)

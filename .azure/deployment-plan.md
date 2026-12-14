@@ -1476,3 +1476,14 @@ Final validation proof (2026-12-11, before deployment):
 | Scope | Existing web application only; no infrastructure provisioning, schema migration, assistant deployment or live signature request |
 
 Browser access host remains unavailable. Authenticated Azure feature workflows, cloud DocuSign sending and final rendered signature placement remain user acceptance checks; successful health and reference checks do not establish those workflows. DocuSign's external HR ownership transfer remains a vendor follow-up.
+
+
+### GitHub-only checkpoint - 2026-12-14
+
+The project owner requested a daily source checkpoint and explicitly deferred Azure deployment. This entry records local validation and GitHub publication only; the December 11 deployment proof above remains the last recorded Azure release.
+
+Scope: Behaviour Plan with ordered Crisis Management Plan items; Reflection and Transition with one-record-per-IPP enforcement; matching native PDF builders and conditional Reflection pagination; Complexity/Commentary ordering; Document Management uploads and structured Note classification; external team contacts with Add as signatory; Student Details header and shared scrolling refinements. Behaviour Plan awaits executive review. DocuSign ownership policy and signed-document retrieval/classification remain deferred.
+
+Validation: 936 backend tests and 60 frontend tests pass, along with the production frontend build and 72-page documentation check. Twenty synthetic Reflection PDF proofs passed content/pagination checks and rendered-page review. Backend Release verification is recorded in the dated stable tag. No live signature request or student-data mutation is part of checkpoint validation. The GitHub commit and annotated `stable-2026-12-14` tag identify the source baseline.
+
+No Azure package, deployment, provisioning, vault change or ownership-transfer action is part of this checkpoint.

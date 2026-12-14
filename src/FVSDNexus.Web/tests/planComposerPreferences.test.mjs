@@ -71,3 +71,14 @@ test('corrupt, ambiguous and unsupported saved data fails without partial applic
   saved.modules[ids[3]].wordSnapshotsAtEnd = true
   assert.throws(() => readComposerPreferences(saved), /could not be read/)
 })
+
+
+test('Reflection preferences retain the discretionary break for the next plan while current print context can force it', () => {
+  const reflection = { id: ids[7], name: 'Reflection and Transition', compiledPageBreak: true }
+  const state = { ...defaults(), pageBreakOverrides: { [ids[7]]: false }, detailsOverrides: { [ids[7]]: false } }
+  const saved = captureComposerPreferences([reflection], state)
+  assert.equal(saved.modules[ids[7]].pageBreak, false)
+  const recalled = recallComposerPreferences([reflection], readComposerPreferences(saved))
+  assert.equal(recalled.pageBreakOverrides[ids[7]], false)
+  assert.equal(recalled.detailsOverrides[ids[7]], false)
+})

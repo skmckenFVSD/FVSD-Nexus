@@ -121,7 +121,7 @@ internal static class StudentPlanCurriculumRichColumns
             row.Height = height;
             row.HeightRule = RowHeightRule.Exactly;
             row.TopPadding = row.BottomPadding = 0;
-            for (var col = 0; col < 3; col++)
+            for (var col = 0; col < table.Columns.Count; col++)
             {
                 row[col].Borders.Top.Width = 0;
                 row[col].Borders.Bottom.Width = line == count - 1 ? .5 : 0;

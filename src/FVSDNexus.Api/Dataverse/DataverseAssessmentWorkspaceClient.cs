@@ -3838,20 +3838,15 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
                 continue;
             }
 
-            if (!string.Equals(mimeType, "application/pdf", StringComparison.OrdinalIgnoreCase)
-                && !fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
+            var metadata = StudentPlanDocumentMetadata.Read(ReadString(row, "notetext"));
             documents.Add(new StudentPlanDocument(
                 id.Value,
                 ReadString(row, "subject") ?? fileName,
-                ReadString(row, "notetext"),
+                metadata.Description,
                 fileName,
                 mimeType,
                 ReadInteger(row, "filesize"),
-                ReadDateTimeOffset(row, "modifiedon")));
+                ReadDateTimeOffset(row, "modifiedon"), metadata.Kind));
         }
 
         return documents

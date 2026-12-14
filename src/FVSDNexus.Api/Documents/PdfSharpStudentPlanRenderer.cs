@@ -73,6 +73,24 @@ public sealed class PdfSharpStudentPlanRenderer(PdfSharpRuntime runtime, IDatave
                     (section, layout) => StudentPlanStrengthsPrintBlock.Append(section, strengths, layout,
                         source.ShowDetails(module.Id), module.FrontFacingDescription));
             }
+            else if (module.Name == StudentPlanReflectionTransitionPrintBlock.ModuleName)
+            {
+                var reflection = await assessments.GetStudentPlanReflectionTransitionAsync(source.AccessContext, source.DevelopmentRole,
+                    source.IsDeveloper, source.TeacherSectionId, source.StudentId, source.Plan.PlanId,
+                    source.Plan.Details.SchoolYear, cancellationToken);
+                block = new(module.Name, source.PageBreakBeforeModuleIds.Contains(module.Id),
+                    (section, layout) => StudentPlanReflectionTransitionPrintBlock.Append(section, reflection, layout,
+                        source.ShowDetails(module.Id), module.FrontFacingDescription));
+            }
+            else if (module.Name == StudentPlanBehaviourPlanPrintBlock.ModuleName)
+            {
+                var behaviour = await assessments.GetStudentPlanBehaviourPlansAsync(source.AccessContext, source.DevelopmentRole,
+                    source.IsDeveloper, source.TeacherSectionId, source.StudentId, source.Plan.PlanId,
+                    source.Plan.Details.SchoolYear, cancellationToken);
+                block = new(module.Name, true,
+                    (section, layout) => StudentPlanBehaviourPlanPrintBlock.Append(section, behaviour, layout,
+                        source.ShowDetails(module.Id), module.FrontFacingDescription));
+            }
             else if (module.Name == StudentPlanGoalsPrintBlock.ModuleName)
             {
                 var goals = await assessments.GetStudentPlanGoalsAsync(source.AccessContext, source.DevelopmentRole,

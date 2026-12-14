@@ -9,7 +9,7 @@ audience: [architects, developers, leadership]
 owner: Scott McKenzie
 tags: [nexus, nexus/architecture, nexus/ipp]
 aliases: [PDF generation, Document generation, Compiled documents]
-updated: 2026-12-11
+updated: 2026-12-14
 related: ["[[architecture/README]]", "[[capabilities/ipp/README]]"]
 ---
 
@@ -474,3 +474,12 @@ The delegated writer creates `annotations` with `annotationid`, `subject`, `note
 Title/filename use `Student Name - IEP (MMMM d, yyyy)` and `.pdf`, with safe bounded filename characters. Note text contains Requested By from the actual signed-in full-name claims, Composed with the same Alberta local timestamp as the PDF, and Modules with the exact PDF Keywords. Metadata is server-derived; uploaded filenames and client-supplied titles/descriptions are ignored. Saving temporarily disables composer mutations and preferences. Save is also blocked while month changes are debouncing, the current option set differs from the ready preview, or the composition has already been saved. Status/errors stay in the PDF footer. No sign-in navigation is triggered by a background save.
 
 Validation: 719 backend and 54 frontend tests passed, with the API Release build, TypeScript and production web build. Seventeen new backend cases verify authenticated preview-to-save transport without rerendering, exact byte hashes, requester/assignment/plan/version/expiry binding, filename safety, Alberta midnight and daylight-saving dates, standard Note payload/relationship, retry-stable IDs and a synthetic lost Dataverse response. Rejected anonymous, out-of-scope, stale, forged, missing and altered uploads invoke no write. Frontend transport tests verify the exact Blob/receipt, version headers and actionable errors. No live student Note was created during automated validation; signed-in browser saving remains for local review.
+
+
+### Complexity modules and Document Management - December 14, 2026
+
+Behaviour Plan and Reflection and Transition now have delegated Dataverse readers, collapsed rich-text forms and native print builders. Behaviour Plan includes ordered Crisis Management Plan items and always starts a page. Reflection has one record per IPP, prints the same narrative field styles without crisis content, and offers Details to omit blanks or include placeholders. Reflection's page break is discretionary only when Behaviour Plan is included; otherwise the compiler and preview source require it in both layouts, regardless of client overrides. Group headings, contents, comments placement and the shared flow gap remain owned by the compiler. Commentary follows Complexity; collected Comments always starts a page, while assigned inline comments flow after their parent module.
+
+**Document Management** replaces Exported Plans. Staff can attach supported files to the standard Dataverse Note entity with a required title, optional description and a 20 MB application limit. PDFs preview inline; other types download. A structured trailing marker in Note text classifies new uploads, and the UI strips it from descriptions. Unmarked Notes retain the composed category for legacy compatibility. Classification is not authorization or evidence of signing. DocuSign retrieval and signed-marker handling remain a separately deferred integration task.
+
+The December 14 local validation includes 936 backend tests, 60 frontend tests, the production frontend build, the 72-page documentation check and 20 Reflection PDF proofs checked for content and pagination with rendered-page review. The earlier Behaviour proofs also cover long four-column crisis content. Staff guide screenshots and executive acceptance of Behaviour Plan remain outstanding. This is a GitHub checkpoint only; no Azure deployment is requested or performed for it. Detailed field, naming and concurrency rules are in [the IPP capability](../capabilities/ipp/README.md).

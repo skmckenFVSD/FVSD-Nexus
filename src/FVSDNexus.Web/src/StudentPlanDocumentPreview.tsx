@@ -61,7 +61,7 @@ export function StudentPlanDocumentPreview({ id, endpoint, planVersion, excluded
       const saved = await saveComposedPlan(endpoint, planVersion, state.pdf, state.composition, controller.signal)
       if (!controller.signal.aborted) {
         setSaveState({ busy: false, composition: state.composition })
-        onNotify?.({ tone: 'success', message: `Saved ${saved.fileName}. Available in Exported Plans.` })
+        onNotify?.({ tone: 'success', message: `Saved ${saved.fileName}. Available in Document Management.` })
       }
     } catch (error) {
       if (!controller.signal.aborted) {

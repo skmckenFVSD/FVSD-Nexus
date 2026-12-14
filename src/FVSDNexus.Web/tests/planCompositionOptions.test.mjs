@@ -7,6 +7,26 @@ const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.Scri
 const { pageBreakControl, commentsInlineControl, detailsControl, goalSupplementControl, selectedComposerModules, writingSnapshotPlacementControl, writingSnapshotWordPlacementControl } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
 const module = { id: 'strengths', name: 'Strengths', compiledPageBreak: true }
 
+test('Behaviour Plan has Print and Details only, with a mandatory page start in both layouts', () => {
+  const behaviour = { id: 'behaviour', name: 'Behaviour Plan', compiledPageBreak: false }
+  for (const compressed of [false, true]) {
+    const pageBreak = pageBreakControl(behaviour, true, compressed, { behaviour: false })
+    assert.equal(pageBreak.visible, false)
+    assert.equal(pageBreak.disabled, true)
+    assert.equal(pageBreak.selected, true)
+    assert.equal(detailsControl(behaviour, true, {}).visible, true)
+    assert.equal(detailsControl(behaviour, true, {}).selected, true)
+    assert.equal(detailsControl(behaviour, true, { behaviour: false }).selected, false)
+    assert.match(detailsControl(behaviour, true, {}).tooltip, /Hide blank Behaviour Plan fields/)
+    assert.match(detailsControl(behaviour, true, { behaviour: false }).tooltip, /placeholders/)
+    assert.equal(goalSupplementControl(behaviour, true, 'objective', true).visible, false)
+    assert.equal(goalSupplementControl(behaviour, true, 'curriculum', true).visible, false)
+    assert.equal(commentsInlineControl(behaviour, true, true).visible, false)
+    assert.equal(writingSnapshotPlacementControl(behaviour, true, true).visible, false)
+  }
+  assert.equal(detailsControl(behaviour, false, {}).visible, false)
+})
+
 test('Strengths Details defaults on and controls Areas for Improvement only', () => {
   assert.equal(detailsControl(module, true, {}).visible, true)
   assert.equal(detailsControl(module, true, {}).selected, true)
@@ -155,9 +175,15 @@ test('Comments inline placement suppresses its page split and keeps Details inde
   assert.equal(commentsInlineControl(module, true, true).visible, false)
   for (const compressed of [false, true]) {
     const split = pageBreakControl(comments, true, compressed, { comments: true }, true)
+    assert.equal(split.visible, false)
     assert.equal(split.selected, false)
     assert.equal(split.disabled, true)
     assert.match(split.tooltip, /suppressed/)
+    const collected = pageBreakControl(comments, true, compressed, { comments: false }, false)
+    assert.equal(collected.visible, false)
+    assert.equal(collected.selected, true)
+    assert.equal(collected.disabled, true)
+    assert.match(collected.tooltip, /always starts on a new page/)
   }
   assert.equal(pageBreakControl(comments, true, false, { comments: true }, false).selected, true)
   assert.equal(detailsControl(comments, true, {}).selected, true)
@@ -165,4 +191,38 @@ test('Comments inline placement suppresses its page split and keeps Details inde
   assert.match(detailsControl(comments, true, {}).tooltip, /inline and collected comments/)
   assert.equal(detailsControl(comments, false, {}).visible, false)
   assert.equal(pageBreakControl(module, true, false, {}, true).selected, true)
+})
+
+
+test('Reflection details follow Behaviour placeholders without Crisis controls', () => {
+  const reflection = { id: 'reflection', name: 'Reflection and Transition' }
+  assert.equal(detailsControl(reflection, true, {}).visible, true)
+  assert.equal(detailsControl(reflection, true, {}).selected, true)
+  assert.match(detailsControl(reflection, true, {}).tooltip, /Hide blank Reflection/)
+  assert.equal(detailsControl(reflection, true, { reflection: false }).selected, false)
+  assert.match(detailsControl(reflection, true, { reflection: false }).tooltip, /placeholders for blank fields/)
+  assert.equal(detailsControl(reflection, false, {}).visible, false)
+  assert.equal(goalSupplementControl(reflection, true, 'curriculum', true).visible, false)
+})
+
+test('Reflection page split becomes mandatory when Behaviour is absent or excluded and returns to its optional choice', () => {
+  const reflection = { id: 'reflection', name: 'Reflection and Transition', compiledPageBreak: false }
+  for (const compressed of [false, true]) {
+    for (const override of [false, true]) {
+      const locked = pageBreakControl(reflection, true, compressed, { reflection: override }, false, false)
+      assert.equal(locked.visible, true)
+      assert.equal(locked.disabled, true)
+      assert.equal(locked.selected, true)
+      assert.match(locked.tooltip, /Behaviour Plan is not included/)
+      const optional = pageBreakControl(reflection, true, compressed, { reflection: override }, false, true)
+      assert.equal(optional.visible, true)
+      assert.equal(optional.disabled, compressed)
+      assert.equal(optional.selected, override)
+      assert.equal(pageBreakControl(reflection, false, compressed, {}, false, false).visible, false)
+    }
+  }
+  assert.equal(pageBreakControl(reflection, true, false, {}, false, true).selected, false)
+  assert.equal(pageBreakControl({ ...reflection, compiledPageBreak: true }, true, false, {}, false, true).selected, true)
+  assert.equal(pageBreakControl(reflection, true, false, { reflection: false }, false, false).selected, true)
+  assert.equal(pageBreakControl(reflection, true, false, { reflection: false }, false, true).selected, false)
 })

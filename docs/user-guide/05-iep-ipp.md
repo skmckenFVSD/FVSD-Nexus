@@ -9,7 +9,7 @@ audience: [teachers, school-administration, student-support]
 owner: Scott McKenzie
 tags: [nexus, nexus/user-guide, nexus/ipp]
 aliases: [IEP / IPP guide, Guide chapter 5]
-updated: 2026-12-11
+updated: 2026-12-14
 related: ["[[capabilities/ipp/README]]", "[[decisions/adr/0006-modular-annual-student-plans]]", "[[user-guide/03-class-assignments]]"]
 chapter: IEP / IPP annual plans
 order: 5
@@ -67,7 +67,7 @@ Open a module from the navigator to work in it. Each module records its own evid
 
 | Module | What you record | Action |
 |---|---|---|
-| **Student Details** | Attendance for each reporting period | **Update attendance** |
+| **Student Details** | Consent, support and attendance for each reporting period | **Update Consent and Support** / **Update Attendance** |
 | **Screener Results** | Nothing: screener results appear automatically from assessment records | View only |
 | **Oral Reading Fluency (ORF)** | Level of reading and words correct per minute, with the change from the previous result | **Add ORF result** |
 | **Word Study** | Words Their Way starting and finishing stage and skill for each term | **Add Word Study record** |
@@ -77,7 +77,9 @@ Open a module from the navigator to work in it. Each module records its own evid
 | **Teacher Comment and Next Steps** | Comments and next steps for a plan section | **Add comment** |
 | **Student Conditions and Coding** | Conditions for the primary SPED category and up to three additional categories | **Update coding and conditions** |
 | **Intervention Focus** | Interventions: curriculum, section, type, start date, interventionist and outcome | **Add intervention** |
-| **Signatures** | Signature recipients and their routing order | **Add signature** |
+| **Behaviour Plan** | Dates and rich-text behaviour support sections, with Crisis Management Plan items | **Add Behaviour Plan** |
+| **Reflection and Transition** | Successes, effective strategies, ongoing support, recommendations and transition planning | **Add Reflection and Transition Plan** (only when no plan exists) |
+| **Signatures** | Signature recipients and their routing order | **Manage signatures** |
 
 > [!NOTE]
 > Attendance is entered as a whole-number percentage for each period. Leave a period blank when no value is available yet.
@@ -85,11 +87,27 @@ Open a module from the navigator to work in it. Each module records its own evid
 > [!TIP]
 > In **Writing Snapshot**, you can exclude a snapshot from the compiled document. It stays in the plan as evidence but is not printed.
 
+## 🧭 Behaviour, reflection and transition
+
+**Behaviour Plan** and **Reflection and Transition** appear under **Complexity**. Open a saved plan with **View** or **Edit**. The rich-text sections start collapsed each time you open a form; select a section heading to expand it. Collapsing a section preserves your unsaved text. Previous school-year plans are available to view.
+
+In a saved Behaviour Plan, the **Crisis Management Plan** section provides **Add Plan Item**. Each item opens in a separate form above the Behaviour Plan and contains Behaviour, Trigger, Effective strategy and Effective consequences. Use the arrows to change presentation order. Deleting an item requires confirmation and does not renumber the other items.
+
+There is only one Reflection and Transition Plan per IPP. Its Add button disappears once a record exists.
+
+In **Compose Plan**, **Details** includes blank fields with placeholders when on and omits blank fields when off. Behaviour Plan always starts a new page. Reflection and Transition has an optional page break when Behaviour Plan is included for printing; when Behaviour Plan is absent or excluded, Reflection's break is required and locked on in both Full and Compressed layouts. Optional breaks are suppressed in Compressed layout.
+
+## 👥 External team members
+
+On **Student Details**, select **Manage external team**, then **Add member**. Choose an eligible external user or enter Full Name and Email Address manually, and select their role. External team members are contacts for the IPP; they are managed separately from plan modules.
+
+From a saved member's **View** or **Edit** form, **Add as signatory** opens the signature form with the member's name and email filled in. The role defaults to **Specialist**, and signing order defaults to the highest current order plus one. Review the fields and save the signature separately.
+
 ## ✍️ Manage signatures
 
 The **Signatures** module lists everyone who needs to sign or receive the plan, in routing order.
 
-1. Open the **Signatures** module and select **Add signature**.
+1. On **Student Details**, select **Manage signatures**, then **Add signature**.
 2. Choose the **Recipient Type** and **Signatory Role**, then enter the **Signatory Name** and **Signatory Email**.
 3. Set the **Signatory Order**. It controls the DocuSign routing order.
 4. Save the recipient. The card shows its order, **Status**, and the **Requested** and **Signed** dates.
@@ -101,17 +119,19 @@ An existing envelope without a **Signature completed date** blocks another signa
 > [!IMPORTANT]
 > Enter and check parent or guardian contact details carefully. **Routing order is locked after signature requests begin.**
 
-## 📄 Find compiled documents
+## 📄 Manage documents
 
-1. In the plan, select **Exported Plans** to open the **Annual plan files** panel.
-2. Select a document to preview it.
-3. Select **Download PDF** to download a copy.
+1. In the plan, select **Document Management**.
+2. Use the category filter to find composed plans or uploaded documents.
+3. Select a PDF to preview it, then **Download PDF** to download a copy. Other supported attachments are available to download.
+
+To attach another document, select **Upload document** beside **Close**. Enter a required **Title**, an optional **Description**, and choose one file up to 20 MB. Save the upload to attach it to the selected IPP. New uploads appear in the Uploaded category. Existing unmarked documents remain in Composed; the category does not establish whether a PDF has been signed.
 
 To request signatures, select **Get Signatures** beside Download PDF. Review the selected filename, sender, recipients, signing order and messages. Check that the names and signature areas in the PDF match those recipients, then select **Send Signatures**. Opening the review does not send a request. After confirmed sending, Nexus saves the envelope and request dates and locks another request until completion.
 
 If sending is interrupted, retry from the same review to recover its retained envelope. Do not start a separate request. Sending currently requires the connected DocuSign sender to match your signed-in account; individual-user and Principal fallback configuration is needed for other staff.
 
-To create an exported plan, open **Compose Plan**, check the preview and select **Save to Plan**. The PDF is attached to the current IPP and appears in **Exported Plans**.
+To create an exported plan, open **Compose Plan**, check the preview and select **Save to Plan**. The PDF is attached to the current IPP and appears in **Document Management**.
 
 > [!NOTE]
 > The **Save** button inside the PDF viewer saves a local copy to your computer. It may suggest the filename `content.pdf`; enter a recognisable filename before saving. Saving from the viewer does not update the document attached to the IPP. Use **Save to Plan** in **Compose Plan** to attach a newly composed version.

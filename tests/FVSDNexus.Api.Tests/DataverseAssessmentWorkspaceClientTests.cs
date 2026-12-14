@@ -562,7 +562,7 @@ public sealed class DataverseAssessmentWorkspaceClientTests
     }
 
     [Fact]
-    public void Student_plan_documents_include_only_pdf_notes_and_sort_newest_first()
+    public void Student_plan_documents_include_all_file_notes_and_sort_newest_first()
     {
         using var document = JsonDocument.Parse("""
             {
@@ -598,11 +598,13 @@ public sealed class DataverseAssessmentWorkspaceClientTests
 
         var documents = DataverseAssessmentWorkspaceClient.ParseStudentPlanDocuments(document.RootElement);
 
-        Assert.Equal(2, documents.Count);
-        Assert.Equal("current.pdf", documents[0].FileName);
-        Assert.Equal("Current IEP export", documents[0].Title);
-        Assert.Equal(2400, documents[0].FileSize);
-        Assert.Equal("earlier.pdf", documents[1].FileName);
+        Assert.Equal(3, documents.Count);
+        Assert.Equal("note.txt", documents[0].FileName);
+        Assert.Equal("current.pdf", documents[1].FileName);
+        Assert.Equal("Current IEP export", documents[1].Title);
+        Assert.Equal(2400, documents[1].FileSize);
+        Assert.Equal("earlier.pdf", documents[2].FileName);
+        Assert.All(documents, document => Assert.Equal("composed", document.DocumentKind));
     }
 
     [Fact]

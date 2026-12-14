@@ -49,7 +49,7 @@ public sealed record StudentPlanPdfSource(
     public IReadOnlySet<Guid> PageBreakBeforeModuleIds => IncludedModules
         .Where(module => module.Name is not ("Student Details" or "Signatures")
             && !(CommentsInline && module.Name == StudentPlanCommentsPrintBlock.ModuleName)
-            && (StudentPlanPrintLayout.UsesLandscape(module.Name) || (!Compressed
+            && (StudentPlanPrintLayout.RequiresPageBreak(module.Name, IncludedModules.Any(item => item.Name == "Behaviour Plan")) || (!Compressed
                 && (PageBreakOverrides?.TryGetValue(module.Id, out var enabled) == true ? enabled : module.CompiledPageBreak))))
         .Select(module => module.Id).ToHashSet();
     // The opening document section contains two independently selected modules.

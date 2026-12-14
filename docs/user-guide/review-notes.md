@@ -9,7 +9,7 @@ audience: [maintainers]
 owner: Scott McKenzie
 tags: [nexus, nexus/user-guide]
 aliases: [Guide review notes]
-updated: 2026-12-11
+updated: 2026-12-14
 related: ["[[user-guide/README]]", "[[standards/writing-guide-topics]]"]
 publish: false
 ---
@@ -35,7 +35,7 @@ The November 2026 draft was written from the `main` branch code (commit `3a955e7
 7. **Removing a plan module.** The guide says selecting an included module in **Manage modules** removes it. Confirm the exact interaction.
 8. **Module table.** Mathematics and FMCS Foundations are described together. Confirm the actions and whether SHES or RLNS Foundations modules should be listed.
 9. **Recipient types.** The Signatures topic does not list recipient types. Add them (the Education Framework guide listed Needs to Sign, In Person Signer, Receives a Copy and Needs to View) if they are unchanged.
-10. **Compiled documents.** Updated December 11 for **Compose Plan**, **Save to Plan** and **Exported Plans**. The obsolete **Request document** action has been removed. The guide explains that the PDF viewer's **Save** creates a local copy, may default to `content.pdf` and does not update the attached IPP Note. Capture the current interface before publishing.
+10. **Compiled documents.** Updated December 14 for **Compose Plan**, **Save to Plan**, **Document Management**, uploads, Behaviour/Reflection and external team contacts. Behaviour Plan still needs executive review; signed-document retrieval and classification remain deferred. The obsolete **Request document** action has been removed. The guide explains that the PDF viewer's **Save** creates a local copy, may default to `content.pdf` and does not update the attached IPP Note. Capture the current interface before publishing.
 
 ## 🖼️ Screenshots to capture
 

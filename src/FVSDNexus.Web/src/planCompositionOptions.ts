@@ -28,6 +28,18 @@ export function writingSnapshotWordPlacementControl(module: PrintModule, include
 
 export function detailsControl(module: PrintModule, included: boolean, overrides: Record<string, boolean>) {
   const selected = overrides[module.id] ?? true
+  if (module.name === 'Reflection and Transition') return {
+    visible: included, selected,
+    accessibleLabel: 'Include blank Reflection and Transition fields with placeholders',
+    tooltip: selected ? 'Hide blank Reflection and Transition fields.'
+      : 'Show all Reflection and Transition fields, including placeholders for blank fields.',
+  }
+  if (module.name === 'Behaviour Plan') return {
+    visible: included, selected,
+    accessibleLabel: 'Include blank Behaviour Plan fields with placeholders',
+    tooltip: selected ? 'Hide blank Behaviour Plan fields. Crisis Management Plan items and their placeholders stay included.'
+      : 'Show all Behaviour Plan fields, including placeholders for blank fields. Crisis Management Plan items stay included.',
+  }
   if (module.name === commentsModule) return {
     visible: included, selected,
     accessibleLabel: 'Include Additional Observations for Comments and Next Steps',
@@ -77,20 +89,26 @@ export function commentsInlineControl(module: PrintModule, included: boolean, se
     visible: included && module.name === commentsModule, selected,
     accessibleLabel: 'Place section-assigned Comments inline after their sections',
     tooltip: selected ? 'Return assigned comments to the Comments and Next Steps block.'
-      : 'Place assigned comments directly after their printed sections. General Comments and comments for unprinted sections stay in the Comments block.',
+      : 'Place assigned comments directly after their printed sections. General Comments and comments for unprinted sections stay on a separate page in the Comments block.',
   }
 }
 
-export function pageBreakControl(module: PrintModule, included: boolean, compressed: boolean, overrides: Record<string, boolean>, commentsInline = false) {
+export function pageBreakControl(module: PrintModule, included: boolean, compressed: boolean, overrides: Record<string, boolean>, commentsInline = false, behaviourIncluded = true) {
   const locked = module.name === 'Signatures'
+  const behaviour = module.name === 'Behaviour Plan'
+  const reflectionRequiresBreak = module.name === 'Reflection and Transition' && !behaviourIncluded
+  const comments = module.name === commentsModule
   const inline = module.name === commentsModule && commentsInline
   const landscape = landscapeModules.includes(module.name)
-  const selected = !inline && (landscape || (!locked && (overrides[module.id] ?? module.compiledPageBreak ?? false)))
+  const selected = !inline && (landscape || behaviour || reflectionRequiresBreak || comments || (!locked && (overrides[module.id] ?? module.compiledPageBreak ?? false)))
   return {
-    visible: included && module.name !== 'Student Details',
-    disabled: locked || landscape || compressed || inline,
+    visible: included && module.name !== 'Student Details' && !behaviour && !comments,
+    disabled: locked || landscape || behaviour || reflectionRequiresBreak || comments || compressed || inline,
     selected,
-    tooltip: inline ? 'Page breaks are suppressed while Comments are inline. Comments flow naturally after their sections.'
+    tooltip: reflectionRequiresBreak ? 'Reflection and Transition must start on a new page in Full and Compressed layouts when Behaviour Plan is not included.'
+      : behaviour ? 'Behaviour Plan always starts on a new page in Full and Compressed layouts.'
+      : inline ? 'Page breaks are suppressed for assigned inline comments. The remaining Comments block starts on a separate page.'
+      : comments ? 'The Comments block always starts on a new page in Full and Compressed layouts.'
       : locked ? 'Signatures stays with Student Details on the opening page. Page break is locked off.'
       : landscape ? `${module.name} starts on a landscape page. This page break is required in Full and Compressed layouts.`
       : compressed ? 'Page breaks are disabled in Compressed layout. Switch to Full to change this option.'

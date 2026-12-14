@@ -14,13 +14,13 @@ public sealed partial class DataverseAssessmentWorkspaceClient
     }
 
     internal async Task<StudentPlanDocument> SaveComposedNoteAsync(Guid planId, StudentPlanComposedDocument document,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string mimeType = "application/pdf")
     {
         var existing = await FindComposedNoteAsync(planId, document.Id, cancellationToken);
         if (existing is not null) return existing;
         try
         {
-            await CreateRecordAsync("annotations", BuildComposedNotePayload(planId, document), "annotationid", cancellationToken);
+            await CreateRecordAsync("annotations", BuildComposedNotePayload(planId, document, mimeType), "annotationid", cancellationToken);
         }
         catch (HttpRequestException)
         {
@@ -30,7 +30,8 @@ public sealed partial class DataverseAssessmentWorkspaceClient
             if (existing is not null) return existing;
             throw;
         }
-        return new(document.Id, document.Title, document.Description, document.FileName, "application/pdf", document.Content.Length, null);
+        var metadata = StudentPlanDocumentMetadata.Read(document.Description);
+        return new(document.Id, document.Title, metadata.Description, document.FileName, mimeType, document.Content.Length, null, metadata.Kind);
     }
 
     private async Task<StudentPlanDocument?> FindComposedNoteAsync(Guid planId, Guid noteId, CancellationToken cancellationToken)
@@ -40,14 +41,14 @@ public sealed partial class DataverseAssessmentWorkspaceClient
         return ParseStudentPlanDocuments(response.RootElement).SingleOrDefault();
     }
 
-    internal static Dictionary<string, object?> BuildComposedNotePayload(Guid planId, StudentPlanComposedDocument document) => new()
+    internal static Dictionary<string, object?> BuildComposedNotePayload(Guid planId, StudentPlanComposedDocument document, string mimeType = "application/pdf") => new()
     {
         ["annotationid"] = document.Id,
         ["subject"] = document.Title,
         ["notetext"] = document.Description,
         ["isdocument"] = true,
         ["filename"] = document.FileName,
-        ["mimetype"] = "application/pdf",
+        ["mimetype"] = mimeType,
         ["documentbody"] = Convert.ToBase64String(document.Content),
         ["objectid_fvsd_studentipp@odata.bind"] = $"/fvsd_studentipps({planId:D})",
     };

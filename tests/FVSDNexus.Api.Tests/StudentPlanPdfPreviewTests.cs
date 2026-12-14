@@ -163,6 +163,38 @@ public sealed class StudentPlanPdfPreviewTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Behaviour_page_start_is_required_even_when_the_client_requests_no_break(bool compressed)
+    {
+        var behaviour = Module(1) with { Name = "Behaviour Plan", CompiledPageBreak = false };
+        var plan = Plan(behaviour, Module(2));
+        var source = Source(plan, new(null, null, Compressed: compressed,
+            PageBreakOverrides: new Dictionary<Guid, bool> { [behaviour.Id] = false }));
+        Assert.Contains(behaviour.Id, source.PageBreakBeforeModuleIds);
+        Assert.Empty(Source(plan, new([behaviour.Id], null, Compressed: compressed)).PageBreakBeforeModuleIds);
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void Reflection_requires_a_break_only_when_behaviour_is_not_included_and_restores_the_saved_override(bool compressed)
+    {
+        var behaviour = Module(1) with { Name = "Behaviour Plan" };
+        var reflection = Module(2) with { Name = "Reflection and Transition", CompiledPageBreak = false };
+        var plan = Plan(behaviour, reflection);
+        var options = new StudentPlanPreviewOptions(null, null, Compressed: compressed,
+            PageBreakOverrides: new Dictionary<Guid, bool> { [reflection.Id] = false });
+        Assert.DoesNotContain(reflection.Id, Source(plan, options).PageBreakBeforeModuleIds);
+        Assert.Contains(reflection.Id, Source(plan, options with { ExcludedModuleIds = [behaviour.Id] }).PageBreakBeforeModuleIds);
+        Assert.DoesNotContain(reflection.Id, Source(plan, options with { ExcludedModuleIds = [reflection.Id] }).PageBreakBeforeModuleIds);
+        Assert.DoesNotContain(reflection.Id, Source(plan, options).PageBreakBeforeModuleIds);
+        var absent = Source(Plan(reflection, behaviour with { Selected = false }), options);
+        Assert.Contains(reflection.Id, absent.PageBreakBeforeModuleIds);
+        var requested = options with { PageBreakOverrides = new Dictionary<Guid, bool> { [reflection.Id] = true } };
+        Assert.Equal(!compressed, Source(plan, requested).PageBreakBeforeModuleIds.Contains(reflection.Id));
+    }
+
     [Fact]
     public void Page_break_overrides_reject_out_of_scope_and_locked_modules()
     {

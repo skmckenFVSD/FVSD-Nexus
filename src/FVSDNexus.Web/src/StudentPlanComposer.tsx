@@ -50,6 +50,7 @@ export function StudentPlanComposer({ id, studentName, schoolYear, modules: avai
   const [previewMonthRange, setPreviewMonthRange] = useState<PlanMonthRange>(() => ({ ...fullPlanMonthRange }))
   const excludedModules = modules.filter(module => module.name !== 'Student Details' && excludedIds.has(module.id))
   const includedCount = modules.length - excludedModules.length
+  const behaviourIncluded = modules.some(module => module.name === 'Behaviour Plan' && !excludedIds.has(module.id))
   const [preferencesBusy, setPreferencesBusy] = useState<'save' | 'recall' | null>(null)
   const [notification, setNotification] = useState<PlanComposerNotice | null>(null)
   const preferencesRequest = useRef<AbortController | null>(null)
@@ -198,7 +199,7 @@ export function StudentPlanComposer({ id, studentName, schoolYear, modules: avai
         <div className="ipp-compose-module-list">
           {modules.map(module => {
             const included = module.name === 'Student Details' || !excludedIds.has(module.id)
-            const pageBreak = pageBreakControl(module, included, compressed, pageBreakOverrides, commentsInline)
+            const pageBreak = pageBreakControl(module, included, compressed, pageBreakOverrides, commentsInline, behaviourIncluded)
             const details = detailsControl(module, included, detailsOverrides)
             const inline = commentsInlineControl(module, included, commentsInline)
             const placement = writingSnapshotPlacementControl(module, included, writingSnapshotsAtEnd)

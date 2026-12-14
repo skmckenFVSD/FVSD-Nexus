@@ -35,12 +35,19 @@ import {
   Target,
   Trash2,
   UserRound,
+  Upload,
   X,
 } from 'lucide-react'
 import type { IppPreviewContext } from './IppPreview'
-import { Button } from './components/ui'
+import { Button, Notice } from './components/ui'
+import { StudentPlanDocumentUpload } from './StudentPlanDocumentUpload'
+import { filterPlanDocuments, planDocumentCategories, planDocumentKindLabel } from './planDocumentCategories'
+import type { PlanDocumentFilter } from './planDocumentCategories'
 import { StudentPlanComposer } from './StudentPlanComposer'
 import { StudentPlanGoals } from './StudentPlanGoals'
+import { StudentPlanBehaviourPlans } from './StudentPlanBehaviourPlans'
+import { StudentPlanReflectionTransition } from './StudentPlanReflectionTransition'
+import { StudentPlanExternalTeamMembers } from './StudentPlanExternalTeamMembers'
 import { StudentPlanSignatureRequest } from './StudentPlanSignatureRequest'
 import { StudentPlanStrengths } from './StudentPlanStrengths'
 import { groupPlanModules } from './planModuleGroups'
@@ -177,6 +184,9 @@ type StudentPlanSignatureCommand = {
   allowComments: boolean
   designatedInPersonAccount: boolean
 }
+
+type StudentPlanSignaturePrefill = Pick<StudentPlanSignatureCommand, 'signatoryName' | 'signatoryEmail'>
+  & Partial<Pick<StudentPlanSignatureCommand, 'signatoryRole' | 'signatoryOrder'>>
 
 type StudentPlanScreenerResult = {
   assessmentType: string
@@ -579,6 +589,7 @@ type StudentPlanDocument = {
   mimeType: string
   fileSize?: number | null
   modifiedOn?: string | null
+  documentKind?: string | null
 }
 
 type ProblemDetails = {
@@ -725,6 +736,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const [signatureOptionsError, setSignatureOptionsError] = useState<string | null>(null)
   const [signatureDialogOpen, setSignatureDialogOpen] = useState(false)
   const [editingSignature, setEditingSignature] = useState<StudentPlanSignatureRecord | null>(null)
+  const [signaturePrefill, setSignaturePrefill] = useState<StudentPlanSignaturePrefill | null>(null)
   const [excludedExportModuleIds, setExcludedExportModuleIds] = useState<Set<string>>(() => new Set())
   const [notesAfterSectionModuleIds, setNotesAfterSectionModuleIds] = useState<Set<string>>(() => new Set())
   const [documentRail, setDocumentRail] = useState<'exports' | null>(null)
@@ -732,6 +744,8 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   const composeDialogId = useId()
   const documentsOpen = documentRail !== null
   const [documents, setDocuments] = useState<StudentPlanDocument[]>([])
+  const documentPlanScope = useRef(planId)
+  documentPlanScope.current = planId
   const [documentsLoading, setDocumentsLoading] = useState(false)
   const [documentsError, setDocumentsError] = useState<string | null>(null)
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
@@ -824,6 +838,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     setSignatureOptionsError(null)
     setSignatureDialogOpen(false)
     setEditingSignature(null)
+    setSignaturePrefill(null)
     setExcludedExportModuleIds(new Set())
     setNotesAfterSectionModuleIds(new Set())
     setDocumentRail(null)
@@ -858,7 +873,8 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   useEffect(() => {
     if (!isOpeningSection) setSignatureManagerOpen(false)
   }, [isOpeningSection])
-  const activeModuleDescription = activeModule
+  const activeModuleDescription = activeModule?.name === 'Reflection and Transition'
+    && normalizePlanDescription(activeModule.frontFacingDescription || activeModule.description).trim() === activeModule.name ? '' : activeModule
     ? normalizePlanDescription(activeModule.frontFacingDescription || activeModule.description)
     : ''
   const teacherCommentSectionOptions = selectedModules.filter((module) => !new Set([
@@ -1199,7 +1215,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     } catch (requestError) {
       setDocumentsError(requestError instanceof Error
         ? requestError.message
-        : 'Exported documents could not be loaded.')
+        : 'Documents could not be loaded.')
     } finally {
       setDocumentsLoading(false)
     }
@@ -1302,10 +1318,25 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
     }
   }
 
-  const openSignatureDialog = (signature: StudentPlanSignatureRecord | null) => {
+  const openSignatureDialog = (signature: StudentPlanSignatureRecord | null,
+    prefill: StudentPlanSignaturePrefill | null = null) => {
     setEditingSignature(signature)
+    setSignaturePrefill(prefill)
     setSignatureDialogOpen(true)
     if (!signatureOptions) void loadSignatureOptions().catch(() => undefined)
+  }
+
+  const addExternalTeamSignatory = async (contact: { fullName: string; emailAddress: string }) => {
+    if (!planId) throw new Error('Open the annual plan before adding a signatory.')
+    const scope = moduleScope
+    const response = await fetch(`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/signatures`,
+      { credentials: 'include' })
+    if (!response.ok) throw new Error(await readError(response))
+    const current = await response.json() as StudentPlanSignaturesResponse
+    if (scope !== moduleScopeRef.current) return
+    setSignatures(current)
+    const order = Math.max(0, ...current.signatures.map(signature => signature.signatoryOrder)) + 1
+    openSignatureDialog(null, { signatoryName: contact.fullName, signatoryEmail: contact.emailAddress, signatoryRole: 4, signatoryOrder: order })
   }
 
   const saveSignature = async (
@@ -2014,7 +2045,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               aria-expanded={documentRail === 'exports'} aria-controls={documentRailId}
               onClick={documentRail === 'exports' ? closeDocuments : openDocuments}
             >
-              Exported Plans
+              Document Management
             </Button>
           </div>
         </div>
@@ -2191,6 +2222,10 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
                   onUpdateConsentSupport={() => setConsentSupportDialogOpen(true)}
                 />
               </section> : null}
+              {studentDetailsModule && planId ? <StudentPlanExternalTeamMembers
+                key={`${context.teacherSectionId}:${context.studentId}:${planId}`}
+                onAddSignatory={addExternalTeamSignatory}
+                baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} /> : null}
               {signaturesModule ? <section className="ipp-opening-section ipp-opening-signatures" aria-labelledby="ipp-opening-signatures-heading">
                 <PlanSectionHeader title="Signatures" titleId="ipp-opening-signatures-heading" icon={<Signature size={20} aria-hidden="true" />} description={normalizePlanDescription(signaturesModule.frontFacingDescription || signaturesModule.description)} action={!signatureManagerVisible ? <Button ref={manageSignaturesButtonRef} variant="secondary" size="small" icon={<Signature size={16} aria-hidden="true" />} aria-expanded={false} onClick={() => setSignatureManagerOpen(true)}>Manage signatures</Button> : null} />
                 <SignaturesDocument
@@ -2285,6 +2320,10 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
               loading={codingLoading}
               error={codingError}
             />
+          ) : activeModule.name === 'Reflection and Transition' ? (
+            <StudentPlanReflectionTransition key={`${context.teacherSectionId}:${context.studentId}:${planId}`} baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} />
+          ) : activeModule.name === 'Behaviour Plan' ? (
+            <StudentPlanBehaviourPlans key={`${context.teacherSectionId}:${context.studentId}:${planId}`} baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} />
           ) : activeModule.name === 'Strengths' ? (
             <StudentPlanStrengths key={`${context.teacherSectionId}:${context.studentId}:${planId}`} baseUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}`} />
           ) : activeModule.name === 'Goals and Objectives' ? (
@@ -2314,7 +2353,8 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       ) : null}
 
       {documentRail === 'exports' ? (
-        <CompiledDocumentsPanel
+        <DocumentManagementPanel
+          key={planId}
           id={documentRailId}
           documents={documents}
           loading={documentsLoading}
@@ -2326,6 +2366,12 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
           onRefresh={() => void loadDocuments()}
           onClose={closeDocuments}
           contentUrl={documentContentUrl}
+          uploadUrl={`/api/class-assignments/teacher-sections/${context.teacherSectionId}/students/${context.studentId}/plans/${planId}/documents/upload`}
+          onUploaded={document => {
+            if (documentPlanScope.current !== planId) return
+            setDocuments(current => [document, ...current.filter(item => item.id !== document.id)])
+            setDocumentsError(null)
+          }}
         />
       ) : null}
       </div>
@@ -2360,6 +2406,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
       {signatureDialogOpen ? (
         <SignatureDialog
           signature={editingSignature}
+          prefill={signaturePrefill}
           existingDesignatedName={signatures?.signatures.find((signer) => signer.designatedInPersonAccount && signer.id !== editingSignature?.id)?.signatoryName ?? null}
           options={signatureOptions}
           optionsLoading={signatureOptionsLoading}
@@ -2368,6 +2415,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
           onClose={() => {
             setSignatureDialogOpen(false)
             setEditingSignature(null)
+            setSignaturePrefill(null)
           }}
           onSave={saveSignature}
           onDelete={deleteSignature}
@@ -2459,7 +2507,7 @@ export function IppWorkspace({ context, onBackToClassAssignment, backLabel = 'Cl
   )
 }
 
-function CompiledDocumentsPanel({
+function DocumentManagementPanel({
   id,
   documents,
   loading,
@@ -2471,6 +2519,8 @@ function CompiledDocumentsPanel({
   contentUrl,
   signatureState,
   onRequestSignatures,
+  uploadUrl,
+  onUploaded,
 }: {
   id: string
   documents: StudentPlanDocument[]
@@ -2483,56 +2533,85 @@ function CompiledDocumentsPanel({
   contentUrl: (documentId: string, download: boolean) => string
   signatureState: StudentPlanSignaturesResponse | null
   onRequestSignatures: () => void
+  uploadUrl: string
+  onUploaded: (document: StudentPlanDocument) => void
 }) {
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [uploadNotice, setUploadNotice] = useState('')
+  const [documentFilter, setDocumentFilter] = useState<PlanDocumentFilter>('all')
+  const filteredDocuments = filterPlanDocuments(documents, documentFilter)
+  useEffect(() => {
+    if (!uploadNotice) return
+    const timer = window.setTimeout(() => setUploadNotice(''), 5000)
+    return () => window.clearTimeout(timer)
+  }, [uploadNotice])
   const selectedDocument = documents.find((document) => document.id === selectedDocumentId) ?? null
+  const isPdf = selectedDocument?.mimeType.toLowerCase() === 'application/pdf'
   const signatureSendDisabledReason = signatureState?.envelope?.hasIncompleteEnvelope
     ? 'A signature request is already in progress. Check its status or contact a System Admin if the saved envelope is incorrect.'
     : !signatureState ? 'Signature request eligibility has not been loaded.'
       : !signatureState.canSendForSignature ? signatureState.signatureReadinessIssues.join(' ') : undefined
   const selectedDocumentDownloadUrl = selectedDocument
-    ? `https://fvsdef.crm3.dynamics.com/WebResources/fvsd_ippnotedownload?data=${encodeURIComponent(selectedDocument.id.replaceAll('{', '').replaceAll('}', '').trim())}`
+    ? isPdf ? `https://fvsdef.crm3.dynamics.com/WebResources/fvsd_ippnotedownload?data=${encodeURIComponent(selectedDocument.id.replaceAll('{', '').replaceAll('}', '').trim())}`
+      : contentUrl(selectedDocument.id, true)
     : null
 
   return (
-    <aside id={id} className="ipp-documents-panel ipp-no-print" aria-label="Compiled IEP and IPP documents">
+    <aside id={id} className="ipp-documents-panel ipp-no-print" aria-label="Document Management">
       <header>
         <div>
           <span>Annual plan files</span>
-          <h3>{selectedDocument ? selectedDocument.fileName : 'Exported documents'}</h3>
+          <h3>{selectedDocument ? selectedDocument.fileName : 'Document Management'}</h3>
         </div>
-        <Button variant="ghost" size="small" aria-label="Close exported documents" icon={<X size={16} aria-hidden="true" />} onClick={onClose} />
+        <Button variant="ghost" size="small" aria-label="Close Document Management" icon={<X size={16} aria-hidden="true" />} onClick={onClose} />
+        {uploadNotice ? <Notice tone="success" className="ipp-document-upload-notice" action={
+          <Button variant="ghost" size="small" aria-label="Dismiss upload notification" icon={<X size={16} />} onClick={() => setUploadNotice('')} />
+        }>{uploadNotice}</Notice> : null}
       </header>
 
-      <div className="ipp-documents-panel-body">
+      <div className={`ipp-documents-panel-body${selectedDocument ? '' : ' ipp-document-management-list'}`}>
+        {!selectedDocument ? <div className="ipp-document-filter" role="group" aria-label="Filter documents">
+          <label htmlFor={`${id}-filter`}>Show</label>
+          <select id={`${id}-filter`} value={documentFilter} onChange={event => setDocumentFilter(event.target.value as PlanDocumentFilter)}>
+            {planDocumentCategories.map(category => <option key={category.value} value={category.value}>
+              {category.label} ({filterPlanDocuments(documents, category.value).length})
+            </option>)}
+          </select>
+        </div> : null}
         {selectedDocument ? (
           <div className="ipp-document-viewer">
             <div className="ipp-document-viewer-toolbar">
               <Button variant="secondary" size="small" icon={<ArrowLeft size={16} aria-hidden="true" />} onClick={() => onSelect(null)}>All documents</Button>
               <span>{selectedDocument.fileName}</span>
             </div>
-            <iframe
+            {isPdf ? <iframe
               src={contentUrl(selectedDocument.id, false)}
               title={`Preview ${selectedDocument.fileName}`}
-            />
+            /> : <div className="ipp-documents-state ipp-document-download-state">
+              <DocumentFileIcon fileName={selectedDocument.fileName} mimeType={selectedDocument.mimeType} />
+              <strong>{selectedDocument.title || selectedDocument.fileName}</strong>
+              {selectedDocument.description ? <span>{selectedDocument.description}</span> : null}
+              <span>Download this document to open it in its application.</span>
+            </div>}
           </div>
         ) : loading ? (
-          <div className="ipp-documents-state"><RefreshCw className="spin" size={22} /><strong>Loading compiled documents…</strong></div>
+          <div className="ipp-documents-state"><RefreshCw className="spin" size={22} /><strong>Loading documents…</strong></div>
         ) : error ? (
           <div className="ipp-documents-state error">
             <CircleAlert size={22} />
-            <strong>Exported documents could not be loaded.</strong>
+            <strong>Documents could not be loaded.</strong>
             <span>{error}</span>
             <Button variant="secondary" size="small" icon={<RefreshCw size={16} aria-hidden="true" />} onClick={onRefresh}>Try again</Button>
           </div>
-        ) : documents.length === 0 ? (
+        ) : filteredDocuments.length === 0 ? (
           <div className="ipp-documents-state">
             <Files size={25} />
-            <strong>No compiled documents yet</strong>
-            <span>PDF exports created for this annual plan will appear here.</span>
+            <strong>{documents.length ? 'No documents match this filter' : 'No documents yet'}</strong>
+            <span>{documents.length ? 'Choose another document category to see the other files.' : 'Upload a document or save a composed plan to see it here.'}</span>
           </div>
         ) : (
           <div className="ipp-document-gallery" role="list">
-            {documents.map((document) => (
+            {filteredDocuments.map((document) => (
               <button
                 type="button"
                 className="ipp-document-card"
@@ -2543,6 +2622,8 @@ function CompiledDocumentsPanel({
                 <DocumentFileIcon fileName={document.fileName} mimeType={document.mimeType} />
                 <span className="ipp-document-card-copy">
                   <strong>{document.fileName}</strong>
+                  <small>{planDocumentKindLabel(document)}</small>
+                  {document.title && document.title !== document.fileName && document.title !== document.fileName.replace(/\.[^.]+$/, '') ? <span>{document.title}</span> : null}
                   {document.description ? <span>{document.description}</span> : null}
                 </span>
               </button>
@@ -2560,16 +2641,20 @@ function CompiledDocumentsPanel({
             target="_blank"
             rel="noreferrer"
           >
-            <Download size={16} /> Download PDF
+            <Download size={16} /> {isPdf ? 'Download PDF' : 'Download document'}
           </a>
-          <Button variant="primary" size="small" disabled={!signatureState?.canSendForSignature}
+          {isPdf ? <Button variant="primary" size="small" disabled={!signatureState?.canSendForSignature}
             onClick={onRequestSignatures}
             title={signatureSendDisabledReason}
-            icon={<Signature size={16} aria-hidden="true" />}>Get Signatures</Button>
+            icon={<Signature size={16} aria-hidden="true" />}>Get Signatures</Button> : null}
           </>
         ) : null}
+        <Button variant="primary" size="small" icon={<Upload size={16} />} onClick={() => setUploadOpen(true)}>Upload Document</Button>
         <Button variant="secondary" size="small" onClick={onClose}>Close</Button>
       </footer>
+      {uploadOpen ? <StudentPlanDocumentUpload endpoint={uploadUrl} onClose={() => setUploadOpen(false)} onSaved={document => {
+        onUploaded(document); setDocumentFilter('uploaded'); setUploadOpen(false); setUploadNotice(`Uploaded ${document.fileName}.`)
+      }} /> : null}
     </aside>
   )
 }
@@ -2641,9 +2726,9 @@ function StudentDetailsDocument({ context, details, onUpdateAttendance, onUpdate
       </dl>
       <section className="ipp-attendance" aria-labelledby="ipp-consent-support-title">
         <div className="ipp-attendance-heading">
-          <h4 id="ipp-consent-support-title">Consent and support</h4>
+          <h4 id="ipp-consent-support-title">Consent and Support</h4>
           <Button variant="secondary" size="small" className="ipp-no-print" icon={<PencilLine size={16} aria-hidden="true" />} onClick={onUpdateConsentSupport}>
-            Update consent and support
+            Update Consent and Support
           </Button>
         </div>
         <dl className="ipp-student-detail-rows">
@@ -2657,7 +2742,7 @@ function StudentDetailsDocument({ context, details, onUpdateAttendance, onUpdate
         <div className="ipp-attendance-heading">
           <h4 id="ipp-attendance-title">Attendance</h4>
           <Button variant="secondary" size="small" className="ipp-no-print" icon={<PencilLine size={16} aria-hidden="true" />} onClick={onUpdateAttendance}>
-            Update attendance
+            Update Attendance
           </Button>
         </div>
         <div className="ipp-attendance-grid">
@@ -3512,8 +3597,9 @@ function AttendanceDialog({ details, onClose, onSave }: {
   )
 }
 
-function SignatureDialog({ signature, existingDesignatedName, options, optionsLoading, optionsError, onRetryOptions, onClose, onSave, onDelete }: {
+function SignatureDialog({ signature, prefill, existingDesignatedName, options, optionsLoading, optionsError, onRetryOptions, onClose, onSave, onDelete }: {
   signature: StudentPlanSignatureRecord | null
+  prefill: StudentPlanSignaturePrefill | null
   existingDesignatedName: string | null
   options: StudentPlanSignatureOptionsResponse | null
   optionsLoading: boolean
@@ -3525,10 +3611,10 @@ function SignatureDialog({ signature, existingDesignatedName, options, optionsLo
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [recipientType, setRecipientType] = useState(signature?.recipientType ?? 1)
-  const [signatoryRole, setSignatoryRole] = useState(signature?.signatoryRole ?? 1)
-  const [signatoryName, setSignatoryName] = useState(signature?.signatoryName ?? '')
-  const [signatoryEmail, setSignatoryEmail] = useState(signature?.signatoryEmail ?? '')
-  const [signatoryOrder, setSignatoryOrder] = useState(String(signature?.signatoryOrder ?? 1))
+  const [signatoryRole, setSignatoryRole] = useState(signature?.signatoryRole ?? prefill?.signatoryRole ?? 1)
+  const [signatoryName, setSignatoryName] = useState(signature?.signatoryName ?? prefill?.signatoryName ?? '')
+  const [signatoryEmail, setSignatoryEmail] = useState(signature?.signatoryEmail ?? prefill?.signatoryEmail ?? '')
+  const [signatoryOrder, setSignatoryOrder] = useState(String(signature?.signatoryOrder ?? prefill?.signatoryOrder ?? 1))
   const [allowComments, setAllowComments] = useState(signature?.allowComments ?? true)
   const [designatedInPersonAccount, setDesignatedInPersonAccount] = useState(signature?.designatedInPersonAccount ?? false)
   const canDesignate = signatoryRole === 2 || signatoryRole === 3

@@ -610,7 +610,8 @@ public sealed record StudentPlanDocument(
     string FileName,
     string MimeType,
     int? FileSize,
-    DateTimeOffset? ModifiedOn);
+    DateTimeOffset? ModifiedOn,
+    string DocumentKind = "composed");
 
 public sealed record StudentPlanDocumentContent(
     Guid Id,
