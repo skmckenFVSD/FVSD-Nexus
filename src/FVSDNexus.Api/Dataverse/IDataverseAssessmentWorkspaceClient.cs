@@ -2,6 +2,9 @@ namespace FVSDNexus.Api.Dataverse;
 
 public interface IDataverseAssessmentWorkspaceClient
 {
+    Task<AssessmentTestingMatrixResponse> GetAssessmentTestingMatrixAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid schoolId, string schoolYear, CancellationToken cancellationToken = default);
     Task<StudentPlanReflectionTransitionResponse> GetStudentPlanReflectionTransitionAsync(
         DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
         Guid teacherSectionId, Guid studentId, Guid planId, string currentSchoolYear,
@@ -55,7 +58,7 @@ public interface IDataverseAssessmentWorkspaceClient
     Task<StudentScreenersDashboard> GetStudentScreenersDashboardAsync(
         DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
         Guid? schoolId, string? sectionGroup, string? courseNumber, Guid? teacherId,
-        int period, string schoolYear, CancellationToken cancellationToken = default);
+        int period, string schoolYear, string? assessmentType = null, CancellationToken cancellationToken = default);
 
     Task<AssessmentWorkspaceContext> GetWorkspaceContextAsync(
         DataverseAccessContext accessContext,
@@ -92,6 +95,11 @@ public interface IDataverseAssessmentWorkspaceClient
         Guid teacherSectionId,
         Guid studentId,
         CancellationToken cancellationToken = default);
+
+    Task<StudentAssessmentHistoryResponse> GetAssessmentHistoryAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, string focusArea, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
 
     Task<IReadOnlyList<StudentPlanHistoryRecord>> GetStudentPlansAsync(
         DataverseAccessContext accessContext,
@@ -684,6 +692,7 @@ public interface IDataverseAssessmentWorkspaceClient
         Guid teacherSectionId,
         Guid studentId,
         Guid assessmentId,
+        string currentSchoolYear,
         string? eTag,
         CancellationToken cancellationToken = default);
     Task<StudentPlanStrengthsResponse> GetStudentPlanStrengthsAsync(

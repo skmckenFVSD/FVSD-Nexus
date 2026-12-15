@@ -1,0 +1,23 @@
+{
+  "name": "nexus-visual-review",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node --experimental-strip-types capture.mjs",
+    "check:filter-help": "node check-filter-help.mjs",
+    "check:assessment-history": "node check-assessment-history.mjs",
+    "check:assessment-modal": "node check-assessment-modal.mjs",
+    "check:assessment-governance": "node check-assessment-governance.mjs",
+    "check:assessment-help": "node check-assessment-help.mjs",
+    "check:screeners-landing": "node check-screeners-landing.mjs",
+    "check:administration-filters": "node check-administration-filters.mjs",
+    "check:testing-schedule": "node check-testing-schedule.mjs",
+    "check:screener-windows": "node check-screener-windows.mjs",
+    "check:student-review": "node check-student-screener-review.mjs",
+    "check:matrix-dashboard": "node check-matrix-dashboard.mjs",
+    "check:copilot-hybrid": "node check-copilot-hybrid.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

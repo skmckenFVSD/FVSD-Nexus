@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "draft": true,
+  "updated": "2026-12-15",
+  "topics": [
+    {
+      "id": "start-here",
+      "title": "Start here",
+      "chapter": "Getting started",
+      "source": "01-getting-started.md",
+      "sourceHash": "60f7c496fe67c5aa5ab0e53336de1891a2eead87cf97c82ed7800bd6668449e2"
+    },
+    {
+      "id": "sign-in",
+      "title": "Sign in",
+      "chapter": "Getting started",
+      "source": "01-getting-started.md",
+      "sourceHash": "60f7c496fe67c5aa5ab0e53336de1891a2eead87cf97c82ed7800bd6668449e2"
+    },
+    {
+      "id": "find-your-way-around",
+      "title": "Find your way around",
+      "chapter": "Getting started",
+      "source": "01-getting-started.md",
+      "sourceHash": "60f7c496fe67c5aa5ab0e53336de1891a2eead87cf97c82ed7800bd6668449e2"
+    },
+    {
+      "id": "your-role-and-what-you-see",
+      "title": "Your role and what you see",
+      "chapter": "Getting started",
+      "source": "01-getting-started.md",
+      "sourceHash": "60f7c496fe67c5aa5ab0e53336de1891a2eead87cf97c82ed7800bd6668449e2"
+    },
+    {
+      "id": "open-the-overview",
+      "title": "Open the Overview",
+      "chapter": "Leadership analytics",
+      "source": "02-leadership-analytics.md",
+      "sourceHash": "1654f68155283a7d50913ba343c1150493e8c4772c068da2f690f3dea7159f86"
+    },
+    {
+      "id": "set-the-analysis-context",
+      "title": "Set the analysis context",
+      "chapter": "Leadership analytics",
+      "source": "02-leadership-analytics.md",
+      "sourceHash": "1654f68155283a7d50913ba343c1150493e8c4772c068da2f690f3dea7159f86"
+    },
+    {
+      "id": "choose-the-focus-area-and-assessment-group",
+      "title": "Choose the focus area and assessment group",
+      "chapter": "Leadership analytics",
+      "source": "02-leadership-analytics.md",
+      "sourceHash": "1654f68155283a7d50913ba343c1150493e8c4772c068da2f690f3dea7159f86"
+    },
+    {
+      "id": "read-what-needs-our-attention",
+      "title": "Read “What needs our attention?”",
+      "chapter": "Leadership analytics",
+      "source": "02-leadership-analytics.md",
+      "sourceHash": "1654f68155283a7d50913ba343c1150493e8c4772c068da2f690f3dea7159f86"
+    },
+    {
+      "id": "compare-schools-in-the-matrix",
+      "title": "Compare schools in the matrix",
+      "chapter": "Leadership analytics",
+      "source": "02-leadership-analytics.md",
+      "sourceHash": "1654f68155283a7d50913ba343c1150493e8c4772c068da2f690f3dea7159f86"
+    },
+    {
+      "id": "read-the-charts",
+      "title": "Read the charts",
+      "chapter": "Leadership analytics",
+      "source": "02-leadership-analytics.md",
+      "sourceHash": "1654f68155283a7d50913ba343c1150493e8c4772c068da2f690f3dea7159f86"
+    },
+    {
+      "id": "find-your-class",
+      "title": "Find your class",
+      "chapter": "Students and classes",
+      "source": "03-class-assignments.md",
+      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+    },
+    {
+      "id": "class-assignment-filters",
+      "title": "Class Assignment filters",
+      "chapter": "Students and classes",
+      "source": "03-class-assignments.md",
+      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+    },
+    {
+      "id": "what-each-section-group-shows",
+      "title": "What each section group shows",
+      "chapter": "Students and classes",
+      "source": "03-class-assignments.md",
+      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+    },
+    {
+      "id": "open-a-student",
+      "title": "Open a student",
+      "chapter": "Students and classes",
+      "source": "03-class-assignments.md",
+      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+    },
+    {
+      "id": "reset-or-change-filters",
+      "title": "Reset or change filters",
+      "chapter": "Students and classes",
+      "source": "03-class-assignments.md",
+      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+    },
+    {
+      "id": "reconnect-microsoft-services",
+      "title": "Reconnect Microsoft services",
+      "chapter": "Students and classes",
+      "source": "03-class-assignments.md",
+      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+    },
+    {
+      "id": "student-screeners-dashboard",
+      "title": "Student Screeners dashboard",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "student-screeners-filters",
+      "title": "Student Screeners filters",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "read-a-students-assessment-history",
+      "title": "Read a student's assessment history",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "add-a-tosrec-assessment",
+      "title": "Add a TOSREC assessment",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "edit-an-assessment",
+      "title": "Edit an assessment",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "delete-an-assessment",
+      "title": "Delete an assessment",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "check-assessment-completion",
+      "title": "Check assessment completion",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "tosrec-assessment-guidance",
+      "title": "TOSREC assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "toswrf-assessment-guidance",
+      "title": "TOSWRF assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "towre-assessment-guidance",
+      "title": "TOWRE assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "ctopp-assessment-guidance",
+      "title": "CTOPP assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "lens-assessment-guidance",
+      "title": "LeNS assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "adlof-assessment-guidance",
+      "title": "ADLOF assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "nlm-assessment-guidance",
+      "title": "NLM assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "celf-p-assessment-guidance",
+      "title": "CELF-P assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "wrat-5-assessment-guidance",
+      "title": "WRAT-5 assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "pnsa-assessment-guidance",
+      "title": "PNSA assessment guidance",
+      "chapter": "Recording assessments",
+      "source": "04-assessments.md",
+      "sourceHash": "bca44c7f1ed45bf8c9e7379bbfec1eb341b50ada9e20169437592d023bfa90df"
+    },
+    {
+      "id": "open-a-students-plan-history",
+      "title": "Open a student's plan history",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "create-this-years-annual-plan",
+      "title": "Create this year's annual plan",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "choose-the-plan-modules",
+      "title": "Choose the plan modules",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "record-evidence-in-plan-sections",
+      "title": "Record evidence in plan sections",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "behaviour-reflection-and-transition",
+      "title": "Behaviour, reflection and transition",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "external-team-members",
+      "title": "External team members",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "manage-signatures",
+      "title": "Manage signatures",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "compose-a-plan",
+      "title": "Compose a plan",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "manage-documents",
+      "title": "Manage documents",
+      "chapter": "IEP / IPP annual plans",
+      "source": "05-iep-ipp.md",
+      "sourceHash": "fb4925752096148a21be4fdc171d2fff12fae0de1219fad190d80898e3853ad0"
+    },
+    {
+      "id": "check-your-settings",
+      "title": "Check your settings",
+      "chapter": "Settings and support",
+      "source": "06-settings-and-support.md",
+      "sourceHash": "49c630294b3faf1bd0ec1dfb40e01df95ea37041dfd17198ee2fac255b1d9384"
+    },
+    {
+      "id": "sign-out",
+      "title": "Sign out",
+      "chapter": "Settings and support",
+      "source": "06-settings-and-support.md",
+      "sourceHash": "49c630294b3faf1bd0ec1dfb40e01df95ea37041dfd17198ee2fac255b1d9384"
+    },
+    {
+      "id": "use-contextual-help",
+      "title": "Use contextual help",
+      "chapter": "Settings and support",
+      "source": "06-settings-and-support.md",
+      "sourceHash": "49c630294b3faf1bd0ec1dfb40e01df95ea37041dfd17198ee2fac255b1d9384"
+    },
+    {
+      "id": "if-something-does-not-look-right",
+      "title": "If something does not look right",
+      "chapter": "Settings and support",
+      "source": "06-settings-and-support.md",
+      "sourceHash": "49c630294b3faf1bd0ec1dfb40e01df95ea37041dfd17198ee2fac255b1d9384"
+    }
+  ]
+}

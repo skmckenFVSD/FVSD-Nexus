@@ -1,0 +1,123 @@
+/* Landing-page presentation only; completion data and actions stay in the dashboard. */
+.screeners-landing {
+  --screeners-target-size: 36px;
+  --radius-panel: var(--modal-radius);
+  --radius-control: var(--modal-control-radius);
+  --elevation-small: var(--surface-offset-shadow);
+  font-size: var(--font-size-body);
+}
+.screeners-landing :is(.hd-filter-rail,.hd-screeners-dashboard,.hd-screeners-summary article,.hd-screeners-periods,.hd-screeners-actions,.hd-screeners-accountability,.hd-screeners-missing,.hd-screeners-copilot) {
+  border: 0; border-radius: var(--modal-radius); box-shadow: var(--surface-offset-shadow);
+}
+.screeners-landing .hd-filter-rail__header,
+.screeners-landing .hd-screeners-dashboard__heading { padding: var(--space-3) var(--space-4); }
+.screeners-landing .hd-filter-rail__header > div:first-child,
+.screeners-landing .hd-screeners-dashboard__heading > div:first-child { align-self: flex-start; }
+.screeners-landing .hd-filter-rail__header h2 { margin-block-start: .15rem; }
+.screeners-landing .hd-filter-rail__header-actions { flex: none; }
+.screeners-landing .hd-filter-rail__header-actions > .ui-button:not(.nexus-context-help-button) {
+  min-inline-size: 36px; min-block-size: 36px; border: 0; background: #ffffffb8;
+}
+.screeners-landing .hd-filter-rail__body { gap: var(--space-4); padding: var(--space-4); }
+.screeners-landing .ui-field__label { color: var(--text-strong); font-size: var(--font-size-secondary); }
+.screeners-landing .hd-filter-rail__body select { min-block-size: 40px; border-radius: var(--modal-control-radius); font-size: var(--font-size-control); }
+.screeners-landing .hd-filter-rail__body select:disabled { color: var(--text-muted); background: var(--surface-disabled); opacity: 1; }
+.screeners-landing .hd-filter-rail__footer .ui-button { font-size: var(--font-size-control); }
+.screeners-landing .hd-screeners-dashboard__heading p { font-size: var(--font-size-secondary); line-height: 1.5; }
+.screeners-landing .hd-screeners-dashboard__heading-actions { flex-wrap: wrap; justify-content: flex-end; }
+.screeners-landing .hd-screeners-dashboard__heading-actions > .screeners-landing__scope {
+  border: 1px solid var(--state-info-border); border-radius: var(--modal-control-radius);
+  background: var(--surface); color: var(--state-info-foreground);
+  font-family: inherit; font-size: var(--font-size-metadata); font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+.screeners-landing .hd-screeners-dashboard__heading-actions > .screeners-landing__scope--required {
+  border-color: var(--state-warning-border); border-radius: var(--radius-pill);
+  background: var(--state-warning-background); color: var(--state-warning-foreground);
+}
+.screeners-landing .ui-button { border-radius: var(--modal-control-radius); }
+.screeners-landing :is(.hd-screeners-dashboard__heading-actions,.hd-screeners-missing,.hd-screeners-actions) .ui-button:not(.nexus-context-help-button,.nexus-info-button) {
+  min-block-size: var(--screeners-target-size); font-size: var(--font-size-control); font-weight: var(--font-weight-bold);
+}
+.screeners-landing .hd-screeners-actions article { grid-template-columns: 36px minmax(0, 1fr) auto 36px; }
+.screeners-landing .hd-screeners-actions article > .ui-button { inline-size: 36px; min-inline-size: 36px; padding: 0; }
+.screeners-landing .hd-screeners-dashboard__body {
+  grid-auto-rows: max-content; gap: var(--space-4); padding: var(--space-4);
+  scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #687f90 var(--surface-sunken);
+  scroll-padding-block: var(--space-4);
+}
+.screeners-landing .hd-screeners-dashboard__detail,
+.screeners-landing .hd-screeners-dashboard__workspace,
+.screeners-landing .hd-screeners-dashboard__columns { gap: var(--space-4); }
+.screeners-landing .hd-screeners-dashboard__columns { align-items: start; }
+.screeners-landing :is(.hd-screeners-summary article,.hd-screeners-actions article,.hd-screeners-accountability > div) { padding: var(--space-4); }
+.screeners-landing .hd-screeners-summary article { min-block-size: 112px; }
+.screeners-landing .hd-screeners-summary article.is-complete { background: var(--state-success-background); }
+.screeners-landing .hd-screeners-summary article.is-missing { background: var(--state-danger-background); }
+.screeners-landing .screeners-landing__personal-completion { display: grid; gap: var(--space-2); }
+.screeners-landing .screeners-landing__personal-completion > progress { inline-size: 100%; block-size: 10px; accent-color: var(--action); }
+.screeners-landing .screeners-landing__personal-completion > small { color: var(--text-muted); font-size: var(--font-size-metadata); }
+.screeners-landing .hd-screeners-summary article > span { font-size: var(--font-size-secondary); }
+.screeners-landing .hd-screeners-summary article > small { font-size: var(--font-size-metadata); }
+.screeners-landing :is(.hd-screeners-periods,.hd-screeners-actions,.hd-screeners-accountability,.hd-screeners-missing) > header {
+  flex-wrap: wrap; padding: var(--space-3) var(--space-4);
+}
+.screeners-landing :is(.hd-screeners-periods,.hd-screeners-actions,.hd-screeners-accountability,.hd-screeners-missing) > header h2 { line-height: 1.4; }
+.screeners-landing .hd-screeners-periods > div,
+.screeners-landing .hd-screeners-missing > div { gap: var(--space-3); padding: var(--space-4); }
+.screeners-landing .hd-screeners-periods > div > button { min-block-size: 136px; padding: var(--space-4); font: inherit; }
+.screeners-landing .hd-screeners-periods button > span:first-child { flex-wrap: wrap; }
+.screeners-landing .hd-screeners-periods button > span:first-child small,
+.screeners-landing .hd-screeners-periods button > span:last-child { font-size: var(--font-size-metadata); }
+.screeners-landing .hd-screeners-periods > div > button:focus-visible,
+.screeners-landing .hd-screeners-accountability > div > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.screeners-landing .hd-screeners-actions article > div :is(strong,small),
+.screeners-landing .hd-screeners-missing article :is(strong,div > span) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.screeners-landing .hd-screeners-actions article > div small,
+.screeners-landing .hd-screeners-accountability button > span:first-child > span,
+.screeners-landing .hd-screeners-missing article > div span,
+.screeners-landing .hd-screeners-missing article > span { font-size: var(--font-size-metadata); line-height: 1.5; }
+.screeners-landing .hd-screeners-actions article > .screeners-landing__priority {
+  display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill); font-size: var(--font-size-metadata); line-height: 1.4;
+  text-transform: none; letter-spacing: normal; white-space: nowrap;
+}
+.screeners-landing .hd-screeners-actions article > .ui-badge--danger { color: var(--state-danger-foreground); border-color: var(--state-danger-border); background: var(--state-danger-background); }
+.screeners-landing .hd-screeners-actions article > .ui-badge--warning { color: var(--state-warning-foreground); border-color: var(--state-warning-border); background: var(--state-warning-background); }
+.screeners-landing .hd-screeners-actions article > .ui-badge--success { color: var(--state-success-foreground); border-color: var(--state-success-border); background: var(--state-success-background); }
+.screeners-landing .hd-screeners-missing article { padding: var(--space-3); }
+.screeners-landing .screeners-landing__error { align-self: start; margin: var(--space-4); border-radius: var(--modal-radius); }
+.screeners-landing .hd-screeners-copilot > header { padding: var(--space-3) var(--space-4); background: var(--modal-chrome); }
+.screeners-landing .hd-screeners-copilot__brand > span { border: 0; border-radius: var(--modal-control-radius); box-shadow: none; }
+.screeners-landing .hd-screeners-copilot :is(button.ui-button,textarea) { min-block-size: var(--screeners-target-size); font-size: var(--font-size-control); }
+.screeners-landing .hd-screeners-copilot > header > .ui-button { min-inline-size: var(--screeners-target-size); }
+.screeners-landing .hd-screeners-copilot :is(small,.hd-screeners-copilot__composer > label,.hd-screeners-copilot__context span) { font-size: var(--font-size-metadata); }
+.screeners-landing .hd-screeners-copilot__handoff-actions .ui-button--primary { color: white; background: var(--action); }
+.screeners-landing .hd-screeners-copilot__suggestions .ui-button { justify-content: flex-start; text-align: start; }
+.screeners-landing .hd-screeners-copilot__composer > div { grid-template-columns: minmax(0, 1fr) 40px; }
+.screeners-landing .hd-screeners-copilot__composer .ui-button { inline-size: 40px; block-size: 40px; background: var(--action); }
+@container (max-width: 48rem) {
+  .screeners-landing .hd-screeners-dashboard__heading-actions { justify-content: flex-start; }
+  .screeners-landing .hd-screeners-actions article { grid-template-columns: 36px minmax(0, 1fr) 36px; }
+  .screeners-landing .hd-screeners-actions article > .screeners-landing__priority { grid-column: 2; grid-row: 2; justify-self: start; }
+  .screeners-landing .hd-screeners-actions article > .ui-button { grid-column: 3; grid-row: 1 / span 2; }
+}
+@container (max-width: 32rem) {
+  .screeners-landing .hd-screeners-missing article { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (pointer: coarse) {
+  .screeners-landing { --screeners-target-size: 44px; }
+  .screeners-landing :is(.ui-button:not(.nexus-context-help-button),.hd-filter-rail__body select) { min-block-size: 44px; }
+  .screeners-landing .hd-filter-rail__header-actions > .ui-button:not(.nexus-context-help-button),
+  .screeners-landing .hd-screeners-actions article > .ui-button { inline-size: 44px; min-inline-size: 44px; min-block-size: 44px; }
+  .screeners-landing .hd-screeners-actions article { grid-template-columns: 36px minmax(0, 1fr) auto 44px; }
+  .screeners-landing .hd-screeners-copilot__composer > div { grid-template-columns: minmax(0, 1fr) 44px; }
+  .screeners-landing .hd-screeners-copilot__composer .ui-button { inline-size: 44px; block-size: 44px; }
+}
+@media (pointer: coarse) {
+  @container (max-width: 48rem) { .screeners-landing .hd-screeners-actions article { grid-template-columns: 36px minmax(0, 1fr) 44px; } }
+}
+@media (forced-colors: active) {
+  .screeners-landing :is(.hd-filter-rail,.hd-screeners-dashboard,.hd-screeners-summary article,.hd-screeners-periods,.hd-screeners-actions,.hd-screeners-accountability,.hd-screeners-missing,.hd-screeners-copilot) { border: 1px solid CanvasText; box-shadow: none; }
+  .screeners-landing .hd-screeners-periods > div > button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

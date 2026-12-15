@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import type { KeyboardEvent, ReactNode, RefObject } from 'react'
 import { Button } from './Button'
 import { classNames } from './classNames'
+import { ContextHelpButton } from '../../ContextHelpButton'
 
 export type DialogProps = {
   open: boolean
@@ -16,6 +17,7 @@ export type DialogProps = {
   closeLabel?: string
   initialFocusRef?: RefObject<HTMLElement | null>
   className?: string
+  helpTopic?: string
 }
 
 const focusableSelector = [
@@ -38,6 +40,7 @@ export function Dialog({
   closeLabel = 'Close dialog',
   initialFocusRef,
   className,
+  helpTopic,
 }: DialogProps) {
   const titleId = useId()
   const descriptionId = useId()
@@ -88,6 +91,7 @@ export function Dialog({
         ref={dialogRef}
         className={classNames('ui-dialog', className)}
         role="dialog"
+        data-help-topic={helpTopic}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
@@ -99,8 +103,9 @@ export function Dialog({
             <h2 id={titleId}>{title}</h2>
             {description ? <p id={descriptionId}>{description}</p> : null}
           </div>
-          {headerActions ? <div className="ui-dialog__header-actions">
+          {headerActions || helpTopic ? <div className="ui-dialog__header-actions">
             {headerActions}
+            {helpTopic ? <ContextHelpButton topic={helpTopic} label="Help for this form" iconOnly /> : null}
             <Button variant="ghost" size="small" aria-label={closeLabel} icon={<X size={18} />} onClick={onClose} />
           </div> : <Button variant="ghost" size="small" aria-label={closeLabel} icon={<X size={18} />} onClick={onClose} />}
         </header>

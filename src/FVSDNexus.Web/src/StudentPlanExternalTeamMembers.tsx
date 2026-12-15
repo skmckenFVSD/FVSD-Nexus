@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Eye, PencilLine, Plus, RefreshCw, Save, Signature, Trash2, UsersRound } from 'lucide-react'
 import { Button, Dialog, Field, Notice } from './components/ui'
+import { helpTopics } from './helpTopics'
 import './StudentPlanExternalTeamMembers.css'
 
 type TeamUser = { id: string; fullName: string; emailAddress: string; userPrincipalName: string }
@@ -141,7 +142,7 @@ function ExternalTeamEditor({ member, users, roles, readOnly, canAddSignatory, o
     catch (cause) { setError(cause instanceof Error ? cause.message : 'The team member could not be saved.') }
     finally { setBusy(false) }
   }
-  return <Dialog open title={readOnly ? 'View external team member' : member ? 'Update external team member' : 'Add external team member'} description="Student IPP" className="ipp-external-team-dialog"
+  return <Dialog open title={readOnly ? 'View external team member' : member ? 'Update external team member' : 'Add external team member'} description="Student IPP" className="ipp-external-team-dialog" helpTopic={helpTopics.externalTeam}
     initialFocusRef={readOnly ? undefined : firstField} onClose={close} footer={<>
       {member && canAddSignatory ? <Button variant="secondary" icon={<Signature size={16} />} busy={openingSignature}
         disabled={working || !visibleName.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(visibleEmail.trim())}

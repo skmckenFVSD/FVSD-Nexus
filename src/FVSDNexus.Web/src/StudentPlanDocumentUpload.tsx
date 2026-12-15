@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Upload } from 'lucide-react'
 import { Button, Dialog, Field, Notice } from './components/ui'
+import { helpTopics } from './helpTopics'
 import './StudentPlanDocumentUpload.css'
 
 export type PlanDocument = { id: string; title: string; description?: string | null; fileName: string; mimeType: string; fileSize?: number | null; modifiedOn?: string | null; documentKind?: string | null }
@@ -39,7 +40,7 @@ export function StudentPlanDocumentUpload({ endpoint, onSaved, onClose }: {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'The document could not be uploaded.') }
     finally { setBusy(false) }
   }
-  return <Dialog open title="Upload document" description="Document Management" className="ipp-document-upload-dialog"
+  return <Dialog open title="Upload document" description="Document Management" className="ipp-document-upload-dialog" helpTopic={helpTopics.documents}
     initialFocusRef={titleInput} onClose={close} footer={<>
       <Button variant="secondary" disabled={busy} onClick={close}>Cancel</Button>
       <Button variant="primary" type="submit" form={formId} disabled={busy || !file || !title.trim()} icon={<Upload size={16} />}>{busy ? 'Uploading…' : 'Upload document'}</Button>

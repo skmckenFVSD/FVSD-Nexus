@@ -21,6 +21,7 @@
   --surface: #ffffff;
   --surface-alt: #f5f7fa;
   --surface-sunken: #edf2f5;
+  --surface-disabled: #e2e6ea;
   --surface-overlay: #ffffff;
   --border: #e6e6e6;
   --border-strong: #cfd8e3;
@@ -87,6 +88,18 @@
   --elevation-small: 0 2px 6px rgba(7, 25, 64, 0.10);
   --elevation-medium: 0 8px 24px rgba(7, 25, 64, 0.16);
   --elevation-large: 0 18px 48px rgba(7, 25, 64, 0.22);
+
+  /* Standard modal baseline. Page surfaces adopt these during their review. */
+  --surface-offset-shadow: 2pt 2pt 2pt #c4c4c4;
+  --modal-radius: 2pt;
+  --modal-control-radius: 2pt;
+  --context-help-radius: 4px;
+  --context-help-glass: linear-gradient(180deg, #ffffff3d 0%, #ffffff0a 47%, #07194012 52%, #07194040 100%), linear-gradient(130deg, var(--brand), var(--brand-strong));
+  --modal-surface: #f5f5f5;
+  --modal-card-surface: #ffffff;
+  --modal-chrome: linear-gradient(100deg, #071940, #1b7180);
+  --modal-chrome-text: #ffffff;
+  --modal-padding: var(--space-4);
 
   /* Shell dimensions are bounded chrome, not content widths. */
   --shell-navigation-expanded: 17.25rem;

@@ -1,0 +1,1804 @@
+{
+  "schemaVersion": 1,
+  "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+  "captures": [
+    {
+      "filename": "class-assignments__executive__school-not-selected__filters-open__1024x768.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "school-not-selected__filters-open",
+      "description": "Initial landing state: school required, dependent dropdowns disabled, reset hidden.",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:52.633Z",
+      "layout": {
+        "viewport": {
+          "width": 1024,
+          "height": 768
+        },
+        "rootWidth": 1024,
+        "rootHeight": 768,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 948,
+          "height": 69,
+          "right": 1024,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 528.984375,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1003.53125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 96.46875,
+          "y": 13.796875,
+          "width": 420.515625,
+          "height": 40.390625,
+          "right": 516.984375,
+          "bottom": 54.1875
+        },
+        "rail": {
+          "x": 92,
+          "y": 85,
+          "width": 288,
+          "height": 667,
+          "right": 380,
+          "bottom": 752
+        },
+        "filterLabel": {
+          "x": 109,
+          "y": 98,
+          "width": 119.734375,
+          "height": 15,
+          "right": 228.734375,
+          "bottom": 113
+        },
+        "panelLabel": {
+          "x": 417.46875,
+          "y": 98,
+          "width": 301.71875,
+          "height": 15,
+          "right": 719.1875,
+          "bottom": 113
+        },
+        "filterTitle": {
+          "x": 109,
+          "y": 115.390625,
+          "width": 119.734375,
+          "height": 24,
+          "right": 228.734375,
+          "bottom": 139.390625
+        },
+        "panelTitle": {
+          "x": 417.46875,
+          "y": 115.390625,
+          "width": 301.71875,
+          "height": 24,
+          "right": 719.1875,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 948,
+          "height": 699,
+          "right": 1024,
+          "bottom": 768
+        },
+        "panel": {
+          "x": 396,
+          "y": 85,
+          "width": 612,
+          "height": 667,
+          "right": 1008,
+          "bottom": 752
+        },
+        "body": {
+          "x": 397,
+          "y": 219.578125,
+          "width": 610,
+          "height": 531.421875,
+          "right": 1007,
+          "bottom": 751
+        },
+        "lastStudent": null,
+        "bodyScroll": {
+          "clientHeight": 531,
+          "scrollHeight": 531,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": {
+          "clientHeight": 581,
+          "scrollHeight": 581,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        }
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.589649+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "a05329390285bb819f36cf991c1886b41429a87689b034b78a35dd7cca9ee6ac",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__school-selected__filters-open__1024x768.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "school-selected__filters-open",
+      "description": "School chosen: section group enabled, course and teacher disabled, reset available.",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:52.866Z",
+      "layout": {
+        "viewport": {
+          "width": 1024,
+          "height": 768
+        },
+        "rootWidth": 1024,
+        "rootHeight": 768,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 948,
+          "height": 69,
+          "right": 1024,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 528.984375,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1003.53125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 96.46875,
+          "y": 13.796875,
+          "width": 420.515625,
+          "height": 40.390625,
+          "right": 516.984375,
+          "bottom": 54.1875
+        },
+        "rail": {
+          "x": 92,
+          "y": 85,
+          "width": 288,
+          "height": 667,
+          "right": 380,
+          "bottom": 752
+        },
+        "filterLabel": {
+          "x": 109,
+          "y": 98,
+          "width": 119.734375,
+          "height": 15,
+          "right": 228.734375,
+          "bottom": 113
+        },
+        "panelLabel": {
+          "x": 417.46875,
+          "y": 98,
+          "width": 301.71875,
+          "height": 15,
+          "right": 719.1875,
+          "bottom": 113
+        },
+        "filterTitle": {
+          "x": 109,
+          "y": 115.390625,
+          "width": 119.734375,
+          "height": 24,
+          "right": 228.734375,
+          "bottom": 139.390625
+        },
+        "panelTitle": {
+          "x": 417.46875,
+          "y": 115.390625,
+          "width": 301.71875,
+          "height": 24,
+          "right": 719.1875,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 948,
+          "height": 699,
+          "right": 1024,
+          "bottom": 768
+        },
+        "panel": {
+          "x": 396,
+          "y": 85,
+          "width": 612,
+          "height": 667,
+          "right": 1008,
+          "bottom": 752
+        },
+        "body": {
+          "x": 397,
+          "y": 219.578125,
+          "width": 610,
+          "height": 531.421875,
+          "right": 1007,
+          "bottom": 751
+        },
+        "lastStudent": null,
+        "bodyScroll": {
+          "clientHeight": 531,
+          "scrollHeight": 531,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": {
+          "clientHeight": 516,
+          "scrollHeight": 516,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        }
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.590685+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "ceb41a6de5ffd35174fcf7d436163be965509f8262699745ede10de9a87a367a",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__teacher-sections__filters-open__1024x768.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "teacher-sections__filters-open",
+      "description": "Literacy course and teacher cards with filters visible.",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:53.127Z",
+      "layout": {
+        "viewport": {
+          "width": 1024,
+          "height": 768
+        },
+        "rootWidth": 1024,
+        "rootHeight": 768,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 948,
+          "height": 69,
+          "right": 1024,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 528.984375,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1003.53125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 96.46875,
+          "y": 13.796875,
+          "width": 420.515625,
+          "height": 40.390625,
+          "right": 516.984375,
+          "bottom": 54.1875
+        },
+        "rail": {
+          "x": 92,
+          "y": 85,
+          "width": 288,
+          "height": 667,
+          "right": 380,
+          "bottom": 752
+        },
+        "filterLabel": {
+          "x": 109,
+          "y": 98,
+          "width": 119.734375,
+          "height": 15,
+          "right": 228.734375,
+          "bottom": 113
+        },
+        "panelLabel": {
+          "x": 417.46875,
+          "y": 98,
+          "width": 301.71875,
+          "height": 15,
+          "right": 719.1875,
+          "bottom": 113
+        },
+        "filterTitle": {
+          "x": 109,
+          "y": 115.390625,
+          "width": 119.734375,
+          "height": 24,
+          "right": 228.734375,
+          "bottom": 139.390625
+        },
+        "panelTitle": {
+          "x": 417.46875,
+          "y": 115.390625,
+          "width": 301.71875,
+          "height": 24,
+          "right": 719.1875,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 948,
+          "height": 699,
+          "right": 1024,
+          "bottom": 768
+        },
+        "panel": {
+          "x": 396,
+          "y": 85,
+          "width": 612,
+          "height": 667,
+          "right": 1008,
+          "bottom": 752
+        },
+        "body": {
+          "x": 397,
+          "y": 219.578125,
+          "width": 610,
+          "height": 531.421875,
+          "right": 1007,
+          "bottom": 751
+        },
+        "lastStudent": null,
+        "bodyScroll": {
+          "clientHeight": 531,
+          "scrollHeight": 531,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": {
+          "clientHeight": 516,
+          "scrollHeight": 516,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        }
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.591262+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "7480a8da08e29bb34a3b7ad94d5d77319976671225a3695e6663bd1ae157d1e6",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__teacher-sections__filters-closed__1024x768.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "teacher-sections__filters-closed",
+      "description": "Literacy course and teacher cards with filters collapsed.",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:53.285Z",
+      "layout": {
+        "viewport": {
+          "width": 1024,
+          "height": 768
+        },
+        "rootWidth": 1024,
+        "rootHeight": 768,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 948,
+          "height": 69,
+          "right": 1024,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 528.984375,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1003.53125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 96.46875,
+          "y": 13.796875,
+          "width": 420.515625,
+          "height": 40.390625,
+          "right": 516.984375,
+          "bottom": 54.1875
+        },
+        "rail": null,
+        "filterLabel": null,
+        "panelLabel": {
+          "x": 113.46875,
+          "y": 98,
+          "width": 301.71875,
+          "height": 15,
+          "right": 415.1875,
+          "bottom": 113
+        },
+        "filterTitle": null,
+        "panelTitle": {
+          "x": 113.46875,
+          "y": 115.390625,
+          "width": 301.71875,
+          "height": 24,
+          "right": 415.1875,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 948,
+          "height": 699,
+          "right": 1024,
+          "bottom": 768
+        },
+        "panel": {
+          "x": 92,
+          "y": 85,
+          "width": 916,
+          "height": 667,
+          "right": 1008,
+          "bottom": 752
+        },
+        "body": {
+          "x": 93,
+          "y": 171.578125,
+          "width": 914,
+          "height": 579.421875,
+          "right": 1007,
+          "bottom": 751
+        },
+        "lastStudent": null,
+        "bodyScroll": {
+          "clientHeight": 579,
+          "scrollHeight": 579,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": null
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.591799+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "b5a79c8c699426e5a3c5c7ae9216022ebdb31b748e19fc15bbf8af93601b4a0d",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__student-roster__filters-closed__1024x768.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "student-roster__filters-closed",
+      "description": "Selected teacher section: synthetic student cards and roster scrolling.",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:53.489Z",
+      "layout": {
+        "viewport": {
+          "width": 1024,
+          "height": 768
+        },
+        "rootWidth": 1024,
+        "rootHeight": 768,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 948,
+          "height": 69,
+          "right": 1024,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 528.984375,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1003.53125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 96.46875,
+          "y": 13.796875,
+          "width": 420.515625,
+          "height": 40.390625,
+          "right": 516.984375,
+          "bottom": 54.1875
+        },
+        "rail": null,
+        "filterLabel": null,
+        "panelLabel": {
+          "x": 113.46875,
+          "y": 98,
+          "width": 581.3125,
+          "height": 15,
+          "right": 694.78125,
+          "bottom": 113
+        },
+        "filterTitle": null,
+        "panelTitle": {
+          "x": 113.46875,
+          "y": 115.390625,
+          "width": 581.3125,
+          "height": 24,
+          "right": 694.78125,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 948,
+          "height": 699,
+          "right": 1024,
+          "bottom": 768
+        },
+        "panel": {
+          "x": 92,
+          "y": 85,
+          "width": 916,
+          "height": 667,
+          "right": 1008,
+          "bottom": 752
+        },
+        "body": {
+          "x": 93,
+          "y": 171.578125,
+          "width": 914,
+          "height": 579.421875,
+          "right": 1007,
+          "bottom": 751
+        },
+        "lastStudent": {
+          "x": 550,
+          "y": 1761.09375,
+          "width": 416,
+          "height": 163.71875,
+          "right": 966,
+          "bottom": 1924.8125
+        },
+        "bodyScroll": {
+          "clientHeight": 579,
+          "scrollHeight": 1782,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": null
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.592301+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "b658ab2fd2d6fa66641e622e4d2a4076be33cf1c12a2c7a7682c6386f8711f2d",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__student-roster__filters-open__1024x768.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "student-roster__filters-open",
+      "description": "Student roster with five filters visible; reduced-height filter body can scroll.",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:53.675Z",
+      "layout": {
+        "viewport": {
+          "width": 1024,
+          "height": 768
+        },
+        "rootWidth": 1024,
+        "rootHeight": 768,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 948,
+          "height": 69,
+          "right": 1024,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 528.984375,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1003.53125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 96.46875,
+          "y": 13.796875,
+          "width": 420.515625,
+          "height": 40.390625,
+          "right": 516.984375,
+          "bottom": 54.1875
+        },
+        "rail": {
+          "x": 92,
+          "y": 85,
+          "width": 288,
+          "height": 667,
+          "right": 380,
+          "bottom": 752
+        },
+        "filterLabel": {
+          "x": 109,
+          "y": 98,
+          "width": 119.734375,
+          "height": 15,
+          "right": 228.734375,
+          "bottom": 113
+        },
+        "panelLabel": {
+          "x": 417.46875,
+          "y": 98,
+          "width": 569.0625,
+          "height": 15,
+          "right": 986.53125,
+          "bottom": 113
+        },
+        "filterTitle": {
+          "x": 109,
+          "y": 115.390625,
+          "width": 119.734375,
+          "height": 24,
+          "right": 228.734375,
+          "bottom": 139.390625
+        },
+        "panelTitle": {
+          "x": 417.46875,
+          "y": 115.390625,
+          "width": 569.0625,
+          "height": 48,
+          "right": 986.53125,
+          "bottom": 163.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 948,
+          "height": 699,
+          "right": 1024,
+          "bottom": 768
+        },
+        "panel": {
+          "x": 396,
+          "y": 85,
+          "width": 612,
+          "height": 667,
+          "right": 1008,
+          "bottom": 752
+        },
+        "body": {
+          "x": 397,
+          "y": 243.578125,
+          "width": 610,
+          "height": 507.421875,
+          "right": 1007,
+          "bottom": 751
+        },
+        "lastStudent": {
+          "x": 426,
+          "y": 3466.5625,
+          "width": 540,
+          "height": 163.71875,
+          "right": 966,
+          "bottom": 3630.28125
+        },
+        "bodyScroll": {
+          "clientHeight": 507,
+          "scrollHeight": 3416,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": {
+          "clientHeight": 516,
+          "scrollHeight": 516,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        }
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.592825+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": true,
+        "imageSha256": "dbb4a17cd2b1032dd170ede12ff14ee50ee87b587093e8314b727301b07f4a9a",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__student-roster__scrolled-to-end__1024x768.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "student-roster__scrolled-to-end",
+      "description": "Roster scrolled to the final student: visible scrollbar, bottom padding and shell inset.",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:53.861Z",
+      "layout": {
+        "viewport": {
+          "width": 1024,
+          "height": 768
+        },
+        "rootWidth": 1024,
+        "rootHeight": 768,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 948,
+          "height": 69,
+          "right": 1024,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 528.984375,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1003.53125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 96.46875,
+          "y": 13.796875,
+          "width": 420.515625,
+          "height": 40.390625,
+          "right": 516.984375,
+          "bottom": 54.1875
+        },
+        "rail": null,
+        "filterLabel": null,
+        "panelLabel": {
+          "x": 113.46875,
+          "y": 98,
+          "width": 581.3125,
+          "height": 15,
+          "right": 694.78125,
+          "bottom": 113
+        },
+        "filterTitle": null,
+        "panelTitle": {
+          "x": 113.46875,
+          "y": 115.390625,
+          "width": 581.3125,
+          "height": 24,
+          "right": 694.78125,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 948,
+          "height": 699,
+          "right": 1024,
+          "bottom": 768
+        },
+        "panel": {
+          "x": 92,
+          "y": 85,
+          "width": 916,
+          "height": 667,
+          "right": 1008,
+          "bottom": 752
+        },
+        "body": {
+          "x": 93,
+          "y": 171.578125,
+          "width": 914,
+          "height": 579.421875,
+          "right": 1007,
+          "bottom": 751
+        },
+        "lastStudent": {
+          "x": 550,
+          "y": 558.09375,
+          "width": 416,
+          "height": 163.71875,
+          "right": 966,
+          "bottom": 721.8125
+        },
+        "bodyScroll": {
+          "clientHeight": 579,
+          "scrollHeight": 1782,
+          "scrollTop": 1203,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": null
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.593355+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "e3d0546c90c470c5bfe00aacbc6a10d74793567cc5b5e84c97fd8937e2e51a47",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__school-not-selected__filters-open__1194x834.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "school-not-selected__filters-open",
+      "description": "Initial landing state: school required, dependent dropdowns disabled, reset hidden.",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:55.391Z",
+      "layout": {
+        "viewport": {
+          "width": 1194,
+          "height": 834
+        },
+        "rootWidth": 1194,
+        "rootHeight": 834,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 1118,
+          "height": 69,
+          "right": 1194,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 695.578125,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1170.125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 99.875,
+          "y": 13.796875,
+          "width": 583.703125,
+          "height": 40.390625,
+          "right": 683.578125,
+          "bottom": 54.1875
+        },
+        "rail": {
+          "x": 92,
+          "y": 85,
+          "width": 288,
+          "height": 733,
+          "right": 380,
+          "bottom": 818
+        },
+        "filterLabel": {
+          "x": 109,
+          "y": 98,
+          "width": 119.734375,
+          "height": 15,
+          "right": 228.734375,
+          "bottom": 113
+        },
+        "panelLabel": {
+          "x": 420.875,
+          "y": 98,
+          "width": 301.71875,
+          "height": 15,
+          "right": 722.59375,
+          "bottom": 113
+        },
+        "filterTitle": {
+          "x": 109,
+          "y": 115.390625,
+          "width": 119.734375,
+          "height": 24,
+          "right": 228.734375,
+          "bottom": 139.390625
+        },
+        "panelTitle": {
+          "x": 420.875,
+          "y": 115.390625,
+          "width": 301.71875,
+          "height": 24,
+          "right": 722.59375,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 1118,
+          "height": 765,
+          "right": 1194,
+          "bottom": 834
+        },
+        "panel": {
+          "x": 396,
+          "y": 85,
+          "width": 782,
+          "height": 733,
+          "right": 1178,
+          "bottom": 818
+        },
+        "body": {
+          "x": 397,
+          "y": 171.578125,
+          "width": 780,
+          "height": 645.421875,
+          "right": 1177,
+          "bottom": 817
+        },
+        "lastStudent": null,
+        "bodyScroll": {
+          "clientHeight": 645,
+          "scrollHeight": 645,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": {
+          "clientHeight": 647,
+          "scrollHeight": 647,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        }
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.593838+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "82f7ceb3a9000e840c115e80fd6b7c9d14b69a06ecf3e9232198abe4c6ac74a1",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__school-selected__filters-open__1194x834.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "school-selected__filters-open",
+      "description": "School chosen: section group enabled, course and teacher disabled, reset available.",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:55.528Z",
+      "layout": {
+        "viewport": {
+          "width": 1194,
+          "height": 834
+        },
+        "rootWidth": 1194,
+        "rootHeight": 834,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 1118,
+          "height": 69,
+          "right": 1194,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 695.578125,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1170.125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 99.875,
+          "y": 13.796875,
+          "width": 583.703125,
+          "height": 40.390625,
+          "right": 683.578125,
+          "bottom": 54.1875
+        },
+        "rail": {
+          "x": 92,
+          "y": 85,
+          "width": 288,
+          "height": 733,
+          "right": 380,
+          "bottom": 818
+        },
+        "filterLabel": {
+          "x": 109,
+          "y": 98,
+          "width": 119.734375,
+          "height": 15,
+          "right": 228.734375,
+          "bottom": 113
+        },
+        "panelLabel": {
+          "x": 420.875,
+          "y": 98,
+          "width": 301.71875,
+          "height": 15,
+          "right": 722.59375,
+          "bottom": 113
+        },
+        "filterTitle": {
+          "x": 109,
+          "y": 115.390625,
+          "width": 119.734375,
+          "height": 24,
+          "right": 228.734375,
+          "bottom": 139.390625
+        },
+        "panelTitle": {
+          "x": 420.875,
+          "y": 115.390625,
+          "width": 301.71875,
+          "height": 24,
+          "right": 722.59375,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 1118,
+          "height": 765,
+          "right": 1194,
+          "bottom": 834
+        },
+        "panel": {
+          "x": 396,
+          "y": 85,
+          "width": 782,
+          "height": 733,
+          "right": 1178,
+          "bottom": 818
+        },
+        "body": {
+          "x": 397,
+          "y": 171.578125,
+          "width": 780,
+          "height": 645.421875,
+          "right": 1177,
+          "bottom": 817
+        },
+        "lastStudent": null,
+        "bodyScroll": {
+          "clientHeight": 645,
+          "scrollHeight": 645,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": {
+          "clientHeight": 582,
+          "scrollHeight": 582,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        }
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.594314+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "7040491baed9e670f566dd55587efbd8149b06935b0c02ae9740e0aab56d6a45",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__teacher-sections__filters-open__1194x834.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "teacher-sections__filters-open",
+      "description": "Literacy course and teacher cards with filters visible.",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:55.703Z",
+      "layout": {
+        "viewport": {
+          "width": 1194,
+          "height": 834
+        },
+        "rootWidth": 1194,
+        "rootHeight": 834,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 1118,
+          "height": 69,
+          "right": 1194,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 695.578125,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1170.125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 99.875,
+          "y": 13.796875,
+          "width": 583.703125,
+          "height": 40.390625,
+          "right": 683.578125,
+          "bottom": 54.1875
+        },
+        "rail": {
+          "x": 92,
+          "y": 85,
+          "width": 288,
+          "height": 733,
+          "right": 380,
+          "bottom": 818
+        },
+        "filterLabel": {
+          "x": 109,
+          "y": 98,
+          "width": 119.734375,
+          "height": 15,
+          "right": 228.734375,
+          "bottom": 113
+        },
+        "panelLabel": {
+          "x": 420.875,
+          "y": 98,
+          "width": 301.71875,
+          "height": 15,
+          "right": 722.59375,
+          "bottom": 113
+        },
+        "filterTitle": {
+          "x": 109,
+          "y": 115.390625,
+          "width": 119.734375,
+          "height": 24,
+          "right": 228.734375,
+          "bottom": 139.390625
+        },
+        "panelTitle": {
+          "x": 420.875,
+          "y": 115.390625,
+          "width": 301.71875,
+          "height": 24,
+          "right": 722.59375,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 1118,
+          "height": 765,
+          "right": 1194,
+          "bottom": 834
+        },
+        "panel": {
+          "x": 396,
+          "y": 85,
+          "width": 782,
+          "height": 733,
+          "right": 1178,
+          "bottom": 818
+        },
+        "body": {
+          "x": 397,
+          "y": 171.578125,
+          "width": 780,
+          "height": 645.421875,
+          "right": 1177,
+          "bottom": 817
+        },
+        "lastStudent": null,
+        "bodyScroll": {
+          "clientHeight": 645,
+          "scrollHeight": 645,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": {
+          "clientHeight": 582,
+          "scrollHeight": 582,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        }
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.594820+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "887c76ea71990a78a64858943ec8e7b53069e3c71dcce1062ce16790f8581619",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__teacher-sections__filters-closed__1194x834.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "teacher-sections__filters-closed",
+      "description": "Literacy course and teacher cards with filters collapsed.",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:55.819Z",
+      "layout": {
+        "viewport": {
+          "width": 1194,
+          "height": 834
+        },
+        "rootWidth": 1194,
+        "rootHeight": 834,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 1118,
+          "height": 69,
+          "right": 1194,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 695.578125,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1170.125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 99.875,
+          "y": 13.796875,
+          "width": 583.703125,
+          "height": 40.390625,
+          "right": 683.578125,
+          "bottom": 54.1875
+        },
+        "rail": null,
+        "filterLabel": null,
+        "panelLabel": {
+          "x": 116.875,
+          "y": 98,
+          "width": 301.71875,
+          "height": 15,
+          "right": 418.59375,
+          "bottom": 113
+        },
+        "filterTitle": null,
+        "panelTitle": {
+          "x": 116.875,
+          "y": 115.390625,
+          "width": 301.71875,
+          "height": 24,
+          "right": 418.59375,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 1118,
+          "height": 765,
+          "right": 1194,
+          "bottom": 834
+        },
+        "panel": {
+          "x": 92,
+          "y": 85,
+          "width": 1086,
+          "height": 733,
+          "right": 1178,
+          "bottom": 818
+        },
+        "body": {
+          "x": 93,
+          "y": 171.578125,
+          "width": 1084,
+          "height": 645.421875,
+          "right": 1177,
+          "bottom": 817
+        },
+        "lastStudent": null,
+        "bodyScroll": {
+          "clientHeight": 645,
+          "scrollHeight": 645,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": null
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.595314+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "0abc915c6cd2bb85fb1a0fadb766e6f90b7ebb13ad0bfd9839473e4e6ba7188e",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__student-roster__filters-closed__1194x834.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "student-roster__filters-closed",
+      "description": "Selected teacher section: synthetic student cards and roster scrolling.",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:56.007Z",
+      "layout": {
+        "viewport": {
+          "width": 1194,
+          "height": 834
+        },
+        "rootWidth": 1194,
+        "rootHeight": 834,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 1118,
+          "height": 69,
+          "right": 1194,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 695.578125,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1170.125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 99.875,
+          "y": 13.796875,
+          "width": 583.703125,
+          "height": 40.390625,
+          "right": 683.578125,
+          "bottom": 54.1875
+        },
+        "rail": null,
+        "filterLabel": null,
+        "panelLabel": {
+          "x": 116.875,
+          "y": 98,
+          "width": 581.3125,
+          "height": 15,
+          "right": 698.1875,
+          "bottom": 113
+        },
+        "filterTitle": null,
+        "panelTitle": {
+          "x": 116.875,
+          "y": 115.390625,
+          "width": 581.3125,
+          "height": 24,
+          "right": 698.1875,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 1118,
+          "height": 765,
+          "right": 1194,
+          "bottom": 834
+        },
+        "panel": {
+          "x": 92,
+          "y": 85,
+          "width": 1086,
+          "height": 733,
+          "right": 1178,
+          "bottom": 818
+        },
+        "body": {
+          "x": 93,
+          "y": 171.578125,
+          "width": 1084,
+          "height": 645.421875,
+          "right": 1177,
+          "bottom": 817
+        },
+        "lastStudent": {
+          "x": 806,
+          "y": 1233.9375,
+          "width": 330,
+          "height": 163.71875,
+          "right": 1136,
+          "bottom": 1397.65625
+        },
+        "bodyScroll": {
+          "clientHeight": 645,
+          "scrollHeight": 1255,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": null
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.595798+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "5baeb3ba545ce9500cd741ffdad9c0be68f6297bef60cae29cebe90993c19bb5",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__student-roster__filters-open__1194x834.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "student-roster__filters-open",
+      "description": "Student roster with five filters visible; reduced-height filter body can scroll.",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:56.171Z",
+      "layout": {
+        "viewport": {
+          "width": 1194,
+          "height": 834
+        },
+        "rootWidth": 1194,
+        "rootHeight": 834,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 1118,
+          "height": 69,
+          "right": 1194,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 695.578125,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1170.125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 99.875,
+          "y": 13.796875,
+          "width": 583.703125,
+          "height": 40.390625,
+          "right": 683.578125,
+          "bottom": 54.1875
+        },
+        "rail": {
+          "x": 92,
+          "y": 85,
+          "width": 288,
+          "height": 733,
+          "right": 380,
+          "bottom": 818
+        },
+        "filterLabel": {
+          "x": 109,
+          "y": 98,
+          "width": 119.734375,
+          "height": 15,
+          "right": 228.734375,
+          "bottom": 113
+        },
+        "panelLabel": {
+          "x": 420.875,
+          "y": 98,
+          "width": 581.3125,
+          "height": 15,
+          "right": 1002.1875,
+          "bottom": 113
+        },
+        "filterTitle": {
+          "x": 109,
+          "y": 115.390625,
+          "width": 119.734375,
+          "height": 24,
+          "right": 228.734375,
+          "bottom": 139.390625
+        },
+        "panelTitle": {
+          "x": 420.875,
+          "y": 115.390625,
+          "width": 581.3125,
+          "height": 24,
+          "right": 1002.1875,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 1118,
+          "height": 765,
+          "right": 1194,
+          "bottom": 834
+        },
+        "panel": {
+          "x": 396,
+          "y": 85,
+          "width": 782,
+          "height": 733,
+          "right": 1178,
+          "bottom": 818
+        },
+        "body": {
+          "x": 397,
+          "y": 171.578125,
+          "width": 780,
+          "height": 645.421875,
+          "right": 1177,
+          "bottom": 817
+        },
+        "lastStudent": {
+          "x": 787,
+          "y": 1761.09375,
+          "width": 349,
+          "height": 163.71875,
+          "right": 1136,
+          "bottom": 1924.8125
+        },
+        "bodyScroll": {
+          "clientHeight": 645,
+          "scrollHeight": 1782,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": {
+          "clientHeight": 582,
+          "scrollHeight": 582,
+          "scrollTop": 0,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        }
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.596293+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": false,
+        "imageSha256": "1b324ad0a5031453a3f23bf8a79fb4f94247fcf25ce418b3cf81dd4862250451",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    },
+    {
+      "filename": "class-assignments__executive__student-roster__scrolled-to-end__1194x834.png",
+      "folder": "Tablet",
+      "screen": "Class Assignments",
+      "role": "Executive (synthetic fixture)",
+      "state": "student-roster__scrolled-to-end",
+      "description": "Roster scrolled to the final student: visible scrollbar, bottom padding and shell inset.",
+      "viewport": {
+        "width": 1194,
+        "height": 834
+      },
+      "deviceScaleFactor": 1,
+      "touchEnabled": true,
+      "browser": "Chromium (msedge) 159.0.4402.55",
+      "fixtureSource": "tools/visual-review/fixtures.mjs (synthetic; no live API access)",
+      "capturedAtUtc": "2026-12-15T15:07:56.355Z",
+      "layout": {
+        "viewport": {
+          "width": 1194,
+          "height": 834
+        },
+        "rootWidth": 1194,
+        "rootHeight": 834,
+        "header": {
+          "x": 76,
+          "y": 0,
+          "width": 1118,
+          "height": 69,
+          "right": 1194,
+          "bottom": 69
+        },
+        "actions": {
+          "x": 695.578125,
+          "y": 12,
+          "width": 474.546875,
+          "height": 44,
+          "right": 1170.125,
+          "bottom": 56
+        },
+        "heading": {
+          "x": 99.875,
+          "y": 13.796875,
+          "width": 583.703125,
+          "height": 40.390625,
+          "right": 683.578125,
+          "bottom": 54.1875
+        },
+        "rail": null,
+        "filterLabel": null,
+        "panelLabel": {
+          "x": 116.875,
+          "y": 98,
+          "width": 581.3125,
+          "height": 15,
+          "right": 698.1875,
+          "bottom": 113
+        },
+        "filterTitle": null,
+        "panelTitle": {
+          "x": 116.875,
+          "y": 115.390625,
+          "width": 581.3125,
+          "height": 24,
+          "right": 698.1875,
+          "bottom": 139.390625
+        },
+        "workspace": {
+          "x": 76,
+          "y": 69,
+          "width": 1118,
+          "height": 765,
+          "right": 1194,
+          "bottom": 834
+        },
+        "panel": {
+          "x": 92,
+          "y": 85,
+          "width": 1086,
+          "height": 733,
+          "right": 1178,
+          "bottom": 818
+        },
+        "body": {
+          "x": 93,
+          "y": 171.578125,
+          "width": 1084,
+          "height": 645.421875,
+          "right": 1177,
+          "bottom": 817
+        },
+        "lastStudent": {
+          "x": 806,
+          "y": 623.9375,
+          "width": 330,
+          "height": 163.71875,
+          "right": 1136,
+          "bottom": 787.65625
+        },
+        "bodyScroll": {
+          "clientHeight": 645,
+          "scrollHeight": 1255,
+          "scrollTop": 610,
+          "scrollbarWidth": 12,
+          "paddingBottom": 16
+        },
+        "filterScroll": null
+      },
+      "checks": [],
+      "visualReview": {
+        "status": "Reviewed at layout checkpoint",
+        "reviewedAtUtc": "2026-12-15T15:10:20.596845+00:00",
+        "method": "Contact sheet of all captures; representative full-resolution inspection",
+        "fullResolutionInspected": true,
+        "imageSha256": "712a55ca1a5126240ff5b989a170160b466f2fa1478b1147a3452c193da971ba",
+        "result": "Header controls and labels aligned; scrollbars and 16px panel/end spacing checked. Physical device validation remains pending."
+      }
+    }
+  ]
+}

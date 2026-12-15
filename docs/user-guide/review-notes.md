@@ -37,6 +37,8 @@ The November 2026 draft was written from the `main` branch code (commit `3a955e7
 9. **Recipient types.** The Signatures topic does not list recipient types. Add them (the Education Framework guide listed Needs to Sign, In Person Signer, Receives a Copy and Needs to View) if they are unchanged.
 10. **Compiled documents.** Updated December 14 for **Compose Plan**, **Save to Plan**, **Document Management**, uploads, Behaviour/Reflection and external team contacts. Behaviour Plan still needs executive review; signed-document retrieval and classification remain deferred. The obsolete **Request document** action has been removed. The guide explains that the PDF viewer's **Save** creates a local copy, may default to `content.pdf` and does not update the attached IPP Note. Capture the current interface before publishing.
 
+11. **Contextual help.** The application now opens topics from this same guide. Initial screen/form links and source hashes are checked automatically. Confirm wording and screenshots as each screen is refined, then review F1, stacked dialogs, close/return focus and tablet sizing in the browser. Coverage is not yet complete for every control.
+
 ## 🖼️ Screenshots to capture
 
 Screenshots are listed with their captions, alternative text and marker positions in [`assets/screenshots.yml`](assets/screenshots.yml). Until a file exists, the guide build shows a clearly labelled placeholder. Capture with obfuscated student names (the developer **O** display mode) and check every image for identifiable information before committing it.

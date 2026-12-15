@@ -1,0 +1,77 @@
+/* Shared help and information treatment across panels, dark headers, dialogs and Compose.
+   Native CSS highlights provide the glass finish on all supported browsers. */
+button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button) {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  padding: 7px 12px;
+  gap: 7px;
+  color: #fff;
+  border: 0;
+  border-radius: var(--context-help-radius);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--font-size-secondary);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  cursor: pointer;
+  transition: filter 140ms ease;
+}
+button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background-color: var(--brand-strong);
+  background-image: var(--context-help-glass);
+}
+button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button):hover:not(:disabled) {
+  color: #fff;
+  filter: brightness(1.12);
+  box-shadow: none;
+}
+button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button):active:not(:disabled) {
+  filter: brightness(.97);
+  box-shadow: none;
+}
+button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #fff;
+}
+button.ui-button:is(.nexus-context-help-button--icon[data-context-help],.nexus-info-button) { inline-size: 32px; block-size: 32px; min-inline-size: 32px; min-block-size: 32px; padding: 0; gap: 0; }
+button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button) > svg { inline-size: 18px; block-size: 18px; color: inherit; }
+button.ui-button:is(.nexus-context-help-button--icon[data-context-help],.nexus-info-button) > svg { inline-size: 16px; block-size: 16px; }
+@media (pointer: coarse) {
+  button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button) { min-inline-size: 44px; min-block-size: 44px; }
+  button.ui-button:is(.nexus-context-help-button--icon[data-context-help],.nexus-info-button) { inline-size: 44px; block-size: 44px; }
+  button.ui-button:is(.nexus-context-help-button--icon[data-context-help],.nexus-info-button)::before { inset: 4px; }
+}
+.nexus-context-help-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; inline-size: 160px; min-block-size: 36px; padding: 0; border: 0; border-radius: var(--context-help-radius); color: #fff; background: transparent; cursor: pointer; }
+.nexus-context-help-toggle__track { display: grid; place-items: center; position: relative; inline-size: 152px; block-size: 36px; border-radius: 18px; background-color: var(--brand-strong); background-image: var(--context-help-glass); }
+.nexus-context-help-toggle__label { display: grid; gap: 0; padding-inline: 32px; color: #fff; font-size: 12px; font-weight: var(--font-weight-bold); line-height: 15px; white-space: nowrap; text-align: center; }
+.nexus-context-help-toggle__state { color: inherit; font-size: 10px; font-weight: var(--font-weight-regular); line-height: 12px; }
+.nexus-context-help-toggle__thumb { position: absolute; display: grid; place-items: center; inset-block-start: 4px; inset-inline-start: 4px; inline-size: 28px; block-size: 28px; border-radius: 50%; color: var(--brand-strong); background: linear-gradient(180deg, #fff, #e5edf5); transform: translateX(0); transition: transform 140ms ease; }
+.nexus-context-help-toggle__thumb > svg { inline-size: 16px; block-size: 16px; }
+.nexus-context-help-toggle[aria-checked="true"] .nexus-context-help-toggle__thumb { transform: translateX(116px); }
+.nexus-context-help-toggle:hover .nexus-context-help-toggle__track { filter: brightness(1.12); }
+.nexus-context-help-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 2px #fff; }
+@media (pointer: coarse) { .nexus-context-help-toggle { min-inline-size: 160px; min-block-size: 44px; } }
+@media (prefers-reduced-motion: reduce) { button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .nexus-context-help-toggle__thumb { transition: none; } }
+@media (forced-colors: active) {
+  button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button),
+  button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button):is(:hover, :active) { color: ButtonText; background: ButtonFace; border: 1px solid ButtonText; box-shadow: none; filter: none; }
+  button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button):focus-visible { outline-color: Highlight; box-shadow: none; }
+  button.ui-button:is(.nexus-context-help-button[data-context-help],.nexus-info-button)::before { background: ButtonFace; border: 0; }
+  .nexus-context-help-toggle__track { background: ButtonFace; border: 1px solid ButtonText; }
+  .nexus-context-help-toggle__label { color: ButtonText; }
+  .nexus-context-help-toggle__thumb { color: ButtonFace; background: ButtonText; }
+  .nexus-context-help-toggle[aria-checked="true"] .nexus-context-help-toggle__track { border-color: Highlight; }
+  .nexus-context-help-toggle[aria-checked="false"] .nexus-context-help-toggle__track { opacity: 1; }
+  .nexus-context-help-toggle:focus-visible { outline-color: Highlight; box-shadow: none; }
+}

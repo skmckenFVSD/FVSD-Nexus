@@ -1,0 +1,69 @@
+{
+  "source": "Synthetic screeners-fixture.mjs; isolated Chromium; no live API",
+  "captures": [
+    {
+      "folder": "Tablet",
+      "file": "student-screeners__executive__school-required__1024x768.png",
+      "state": "school-required",
+      "width": 1024,
+      "height": 768,
+      "touch": true
+    },
+    {
+      "folder": "Tablet",
+      "file": "student-screeners__executive__school-selected__1024x768.png",
+      "state": "school-selected",
+      "width": 1024,
+      "height": 768,
+      "touch": true
+    },
+    {
+      "folder": "Tablet",
+      "file": "student-screeners__executive__scrolled-to-end__1024x768.png",
+      "state": "scrolled-to-end",
+      "width": 1024,
+      "height": 768,
+      "touch": true
+    },
+    {
+      "folder": "Tablet",
+      "file": "student-screeners__executive__filters-closed__1024x768.png",
+      "state": "filters-closed",
+      "width": 1024,
+      "height": 768,
+      "touch": true
+    },
+    {
+      "folder": "Tablet",
+      "file": "student-screeners__executive__school-required__1194x834.png",
+      "state": "school-required",
+      "width": 1194,
+      "height": 834,
+      "touch": true
+    },
+    {
+      "folder": "Tablet",
+      "file": "student-screeners__executive__school-selected__1194x834.png",
+      "state": "school-selected",
+      "width": 1194,
+      "height": 834,
+      "touch": true
+    },
+    {
+      "folder": "Tablet",
+      "file": "student-screeners__executive__scrolled-to-end__1194x834.png",
+      "state": "scrolled-to-end",
+      "width": 1194,
+      "height": 834,
+      "touch": true
+    },
+    {
+      "folder": "Tablet",
+      "file": "student-screeners__executive__filters-closed__1194x834.png",
+      "state": "filters-closed",
+      "width": 1194,
+      "height": 834,
+      "touch": true
+    }
+  ]
+}

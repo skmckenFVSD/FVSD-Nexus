@@ -1,0 +1,8 @@
+dialog.student-screener-review { --dialog-width: 68rem; }
+.student-screener-review > .ui-dialog__body { display: grid; align-content: start; gap: var(--space-4); scrollbar-gutter: stable; }
+.student-screener-review__context { margin: 0; color: var(--text-muted); font-size: var(--font-size-secondary); }
+.student-screener-review .assessment-history-panel { margin: 0; min-inline-size: 0; }
+.student-screener-review .assessment-history-panel > .student-assessment-heading h2 { color: white; }
+@media (pointer: coarse) {
+  .student-screener-review > :is(.ui-dialog__header,.ui-dialog__footer) .ui-button { min-block-size: 44px; min-inline-size: 44px; font-size: 16px; }
+}

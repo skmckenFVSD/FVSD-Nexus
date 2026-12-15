@@ -9,7 +9,7 @@ audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
 aliases: [Design system adoption, Migration plan]
-updated: 2026-11-27
+updated: 2026-12-14
 related: ["[[design-system/README]]", "[[delivery/phase-1-product-build]]"]
 ---
 
@@ -114,3 +114,32 @@ A screen is complete only when:
 ---
 
 *🏫 FVSD Nexus · Fort Vermilion School Division · Design system*
+
+
+## Next consistency pass - agreed December 14, 2026
+
+The immediate foundation is the flat Standard modal template, with the existing Hybrid Compose retained as a comparison. The next page-by-page sequence is:
+
+1. **Class Assignments:** refine landing-page and grid depth, card padding, hierarchy and labels.
+2. **Screeners:** refine the existing assessment forms using the shared modal template, then add the missing screeners.
+3. **Program Plans:** complete a final consistency pass across modal forms, module grids, spacing and terminology.
+
+Use the same named spacing and surface tokens across these families. Align action wording and capitalisation while preserving official assessment/module names and previously agreed labels. Project sponsor confirmation establishes that current required Dossier functionality is present; further working-group requests remain changes to that baseline. These page-specific refinements are queued for the next session and are not claimed complete by the shared modal restyling.
+
+
+### Tablet review requirement
+
+The minimum layout review baseline is 1024 × 768 CSS pixels, including Chromebook mouse/keyboard use and iPad-sized landscape tablets; no phone support is planned. Apply the [tablet emulator review matrix](responsive.md#tablet-emulator-review-matrix) as each screen family is refined, including the 1024 × 640 reduced-height check. A local viewport preview is available at `http://localhost:5173/?viewport-review` for interactive comparisons. The isolated headless screenshot runner saves synthetic-data layout evidence in repository-root `Tablet/` and `Chromebook/` folders. Capture at screen-review checkpoints after related refinements, not after every minor change. Portrait tablets show a rotate prompt while retaining open forms. Native orientation locking is best effort where the browser permits fullscreen locking, not a guaranteed iPadOS device lock. Actual ChromeOS/iPadOS and live identity/security checks remain separate from the headless layout review.
+
+
+### Contextual help during the consistency pass
+
+Use the repository Nexus staff guide as the starting source, as confirmed by the project owner. With each Class Assignments, Screener and Program Plans refinement, update the guide steps and labels, link the screen and its important controls/forms to guide topics, rebuild the full/in-app guide, and verify the contextual links. Help remains a view of the same guide, with draft status and outstanding screenshot work retained. The shared mechanism is implemented; screen-by-screen help completeness and browser/tablet review remain part of the next review pass.
+
+### Student Screeners landing presentation - December 15, 2026
+
+The live landing page uses shared Buttons, Fields, Notice and contextual Help. The filter rail, completion cards, period windows and follow-up panels use the approved 2pt corners, borderless outer surfaces, offset depth and consistent padding. Dashboard and filter headings align from the top; their small category labels use the shared uppercase `.ui-overline` treatment, consistent with Class Assignments and Student Program Plans. The shared workspace area label preserves sentence case. Completed and Missing summary cards use subtle semantic green/red fills matching their side accents; other summary cards retain neutral fills. The body retains scrollbar space and bottom padding. Small-screen layouts and the Copilot side panel use the common readable type and desktop/touch target sizes. Reset appears only outside the initial filter state. Dedicated guide topics cover dashboard and filters.
+
+The dashboard now uses Testing Matrix eligibility and the selected assessment's result reader, while retaining governed role scope and the default Fall selection. Foundations includes both curricula, and teacher accountability uses individual language. Missing-student Review opens the shared history and assessment forms in a native modal, with class membership revalidated and filters retained; other follow-up actions remain for their functional review. Dashboard response rows include their authorized class context for that review. This does not add assessment entry adapters. Layout checks use synthetic data; real-device acceptance remains separate.
+
+Copilot alone now uses the Compose Hybrid approach: shared glass-rendered native controls, blue/teal chrome, solid raised conversation surfaces and 5px corners. The surrounding dashboard retains its standard styling. Desktop, Chromebook and touch-tablet checks cover keyboard suggestions, disabled/busy/send/error states, locally simulated handoff cancellation, reduced motion, a disabled-WebGL fallback and forced colours. These checks send no service chat requests or writes and do not establish real-device or Safari compatibility.

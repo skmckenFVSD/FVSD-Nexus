@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import { Button } from './components/ui'
 import type { ButtonProps } from './components/ui/Button'
 
-// Keep the current dialog's native buttons, keyboard behaviour and fallback CSS.
-// The upstream renderer loads only when the comparison is selected.
+// Keep native buttons, keyboard behaviour and fallback CSS.
+// The renderer loads only for glass-enabled controls (Compose Hybrid or Copilot).
 const GlassLayer = lazy(() => import('./vendor/liquid-glass/glass-layer'))
 
 class GlassFallback extends Component<{ children: ReactNode }, { failed: boolean }> {

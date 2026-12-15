@@ -1,3 +1,4 @@
+import { helpTopics } from './helpTopics'
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, FileText, RefreshCw, Save, X } from 'lucide-react'
 import { Button } from './components/ui'
@@ -130,7 +131,7 @@ export function StudentPlanDocumentPreview({ id, endpoint, planVersion, excluded
     </div>
     <footer>
       <ComposerButton glass={glassControls} variant="secondary" size="small" disabled={state.kind === 'loading' || !previewEnabled || saveState.busy} icon={<RefreshCw size={16} aria-hidden="true" />} onClick={() => setRefresh(value => value + 1)}>Refresh preview</ComposerButton>
-      {embedded && builderPreview ? <ComposerButton glass={glassControls} variant="secondary" size="small" disabled={!canSave}
+      {embedded && builderPreview ? <ComposerButton data-help-topic={helpTopics.documents} glass={glassControls} variant="secondary" size="small" disabled={!canSave}
         onClick={() => void save()} title="Attach this composed PDF to the current IPP."
         icon={<Save size={16} aria-hidden="true" />}>{saveState.busy ? 'Saving…' : state.kind === 'ready' && saveState.composition === state.composition ? 'Saved to Plan' : 'Save to Plan'}</ComposerButton> : null}
       {!embedded && onClose ? <Button variant="secondary" size="small" onClick={onClose}>Close</Button> : null}

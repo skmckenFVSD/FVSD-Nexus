@@ -1,0 +1,20 @@
+.assessment-testing-schedule.ui-dialog { inline-size: min(68rem, 100%); color: var(--text-strong); }
+.assessment-testing-schedule .ui-dialog__body { display: grid; align-content: start; gap: var(--space-4); scrollbar-gutter: stable; }
+.assessment-testing-schedule .ui-dialog__body > p { margin: 0; }
+.assessment-testing-schedule__intro { color: var(--text-muted); font-size: var(--font-size-secondary); }
+.assessment-testing-schedule h3 { margin: 0; padding: var(--space-3) var(--space-4); color: white; background: var(--brand); font-size: var(--font-size-heading-sm); }
+.assessment-testing-schedule__table { overflow-x: auto; border: 1px solid var(--border); }
+.assessment-testing-schedule__table:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.assessment-testing-schedule .ui-table { table-layout: fixed; min-inline-size: 38rem; }
+.assessment-testing-schedule .ui-table :is(td,th,strong) { font-size: var(--font-size-secondary); line-height: 1.5; text-transform: none; letter-spacing: normal; }
+.assessment-testing-schedule .ui-table th { inline-size: 25%; }
+.assessment-testing-schedule .sr-only { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.assessment-testing-schedule .ui-table :is(td,th) { overflow-wrap: anywhere; }
+.assessment-testing-schedule .ui-table :is(td,th) > :is(strong,small,span) { display: block; }
+.assessment-testing-schedule .ui-table :is(small,span) { margin-block-start: var(--space-1); font-weight: var(--font-weight-regular); }
+.assessment-testing-schedule .ui-table small,
+.assessment-testing-schedule__not-required { color: var(--text-muted); font-size: var(--font-size-metadata); }
+.assessment-testing-schedule__deadline { color: var(--text-strong); }
+@media (pointer: coarse) {
+  .assessment-testing-schedule .ui-button { min-block-size: 44px; min-inline-size: 44px; font-size: 16px; }
+}

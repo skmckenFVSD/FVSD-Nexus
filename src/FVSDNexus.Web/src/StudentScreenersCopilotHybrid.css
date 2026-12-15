@@ -1,0 +1,74 @@
+/* Compose Hybrid: solid surfaces and depth, with the shared renderer on controls.
+   Every selector is scoped to the Copilot trigger or its panel. */
+.screeners-landing .hd-screeners-dashboard__heading-actions .ui-button.hd-copilot-trigger--hybrid {
+  position: relative; isolation: isolate; color: white; border: 0; border-radius: 5px;
+  background: #1e5279;
+  box-shadow: inset 0 1px #ffffff70, inset 0 -1px #07194040, 0 3px 6px #173e5a24;
+}
+.screeners-landing .hd-screeners-dashboard__heading-actions .ui-button.hd-copilot-trigger--hybrid.is-active { background: #174359; }
+.screeners-landing .hd-screeners-dashboard__heading-actions .ui-button.hd-copilot-trigger--hybrid:disabled { color: white; opacity: .5; cursor: not-allowed; }
+.screeners-landing .hd-screeners-copilot--hybrid {
+  --copilot-hybrid-surface: #f5f5f5;
+  --copilot-hybrid-raised: 0 2px 4px #173e5a0d, 0 7px 14px -8px #173e5a40, inset 0 1px #fff;
+  border: 0; border-radius: 5px; background: var(--copilot-hybrid-surface);
+  box-shadow: 0 2px 4px #173e5a17, 0 14px 28px -12px #07194052, inset 0 1px #fff;
+}
+.screeners-landing .hd-screeners-copilot--hybrid > header {
+  border: 0; background: var(--modal-chrome); box-shadow: inset 0 1px #ffffff26, 0 2px 4px #173e5a12;
+}
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__brand > span {
+  border-radius: 5px; box-shadow: inset 0 1px #ffffff80, 0 3px 6px #07194033;
+}
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__context {
+  gap: 8px; padding: var(--space-3) var(--space-4); border: 0; background: linear-gradient(180deg, #edf4f8, #f5f5f5);
+}
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__context > span {
+  padding: 4px 10px; color: var(--text-strong); border: 0; background: linear-gradient(180deg, #fff, #eaf1f6);
+  box-shadow: 0 1px 3px #173e5a14, inset 0 1px #fff;
+}
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__conversation { gap: var(--space-3); padding: var(--space-4); background: var(--copilot-hybrid-surface); }
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__conversation > article > span { border-radius: 5px; box-shadow: inset 0 1px #ffffff70, 0 2px 4px #173e5a24; }
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__conversation > article > div {
+  padding: var(--space-3); border: 0; border-radius: 5px; background: linear-gradient(180deg, #fbfcfe, #f3f7fb); box-shadow: var(--copilot-hybrid-raised);
+}
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__conversation > article.is-user > div { color: white; background: linear-gradient(115deg, #1e5279, #245f7d); }
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__composer {
+  gap: var(--space-2); padding: var(--space-4); border: 0; background: linear-gradient(180deg, #f3f7fb, #eaf1f6); box-shadow: inset 0 1px #fff, 0 -2px 8px #173e5a0a;
+}
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__composer textarea { border-radius: 5px; background: #fff; box-shadow: inset 0 1px 3px #173e5a12; }
+.screeners-landing .hd-screeners-copilot--hybrid .ui-button {
+  position: relative; isolation: isolate; border: 0; border-radius: 5px; color: var(--action); background-color: #eaf1f6;
+  background-image: none; box-shadow: var(--copilot-hybrid-raised);
+}
+.screeners-landing .hd-screeners-copilot--hybrid > header > .ui-button,
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__composer .ui-button,
+.screeners-landing .hd-screeners-copilot--hybrid .hd-screeners-copilot__handoff-actions .ui-button--primary {
+  color: white; background-color: #1c5d76; background-image: none;
+  box-shadow: inset 0 1px #ffffff60, 0 3px 6px #173e5a26;
+}
+/* Tinted glass reads a solid host fill. Keep the fallback highlight on a
+   decorative layer so it does not prevent the renderer from activating. */
+.screeners-landing .hd-screeners-copilot--hybrid .ui-button::before,
+.screeners-landing .hd-screeners-dashboard__heading-actions .ui-button.hd-copilot-trigger--hybrid::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(180deg, #ffffff38, #ffffff05 48%, #07194024);
+}
+.screeners-landing .hd-screeners-copilot--hybrid .ui-button[data-glass-ready]::before,
+.screeners-landing .hd-screeners-dashboard__heading-actions .ui-button.hd-copilot-trigger--hybrid[data-glass-ready]::before { display: none; }
+.screeners-landing .hd-screeners-copilot--hybrid .ui-button:hover:not(:disabled),
+.screeners-landing .hd-screeners-dashboard__heading-actions .ui-button.hd-copilot-trigger--hybrid:hover:not(:disabled) { filter: brightness(1.07); }
+.screeners-landing .hd-screeners-copilot--hybrid .ui-button:disabled { color: var(--text-muted); background-color: #dbe1e7; opacity: .65; cursor: not-allowed; }
+.screeners-landing .hd-screeners-copilot--hybrid .ui-button:focus-visible,
+.screeners-landing .hd-screeners-dashboard__heading-actions .ui-button.hd-copilot-trigger--hybrid:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .hd-screeners-copilot--hybrid [data-glass-host], .hd-copilot-trigger--hybrid { transition: none; }
+}
+@media (forced-colors: active) {
+  .screeners-landing .hd-screeners-copilot--hybrid,
+  .screeners-landing .hd-screeners-copilot--hybrid :is(header,.hd-screeners-copilot__composer,.hd-screeners-copilot__context,.hd-screeners-copilot__conversation,.hd-screeners-copilot__conversation > article > div) { color: CanvasText; background: Canvas; border-color: CanvasText; box-shadow: none; }
+  .hd-screeners-copilot--hybrid [data-glass-host] > canvas, .hd-copilot-trigger--hybrid > canvas { display: none !important; }
+  .hd-screeners-copilot--hybrid .ui-button::before, .hd-copilot-trigger--hybrid::before { display: none; }
+  .screeners-landing .hd-screeners-copilot--hybrid .ui-button,
+  .screeners-landing .hd-screeners-dashboard__heading-actions .ui-button.hd-copilot-trigger--hybrid { color: ButtonText; background: ButtonFace !important; border: 1px solid ButtonText !important; box-shadow: none !important; filter: none; }
+  .screeners-landing .hd-screeners-copilot--hybrid .ui-button:disabled { color: GrayText; }
+}

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import { ClassAssignmentWorkspaceV2 } from '../ClassAssignmentWorkspaceV2'
-import { StudentScreenersDashboard } from '../StudentScreenersDashboard'
-import { StudentProgramPlansDashboard } from '../StudentProgramPlansDashboard'
+import { AdministrationWorkspace } from '../AdministrationWorkspace'
+import type { AdministrationPage } from '../administrationFilterScope'
 import { LiteracyAnalyticsLayout } from '../LiteracyAnalyticsLayout'
 import { DocusignConnectionSettings } from '../DocusignConnectionSettings'
-import { IppPreview, type IppPreviewContext } from '../IppPreview'
+import type { IppPreviewContext } from '../IppPreview'
+import { ContextHelpButton } from '../ContextHelp'
+import { ContextHelpVisibilityToggle } from '../ContextHelpButton'
+import { helpTopics } from '../helpTopics'
 import {
   Activity,
   AlertTriangle,
@@ -907,6 +909,7 @@ function HighDensityShellWorkspace({
   const isAnalyticsOverview = activeItem === 'overview'
   const isLiteracyAnalytics = activeItem === 'literacy'
   const isSecuritySettings = activeItem === 'settings'
+  const administrationPage: AdministrationPage | null = activeItem === 'class-assignments' || activeItem === 'assessments' || activeItem === 'individual-plans' ? activeItem : null
   const availableSectionCount = availableSections.reduce((total, course) => total + course.teachers.length, 0)
   const filterBreadcrumb = [schoolFilter, sectionGroupFilter, courseFilter, teacherFilter, studentFilter].filter(Boolean)
   const selectedFilterCount = filterBreadcrumb.length
@@ -1045,6 +1048,7 @@ function HighDensityShellWorkspace({
 
   const chooseDestination = (id: string) => {
     setActiveItem(id)
+    setLiveIppPreviewContext(null)
     setProgramPlanOpen(false)
     setPlanRail(null)
     if (id === 'assessments') {
@@ -1083,12 +1087,15 @@ function HighDensityShellWorkspace({
     setSelectedClass(null)
   }
 
+  const currentHelpTopic = programPlanOpen || liveIppPreviewContext ? helpTopics.programPlans : isScreenersDashboard ? helpTopics.screenerDashboard : isProgramPlansDashboard ? helpTopics.programPlans : isSecuritySettings ? helpTopics.settings : isAnalyticsOverview || isLiteracyAnalytics ? helpTopics.analytics : helpTopics.classes
+
   return (
     <div
       className="hd-shell-preview"
       data-navigation={navigationMode}
       data-mobile-navigation={mobileOpen ? 'open' : 'closed'}
       data-visual-regression="high-density-shell"
+      data-help-topic={currentHelpTopic}
     >
       <button
         type="button"
@@ -1212,6 +1219,8 @@ function HighDensityShellWorkspace({
             </ol>
           </div>
           <div className="hd-workspace__header-actions">
+            <ContextHelpButton topic={currentHelpTopic} alwaysVisible />
+            <ContextHelpVisibilityToggle />
               {!programPlanOpen && !liveIppPreviewContext && !isSecuritySettings ? (
               <button
                 ref={filterTriggerRef}
@@ -1239,7 +1248,6 @@ function HighDensityShellWorkspace({
                 <Wrench aria-hidden="true" />
               </button>
             ) : null}
-            <a className="hd-workspace__signout" href="/archive-preview">Archive Preview</a>
             <a className="hd-workspace__signout" href={shellSignOutHref}>Sign out</a>
           </div>
         </header>
@@ -1314,7 +1322,13 @@ function HighDensityShellWorkspace({
           </>
         ) : null}
 
-        {isSecuritySettings ? (
+        <AdministrationWorkspace key={`${effectiveRole}:${user.activeDevelopmentUserEmail ?? user.email ?? ''}:${user.currentSchoolYear}`}
+          activePage={programPlanOpen ? null : administrationPage} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen}
+          effectiveRole={effectiveRole} scopeKey={user.activeDevelopmentUserEmail ?? user.email ?? ''} currentSchoolYear={user.currentSchoolYear}
+          studentDisplayMode={studentDisplayMode} planContext={liveIppPreviewContext} onOpenIpp={setLiveIppPreviewContext}
+          onClassContext={setLiveClassAssignmentContext} onScreenersContext={setLiveScreenersContext} onPlansContext={setLiveProgramPlansContext} />
+
+        {administrationPage && !programPlanOpen ? null : isSecuritySettings ? (
           <SecurityAccessView user={user} accessContext={accessContext} fabricConnection={fabricConnection} copilotAccess={copilotAccess} effectiveRole={effectiveRole} studentDisplayMode={studentDisplayMode} />
         ) : programPlanOpen && selectedStudent ? (
           <section className="hd-program-plan-workspace" data-rail={planRail ?? 'closed'} aria-label="Student Program Plan workspace">
@@ -1530,30 +1544,6 @@ function HighDensityShellWorkspace({
               </aside>
             ) : null}
           </section>
-        ) : isScreenersDashboard ? (
-          <StudentScreenersDashboard
-            filtersOpen={filtersOpen}
-            setFiltersOpen={setFiltersOpen}
-            effectiveRole={effectiveRole}
-            studentDisplayMode={studentDisplayMode}
-            onContextChange={setLiveScreenersContext}
-          />
-        ) : isProgramPlansDashboard ? (
-          <>
-          <StudentProgramPlansDashboard
-            hidden={Boolean(liveIppPreviewContext)}
-            key={`${effectiveRole}:${user.activeDevelopmentUserEmail ?? user.email ?? ''}`}
-            filtersOpen={filtersOpen}
-            setFiltersOpen={setFiltersOpen}
-            effectiveRole={effectiveRole}
-            scopeKey={user.activeDevelopmentUserEmail ?? user.email ?? ''}
-            currentSchoolYear={user.currentSchoolYear}
-            studentDisplayMode={studentDisplayMode}
-            onContextChange={setLiveProgramPlansContext}
-            onOpenIpp={setLiveIppPreviewContext}
-          />
-          {liveIppPreviewContext ? <IppPreview context={liveIppPreviewContext} backLabel="Student Program Plans" onBackToClassAssignment={() => setLiveIppPreviewContext(null)} /> : null}
-          </>
         ) : isLiteracyAnalytics ? (
           <LiteracyAnalyticsLayout
             currentSchoolYear={user.currentSchoolYear}
@@ -1733,23 +1723,6 @@ function HighDensityShellWorkspace({
               </div>
             </section>
           </div>
-            ) : activeItem === 'class-assignments' ? (
-              <>
-                <ClassAssignmentWorkspaceV2
-                  key={`${effectiveRole}:${user.activeDevelopmentUserEmail ?? user.email ?? ''}:${user.currentSchoolYear ?? ''}`}
-                  hidden={Boolean(liveIppPreviewContext)}
-                  filtersOpen={filtersOpen}
-                  setFiltersOpen={setFiltersOpen}
-                  onContextChange={setLiveClassAssignmentContext}
-                  studentDisplayMode={studentDisplayMode}
-                  currentSchoolYear={user.currentSchoolYear}
-                  onOpenIpp={setLiveIppPreviewContext}
-                />
-                {liveIppPreviewContext ? <IppPreview
-                  context={liveIppPreviewContext}
-                  onBackToClassAssignment={() => setLiveIppPreviewContext(null)}
-                /> : null}
-              </>
         ) : (
         <div className="hd-class-assignment" data-filters={filtersOpen ? 'open' : 'closed'}>
           <aside className="hd-filter-rail" id="class-assignment-filter-rail" aria-label="Class Assignment filters">
@@ -1913,7 +1886,7 @@ function HighDensityShellWorkspace({
                 <h1 id="teacher-sections-title">
                   {selectedClass ? `${selectedClass.course.name} · ${selectedClass.teacher.name}` : `${sectionGroupFilter || 'Teacher'} Sections`}
                 </h1>
-                <p>{selectedClass ? (selectedStudent ? `${selectedStudent.name} selected for student history.` : `${selectedClass.teacher.students} assigned students loaded from Dataverse.`) : 'Select a teacher section to load its current student roster.'}</p>
+                <p>{selectedClass ? (selectedStudent ? `${selectedStudent.name} selected for student history.` : `${selectedClass.teacher.students} Assigned Students`) : 'Select a teacher section to load its current student roster.'}</p>
               </div>
               <span className="hd-class-sections__count">
                 <UsersRound aria-hidden="true" />

@@ -24,6 +24,8 @@ nav_title: "5 - IEP / IPP Annual Plans"
 
 Each student has at most **one annual plan per school year**. The same plan is shown as an IEP or an IPP depending on the modules and goals it contains.
 
+The **Student Program Plans** landing page carries School, Section Group and Teacher from Class Assignments or Student Screeners where those choices are available. Its School year and Plan status stay selected when you leave and return. Shared selections reset when you reload the app, change role or preview user, or enter a new current school year.
+
 1. In [Class Assignments](03-class-assignments.md#-find-your-class), choose a **Foundations** or **Homeroom** section group and open the student.
 2. Find **Student IEP / IPP History**. **Current Year** opens first; select **Previous Years** for earlier plans.
 3. Each row shows the **Plan**, **School year**, **Grade**, **School** and **Last updated** date. Select **Open** to open a plan.
@@ -118,6 +120,21 @@ An existing envelope without a **Signature completed date** blocks another signa
 
 > [!IMPORTANT]
 > Enter and check parent or guardian contact details carefully. **Routing order is locked after signature requests begin.**
+
+## 📄 Compose a plan
+
+**Compose Plan** builds a PDF from the saved sections selected for the student. Changes in the composer affect this document; they do not edit the source records.
+
+1. Select **Compose Plan** and check the PDF Preview.
+2. Use each module's **Print** button to include or exclude it. Student Details stays included.
+3. Use **Details** where available to control optional content or blank-field placeholders. The **Button Key** explains the module controls.
+4. Choose **Full** or **Compressed** layout. Optional page breaks are suppressed in Compressed; required breaks remain.
+5. Use **Filter Between Months** to limit dated ORF, Word Study, Writing Snapshot, Strengths and Teacher Comments entries. Word Study includes overlapping and ongoing records.
+6. Review the composed document and select **Save to Plan** to attach that displayed PDF to the IPP. Find it in **Document Management**.
+
+**Save Preferences** stores the module-card choices for your account. **Recall Preferences** applies those saved choices to matching modules for another student. A new composer session starts with its defaults until you recall preferences. These controls do not save changes to the student's evidence records.
+
+Use the question-mark button for help with the composer, or focus a linked control and press **F1**. Close Help to return to the current composition.
 
 ## 📄 Manage documents
 

@@ -2264,13 +2264,11 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         var existing = rows[0];
         var existingPeriod = ReadInteger(existing, "fvsd_period");
         var existingSchoolYear = ReadString(existing, "fvsd_schoolyear");
-        var isCurrentPeriod = currentPeriod is not null
-            && existingPeriod == currentPeriod
-            && string.Equals(existingSchoolYear, currentSchoolYear, StringComparison.Ordinal);
-        if (!isCurrentPeriod && !subject.Policy.CanManageHistoricalAssessments)
+        if (!subject.Policy.CanEditAssessment(existingSchoolYear, currentSchoolYear, existingPeriod, currentPeriod)
+            || !subject.Policy.CanEditAssessment(currentSchoolYear, currentSchoolYear, command.Period, currentPeriod))
         {
             throw new AssessmentWorkspaceAccessException(
-                "This assessment is outside the current period and requires an administrator correction.");
+                "Assessment editing is limited to the current school year. Only Data Administrators can edit outside the current period.");
         }
 
         if (string.IsNullOrWhiteSpace(command.ETag))
@@ -2278,10 +2276,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
             throw new ArgumentException("Reload the assessment before saving your changes.");
         }
 
-        var schoolYearToPersist = string.IsNullOrWhiteSpace(existingSchoolYear)
-            ? currentSchoolYear
-            : existingSchoolYear;
-        var payload = await BuildTosrecPayloadAsync(subject, schoolYearToPersist, command, cancellationToken);
+        var payload = await BuildTosrecPayloadAsync(subject, currentSchoolYear, command, cancellationToken);
         var recordName = (string)payload["fvsd_name"]!;
         using var duplicateDocument = await GetJsonAsync(
             BuildTosrecDuplicateQuery(recordName, assessmentId),
@@ -2307,6 +2302,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         Guid teacherSectionId,
         Guid studentId,
         Guid assessmentId,
+        string currentSchoolYear,
         string? eTag,
         CancellationToken cancellationToken = default)
     {
@@ -2330,6 +2326,12 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         {
             throw new AssessmentWorkspaceAccessException(
                 "The selected TOSREC assessment is not available for this student.");
+        }
+
+        if (!subject.Policy.CanDeleteAssessment(
+            ReadString(existingDocument.RootElement.GetProperty("value")[0], "fvsd_schoolyear"), currentSchoolYear))
+        {
+            throw new AssessmentWorkspaceAccessException("Only assessments in the current school year can be deleted.");
         }
 
         if (string.IsNullOrWhiteSpace(eTag))
@@ -5505,7 +5507,12 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
         var datePeriod = GetAssessmentPeriod(command.AssessmentDate);
         if (datePeriod is null)
         {
-            throw new ArgumentException("Assessment Date must be between September 1 and June 30, excluding March 31.");
+            throw new ArgumentException("Assessment Date must be between September 1 and June 30.");
+        }
+
+        if (!AssessmentGovernance.DateInSchoolYear(command.AssessmentDate, currentSchoolYear))
+        {
+            throw new ArgumentException("Assessment Date must be within the current school year.");
         }
 
         if (command.Period != datePeriod.Value)
@@ -5947,25 +5954,7 @@ public sealed partial class DataverseAssessmentWorkspaceClient(
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.CultureInvariant)]
     private static partial Regex ParentOrGuardianEmailRegex();
 
-    internal static int? GetAssessmentPeriod(DateOnly assessmentDate)
-    {
-        if (assessmentDate.Month is >= 9 and <= 12)
-        {
-            return 1;
-        }
-
-        if (assessmentDate.Month is 1 or 2 || (assessmentDate.Month == 3 && assessmentDate.Day <= 30))
-        {
-            return 2;
-        }
-
-        if (assessmentDate.Month is >= 4 and <= 6)
-        {
-            return 3;
-        }
-
-        return null;
-    }
+    internal static int? GetAssessmentPeriod(DateOnly assessmentDate) => AssessmentGovernance.Period(assessmentDate);
 
     private static string EscapeODataString(string value) => value.Replace("'", "''", StringComparison.Ordinal);
 

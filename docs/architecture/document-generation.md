@@ -25,6 +25,14 @@ Nexus will generate IEP/IPP and other governed PDFs directly from the applicatio
 
 The PDF is an output derived from structured Dataverse records. Stored HTML is not the operational source of truth.
 
+## Printable staff guide
+
+`GET /api/help/user-guide.pdf` requires an authenticated Nexus session and returns the complete packaged staff guide as an attachment. `UserGuideDocuments` uses the existing licensed PDFsharp runtime and bundled fonts. `UserGuidePdfRenderer` converts the trusted guide HTML into native MigraDoc content: cover, linked contents, chapters, topics, steps, callouts, tables and local screenshots. Links to guide topics become PDF bookmarks; external links are limited to HTTP, HTTPS and mailto. Screenshot loading stays within the packaged help directory and never fetches remote files. This endpoint does not accept HTML from the client or access student records.
+
+The printable guide is cached by the HTML content and packaged asset metadata, with one generation at a time. Missing packaging or licence configuration returns a clear 503 response. Its HTML source is the same generated `wwwroot/help/index.html` used for contextual help; Development reads the web project's public help folder. `--pdf-user-guide <output-file.pdf>` is available only in Development for rendering proofs.
+
+The guide HTML receives a scoped Content Security Policy permitting same-origin embedding and the exact bundled inline script hashes. Other application paths retain their existing policy. Contextual help additionally uses a scripts-only sandbox and validates messages against the current iframe and known topic IDs.
+
 ## 🧩 Current preview integration
 
 The plan toolbar uses shared button components for Back, Manage Modules, Compose Plan, Exported Plans, and module navigation. Compose Plan opens a native modal bounded by the IPP workspace, covering the module toolbar/groups while staying clear of the shell menu and top header. Half the desktop width holds PDF Preview; a selected-module list and Additional Controls sit alongside it. Exported Plans retains its history rail. Preview posts the current plan version and session-only module exclusions to the authorized plan-specific `document-preview` endpoint.

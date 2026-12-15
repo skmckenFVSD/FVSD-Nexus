@@ -9,7 +9,7 @@ audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
 aliases: [Breakpoints, Responsive design]
-updated: 2026-11-13
+updated: 2026-12-15
 related: ["[[design-system/README]]", "[[design-system/layouts]]"]
 ---
 
@@ -17,11 +17,55 @@ related: ["[[design-system/README]]", "[[design-system/layouts]]"]
 
 [🏠 Home](../README.md) › [🎨 Design System](README.md) › Responsive Behaviour and Breakpoints
 
-**Status:** 🔵 Confirmed contract — November 13, 2026
+**Status:** 🔵 Confirmed tablet/desktop scope and landscape requirement — December 14, 2026
 
 FVSD Nexus uses viewport breakpoints to coordinate the application shell and container queries to adapt individual workspaces. This mirrors the intent of the existing Power Apps size/orientation logic without shrinking required content below accessible reading sizes.
 
 ![Responsive viewport bands and workspace behaviour](assets/previews/responsive-breakpoints.svg)
+
+## 📐 Supported devices and landscape requirement
+
+The minimum layout review baseline is **1024 × 768 CSS pixels**, including Chromebook use with mouse and keyboard and iPad-sized tablets in landscape. Phone support is out of scope. Desktop use continues normally, including narrow windows and browser zoom; the tablet restriction is not inferred from viewport width alone. Screen resolution and usable browser viewport are different: also review 1024 × 640 to allow for browser chrome.
+
+`WorkspaceDeviceGuard` uses coarse-pointer capability, device screen geometry and the Screen Orientation API's reported orientation. Touch devices with a screen long edge below 1024 CSS pixels receive a tablet/desktop requirement message. Tablet-sized touch devices in portrait receive **Rotate your tablet to landscape**. The guard is a native top-layer dialog so it also covers an open form. Existing workspaces and forms stay mounted while the device rotates, and focus returns after the guard closes. This retains in-memory drafts; it does not save them to Dataverse.
+
+Native orientation lock is requested only when the browser reports a supported method and the document is already fullscreen. Nexus does not automatically enter fullscreen. Unsupported or rejected requests are handled without interrupting the app. The portrait guard is the normal-browser fallback; this is an application landscape requirement, not a guaranteed operating-system rotation lock. [ScreenOrientation.lock has limited browser support](https://developer.mozilla.org/en-US/docs/Web/API/ScreenOrientation/lock).
+
+Use device screen/orientation signals instead of the visual viewport so the on-screen keyboard does not make a portrait tablet appear landscape. No minimum viewport height is imposed: browser chrome, zoom and keyboards can reduce working height. Full-width tablet windows are the supported review target; tablet split-view layouts are not an acceptance target in this pass.
+
+### Tablet emulator review matrix
+
+The CSS-pixel viewport presets are defined in `src/FVSDNexus.Web/src/design-system/deviceSupport.ts`. `workspaceReviewViewports` adds a Chromebook mouse/keyboard profile to the existing tablet matrix:
+
+| Preset | Viewport | Purpose |
+|---|---|---|
+| Chromebook baseline | 1024 × 768 | Minimum layout with mouse and keyboard. |
+| Compact tablet | 1024 × 768 | Small landscape baseline. |
+| Shallow tablet | 1133 × 744 | Shorter tablet proportions. |
+| Medium tablet | 1194 × 834 | Typical larger tablet working area. |
+| Large tablet | 1366 × 1024 | Large tablet landscape. |
+| Browser chrome stress | 1024 × 640 | Reduced usable height with browser chrome. |
+
+### Local viewport preview
+
+Open `http://localhost:5173/?viewport-review` while the Vite development server and API are running. This local-only utility shows the live app or shared controls inside an iframe with the selected CSS viewport dimensions. It defaults to the 1024 × 768 Chromebook baseline. **Fit preview to window** scales the display without changing the iframe's layout width or height; switch it off to inspect at actual size. Normal authentication and access rules still apply. Sign in through **Open app in full window** first if needed.
+
+This is a responsive layout preview, not device emulation: it does not change the browser engine, user agent, touch capabilities, device screen metrics or orientation. Use Chrome DevTools device mode for those checks and actual hardware for final acceptance. The preview route is disabled outside local Vite development.
+
+During each Class Assignments, Screeners and Program Plans review:
+
+1. Begin with the Chromebook profile at 1024 × 768 and mouse/keyboard input. Then open the browser's device-emulation tools for the tablet presets, with touch enabled and landscape selected. Confirm the reported device screen metrics as well as viewport dimensions when reviewing the orientation guard. The local viewport preview can be used for layout comparisons, but cannot substitute for those device checks.
+2. Check landing cards, filters, grids, labels and touch targets at the compact and shallow sizes, then repeat at the larger sizes.
+3. Open create/edit/view dialogs. Check that headers and footers stay visible, the body owns scrolling and no controls or errors are clipped. Review with the on-screen keyboard or reduced-height viewport.
+4. Rotate to portrait and back while a form has an unsaved draft. Confirm the rotate prompt takes precedence and the draft and focus return. Check the unsupported-phone message separately; this is a guard check, not phone-layout support.
+5. Check standard controls with touch, keyboard, reduced motion and forced colours. Chromium emulation checks layout and input simulation; it does not establish Safari/iPadOS or device GPU compatibility. Include an actual iPad browser check before declaring tablet support verified.
+6. Record viewport, browser, screen, observed result and screenshot evidence for each reviewed page. A configured profile, passing unit test or HTTP response is not a completed emulator review.
+
+Current status: an isolated headless Chromium test runner now captures the running UI using synthetic API fixtures, without reading browser profiles or calling production APIs. Class Assignments captures cover Chromebook 1024 × 768 and 1024 × 640, and touch-enabled Chromium tablet layouts at 1024 × 768 and 1194 × 834. Images and capture metadata are saved in repository-root [Chromebook](../../Chromebook/index.md) and [Tablet](../../Tablet/index.md) folders, named by screen, role, state and viewport. The runner explicitly retains scrollbars in headless mode. These checks cover rendered layout and fixture interactions; authentication, RLS and actual ChromeOS/iPadOS/Safari behaviour remain separate device checks.
+
+Run `npm run capture --prefix tools/visual-review` at agreed screen-review checkpoints, after a group of related refinements or a material responsive-layout change. Do not regenerate screenshots for every minor edit. See [runner instructions](../../tools/visual-review/README.md). The local viewport-preview utility remains available for interactive layout comparisons.
+
+Class Assignments uses a 16px shell inset and body padding, stable scrollbar gutters and visible scrollbar thumbs on overflowing filter/section bodies. Heading and filter actions remain outside their own scrolling bodies. Narrow selected-course summaries use an automatic flex basis so horizontal sizing does not become an oversized vertical card when the layout stacks.
 
 ## 📐 Viewport bands
 
@@ -31,8 +75,8 @@ The confirmed breakpoint values are:
 
 | Band | Viewport width | Primary use |
 |---|---:|---|
-| Compact | 0–599 px | Phone and narrow window. |
-| Small | 600–899 px | Large phone, small tablet and split window. |
+| Compact | 0–599 px | Narrow desktop windows or internal/zoomed layouts; phones are unsupported. |
+| Small | 600–899 px | Narrow workspace or desktop window; not a supported phone target. |
 | Medium | 900–1199 px | Tablet landscape and compact desktop. |
 | Large | 1200–1399 px | Standard desktop. |
 | Wide | 1400 px and above | Wide desktop and high-density workspaces. |
@@ -58,7 +102,7 @@ Percentage sizing alone does not determine when a table should become cards, a n
 
 Avoid fixed pixel widths for main content. Fixed or bounded values remain appropriate for touch targets, icons, borders, the compact navigation rail, and panels that would otherwise become too narrow or too wide to use.
 
-## 📐 Application response matrix
+## 📐 Layout response matrix
 
 | Concern | Compact | Small | Medium | Large | Wide |
 |---|---|---|---|---|---|
@@ -71,7 +115,7 @@ Avoid fixed pixel widths for main content. Fixed or bounded values remain approp
 | Action labels | Full label where possible; icon-only only with accessible name | Short label permitted | Standard label | Full label | Full label |
 | Descriptions | Essential description retained; repeated guidance collapsible | Repeated guidance collapsible | Standard description | Full description | Full description |
 
-The matrix defines intended outcomes, not blanket CSS hiding. Each component contract identifies which information is essential and which has a shorter representation.
+The Compact and Small columns below remain structural guidance for narrow internal regions, zoom and legacy layouts; they do not define supported phone devices. The matrix defines intended outcomes, not blanket CSS hiding. Each component contract identifies which information is essential and which has a shorter representation.
 
 ## 📐 Component container states
 
@@ -243,7 +287,7 @@ CSS controls visual presentation. React should use `matchMedia` only when the in
 
 ## 📐 Orientation and height
 
-Orientation is a secondary modifier rather than a duplicate breakpoint tree. Width and container space choose the primary layout. Orientation/height rules may:
+Tablet landscape is a support requirement enforced by the device guard. Within a supported landscape workspace, width and container space choose the primary layout; height rules may:
 
 - reduce nonessential header height in short landscape viewports;
 - keep primary actions visible above the on-screen keyboard;
@@ -256,20 +300,18 @@ The `dvh` unit is used so the shell follows changes to mobile browser chrome and
 
 ## 🧪 Verification matrix
 
-Every shared shell and School Administration screen is checked at:
+Every shared shell and reviewed School Administration screen requires evidence at:
 
-- 390 × 844 phone portrait;
-- 599 and 600 px widths;
-- 820 × 1180 tablet portrait;
-- 899 and 900 px widths;
-- 1180 × 820 tablet landscape;
-- 1199 and 1200 px widths;
-- 1399 and 1400 px widths;
+- the five landscape tablet viewports in the review matrix above;
+- 390 × 844 phone portrait and its landscape counterpart for the unsupported-device message only;
+- 768 × 1024 and 744 × 1133 tablet portrait for the rotate prompt only;
+- 599/600 and 899/900 px widths for narrow desktop/container and zoom behaviour, not phone support;
+- 1199/1200 and 1399/1400 px widths for desktop breakpoint boundaries;
 - 1600 × 1000 wide desktop;
 - 200% browser zoom;
 - drawer/panel closed, open and pinned where supported.
 
-At every size, verification confirms that the root document has no horizontal or vertical scrollbar, all persistent controls remain visible, and each overflow area scrolls only within its assigned shell region.
+At every supported workspace size, verification confirms that the root document has no horizontal or vertical scrollbar, all persistent controls remain visible, and each overflow area scrolls only within its assigned shell region. Unsupported-device/orientation checks verify the guard and recovery instead of the underlying page layout.
 
 Functional tests verify that changing presentation does not change authorization, selected context, unsaved form state, record ordering or document inclusion state.
 

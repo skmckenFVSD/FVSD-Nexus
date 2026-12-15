@@ -9,7 +9,7 @@ audience: [leadership, product, architects]
 owner: Scott McKenzie
 tags: [nexus, nexus/capabilities, nexus/assessments, nexus/class-assignments]
 aliases: [TOSREC, Assessment capability, Assessment entry]
-updated: 2026-11-05
+updated: 2026-12-15
 related: ["[[architecture/data-and-integrations]]", "[[architecture/identity-licensing-security]]", "[[delivery/phase-1-product-build]]", "[[capabilities/profiles/README]]", "[[user-guide/03-class-assignments]]", "[[user-guide/04-assessments]]"]
 ---
 
@@ -17,7 +17,7 @@ related: ["[[architecture/data-and-integrations]]", "[[architecture/identity-lic
 
 [🏠 Home](../../README.md) › [🧩 Capabilities](../README.md) › Assessment Entry and Scoring
 
-**Status:** 🟢 Current Class Assignment and TOSREC lifecycle capability; additional Phase 1 assessment adapters remain
+**Status:** 🟢 Current Class Assignment, ten-type assessment history and TOSREC lifecycle capability; additional entry/scoring adapters remain
 
 Assessment entry is expected to be primarily a UX modernization rather than a data-platform rebuild.
 
@@ -48,8 +48,10 @@ Signed-in User Role
 - Course ordering reuses `fvsd_powerschoolsectionmapping.fvsd_sortorder`.
 - Selecting a teacher section loads its related `fvsd_studentdetail` roster.
 - School, Section Group, Course, Teacher, and Student controls follow the existing cascade and reset behaviour.
-- Opening an IPP from Class Assignment keeps the class workspace mounted and hidden. The IPP Class Assignment back action reveals the same School, Section Group, Course, Teacher, selected class, roster and Student without reinitializing filters. Changing role, development-user identity or current school year resets this retained workspace. Reset filters and Back to class list keep their existing behaviour. State remains in memory only.
+- Visited Class Assignments, Student Screeners and Student Program Plans workspaces stay mounted while navigating, including to an IPP or another application area. School, Section Group and Teacher carry across on activation; Course also carries between Class Assignments and Screeners. Destinations validate against permitted schools and loaded options, clear incompatible choices locally and never publish those automatic adjustments back to the source. A user changing a shared parent filter clears its dependent selections. Screeners period and Plans year/status remain local. Class Assignment retains its class, roster and student unless an incoming shared scope changes. Changing role, development-user identity or current school year resets all retained workspaces. State remains in React memory only, with no browser storage or server persistence.
 - The backend validates school and teacher scope before returning operational data; the browser cannot submit arbitrary OData.
+- Student Screeners Review opens the shared assessment-history panel in a native modal without navigating away. Each dashboard missing-student row carries its authorized teacher section, correlated through the filtered membership query. Review revalidates that class's roster through the existing API before loading history; existing history and mutation endpoints continue enforcing school, teacher, student and assessment-governance checks. Nested forms return to review, successful changes refresh history/dashboard counts, and closing retains Screeners scope and any Class Assignments selection.
+- Student Screeners completion now uses effective Testing Matrix requirements and the selected assessment's result table. The selector adapts to Literacy/Numeracy and includes both curricula in Foundations. Teacher options narrow by course, and individual accountability distinguishes no assigned students, no required assessments and missing configuration. ADLOF uses period-based completion; unscheduled NLM stays out of the selector. Existing history and additional entry-form adapters remain separate concerns.
 - School selection alone does not load class assignments. Section Group must be selected before Course and matching teacher sections are requested, reducing unnecessary Dataverse calls.
 - Selecting a teacher section loads a three-column, internally scrolling student roster; selecting a student replaces the class roster with a focused student record and assessment panel.
 - Class Assignment offers only Literacy, Numeracy, Foundations, and Homeroom Section Groups. The former Other group is excluded from discovery and rejected as an API selection.
@@ -74,17 +76,23 @@ The Foundations course design may change, but its current routing intentionally 
 
 ## 🗄️ TOSREC history and record lifecycle
 
+The December 15 presentation pass applies the shared gradient header, flat standard actions, compact corners and offset surface shadow to assessment history. Contextual help uses the reusable floating panel. History labels use readable sentence-case text, and controls retain a 44px touch target. The supplied Power Apps grid now maps all ten history types through the authorized aggregate history endpoint; TOSREC retains its existing entry/edit/delete workflow and other types open read-only saved details.
+
+The mapping contract is documented in [Assessment history display rules](history-display-rules.md).
+
+The published Assessment Testing Matrix and its school/year-scoped read connection are documented in [Assessment completion requirements](completion-requirements.md). School-specific rules override division rules as whole annual rows. Dashboard and status-badge consumption of this source is the next integration step.
+
 The locked slice adds TOSREC as the first assessment-history adapter:
 
 - A selected student's records are read from `fvsd_studenttosrecassessment` through a controlled backend endpoint.
 - Results are authorized against the selected teacher section and student assignment before the assessment table is queried.
 - Current Year is always the initial view; Previous Years contains every record outside the authenticated session's current school year.
-- Each row presents School Year, Period, Standard Score, and Descriptive Term, and opens the complete record in a read-only modal for fields that do not belong in the compact history row.
+- Each row presents school year, the assessment-specific context and score label, and descriptive term. TOSREC opens its full existing record workflow; the other types provide read-only saved details.
 - Descriptive Term name, fill colour, and font colour are expanded from `fvsd_descriptiveterm`, preserving the governed Dataverse presentation.
-- Literacy and Foundations contexts expose TOSREC; other focus contexts remain empty until their assessment adapters are implemented.
+- Literacy, Numeracy and Foundations expose the groups specified in the [history mapping contract](history-display-rules.md).
 - If the browser cookie remains valid but delegated Dataverse token acquisition requires interaction, the API returns a controlled 401 and the panel offers a Microsoft-services reconnect action instead of a generic server error.
 
-The same typed adapter pattern will be extended to TOSWRF, TOWRE, CTOPP, LeNS, ADLOF, NLM, CELF-P, WRAT-5, and PNSA after their field variants are documented.
+Entry and scoring forms will extend the typed adapter pattern to TOSWRF, TOWRE, CTOPP, LeNS, ADLOF, NLM, CELF-P, WRAT-5 and PNSA as their full form requirements are documented. Their history readers are now connected.
 
 ## 🧪 End-to-end TOSREC proof
 
@@ -92,12 +100,13 @@ The modal uses a shared assessment-detail stage followed by an assessment-specif
 
 - Assessment Type is filtered by the selected student's curriculum context and grade; TOSREC is the implemented adapter.
 - The user enters Assessment Date, Period, Exempt status, and an Exempt Reason only when required. Derived identity, student, school, grade, school year, age, curriculum, course, teacher, and section values remain hidden from the user but are validated and saved.
-- Period choices are constrained by Assessment Date: Fall is September 1-December 31, Winter is January 1-March 30, and Spring is April 1-June 30. March 31, July, and August do not map to an assessment period.
+- Period choices are constrained by Assessment Date: Fall is September 1-December 31, Winter is January 1-March 31, and Spring is April 1-June 30. July and August do not map to an assessment period. The current period uses the America/Edmonton date.
 - For non-exempt records, Total Correct and Total Error are required reference selections. Raw Score, Standard Score, Percentile Rank, and Descriptive Term are derived from the existing `fvsd_tosrecreference` and `fvsd_descriptiveterm` records and validated again by the backend.
 - Exempt records require the applicable master detail and Exempt Reason but bypass the scoring section entirely.
 - Save creates or updates `fvsd_studenttosrecassessment` through the signed-in user's delegated Dataverse token, closes the modal, and reloads the selected student's history without using a cached response.
-- History actions open in View mode. Edit replaces the Save action only for a record in the current operational school year and current date-derived period.
-- Delete Assessment is available in View mode only to School Administration and Data Analyst roles. The API repeats authorization and scope checks, uses Dataverse concurrency information, deletes the record, and refreshes history.
+- History actions open in View mode. Edit is available only to Teachers, School Administrators and Data Administrators in the current operational school year. Teachers and School Administrators are restricted to the current period, including the submitted date/period; Data Administrators can edit across periods within that school year. All other roles and all previous years are read-only.
+- Delete Assessment is available in View mode only to School Administrators and Data Administrators, in any period of the current operational school year. The API repeats role, student/section scope and school-year checks, retains concurrency protection, and refreshes history after deletion.
+- `AssessmentAccessPolicy` / `AssessmentGovernance` in the API and `assessmentGovernance.ts` in the web app define this shared policy for every assessment adapter. Existing role aliases normalize to the governed role; Executive has no editing/deletion exception. New adapters must apply these checks before a write. Other history readers remain read-only until their entry forms are implemented.
 - New and edited record keys use `start year|ASN|assessment type|period`, for example `2026|314899790|TOSREC|Fall`.
 
 The API treats section number as business-recommended rather than required, matching the valid Dataverse cases where a student-section record has no section number.
@@ -171,15 +180,15 @@ A later PowerSchool sync or reference-table update must not silently alter a his
 ## 🗄️ Record lifecycle
 
 ```text
-Current-period record -> Create or edit permitted
-Closed-period record  -> Read-only
-Historical error      -> Administrative correction request
-Approved correction   -> Controlled change with audit history
+Current-year/current-period record -> Teacher, School Administrator or Data Administrator can edit
+Current-year/other-period record   -> Data Administrator can edit
+Current-year record               -> School Administrator or Data Administrator can delete
+Previous-year record              -> Read-only for everyone
 ```
 
-Editability is determined from the record's actual period and authoritative current-period configuration, not a period selected in an analytics filter.
+Editability is determined from the record's school year, actual period, signed-in role and Edmonton current date, not a period selected in an analytics filter.
 
-An administrative correction should retain the requester, reason, original and proposed values, approval decision, administrator completing the correction, and final before/after history.
+No previous-year correction exception is exposed by this application.
 
 ## 🧪 Initial acceptance direction
 
@@ -187,7 +196,7 @@ An administrative correction should retain the requester, reason, original and p
 - The correct form and visibility rules are applied.
 - Known test inputs return the same results as the existing Canvas App and reference tables.
 - Current-period records can be created and corrected by permitted users.
-- Historical records remain read-only outside the administrative correction workflow.
+- Previous-year records remain read-only for every role.
 - Every write is attributable to the signed-in user.
 
 ## ✅ Implemented assessment boundary — September 2, 2026

@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
-import { Button } from './components/ui'
+import { Button, Field, getFieldAria, Notice, Panel } from './components/ui'
+import { ContextHelpButton } from './ContextHelpButton'
+import './AssessmentHistory.css'
+import './AssessmentEntry.css'
+import { assessmentDateInSchoolYear, assessmentPeriodForDate, assessmentPermissions } from './assessmentGovernance'
+import { AssessmentHistoryDetails } from './AssessmentHistoryDetails'
+import { assessmentContextValue, assessmentHistoryFocus, visibleAssessmentGroups } from './assessmentHistory'
+import type { AssessmentHistoryRecord, AssessmentHistoryGroup, StudentAssessmentHistoryResponse } from './assessmentHistory'
+import { assessmentHelpTopic, helpTopics } from './helpTopics'
 import { AssessmentCompletion } from './AssessmentCompletion'
 import { emptyAssessmentWorkspaceSelection, type AssessmentWorkspaceSelection } from './AssessmentWorkspaceState'
 import type { IppPreviewContext } from './IppPreview'
@@ -89,35 +97,6 @@ type StudentAssessmentStatus = {
   studentId: string
   schoolYear: string
   assessments: StudentAssessmentRequirementStatus[]
-}
-
-type AssessmentHistoryRecord = {
-  id: string
-  assessmentType: string
-  recordName: string
-  schoolYear: string
-  period: string
-  periodSortOrder: number
-  assessmentDate?: string
-  gradeAtAssessment?: string
-  chronologicalAge?: string
-  curriculum?: string
-  schoolAtAssessment?: string
-  courseNumber?: string
-  courseName?: string
-  teacherAtAssessment?: string
-  sectionNumber?: string
-  totalCorrect?: number
-  totalError?: number
-  rawScore?: number
-  standardScore?: number
-  percentileRank?: string
-  descriptiveTerm: string
-  descriptiveTermFill?: string
-  descriptiveTermFont?: string
-  exempt: boolean
-  exemptReason?: string
-  eTag?: string
 }
 
 type StudentPlanHistoryRecord = {
@@ -431,7 +410,6 @@ export function AssessmentWorkspace({ currentSchoolYear, studentDisplayMode = 'r
     setSelectedSectionId(section.id)
     setSelection((current) => ({
       ...current,
-      sectionGroup: section.sectionGroup,
       courseNumber: section.courseNumber,
       teacherId: section.teacherId,
       studentId: '',
@@ -993,7 +971,7 @@ export function StudentPlanPanel({ student, studentDisplayMode, currentSchoolYea
   )
 }
 
-export function StudentAssessmentPanel({ student, studentDisplayMode, currentSchoolYear, focusArea, teacherSectionId, teacherSection, role, onAssessmentChanged }: {
+export function StudentAssessmentPanel({ student, studentDisplayMode, currentSchoolYear, focusArea, teacherSectionId, teacherSection, role, onAssessmentChanged, initialAssessmentType }: {
   student: Student
   studentDisplayMode: StudentDisplayMode
   currentSchoolYear?: string
@@ -1002,9 +980,11 @@ export function StudentAssessmentPanel({ student, studentDisplayMode, currentSch
   teacherSection?: TeacherSection
   role: string
   onAssessmentChanged: () => void
+  initialAssessmentType?: string
 }) {
+  const assessmentHeadingId = useId()
   const [yearView, setYearView] = useState<'current' | 'previous'>('current')
-  const [tosrecHistory, setTosrecHistory] = useState<AssessmentHistoryRecord[]>([])
+  const [historyGroups, setHistoryGroups] = useState<AssessmentHistoryGroup[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [historyError, setHistoryError] = useState<string | null>(null)
   const [historyNeedsReconnect, setHistoryNeedsReconnect] = useState(false)
@@ -1012,15 +992,7 @@ export function StudentAssessmentPanel({ student, studentDisplayMode, currentSch
   const [editingRecord, setEditingRecord] = useState<AssessmentHistoryRecord | null>(null)
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0)
   const [saveNotice, setSaveNotice] = useState<string | null>(null)
-  const normalizedFocusArea = focusArea.trim().toLowerCase()
-  const tosrecVisible = normalizedFocusArea === 'literacy' || normalizedFocusArea === 'foundations'
-  const canDeleteAssessments = [
-    'administrator',
-    'data analyst',
-    'data administrator',
-    'executive',
-    'school administrator',
-  ].includes(role.trim().toLowerCase())
+  const historyFocus = assessmentHistoryFocus(focusArea)
 
   useEffect(() => {
     setYearView('current')
@@ -1028,17 +1000,17 @@ export function StudentAssessmentPanel({ student, studentDisplayMode, currentSch
 
   useEffect(() => {
     let cancelled = false
-    setTosrecHistory([])
+    setHistoryGroups([])
     setHistoryError(null)
     setHistoryNeedsReconnect(false)
-    if (!tosrecVisible || !teacherSectionId) return
+    if (!historyFocus || !teacherSectionId) return
 
     setLoadingHistory(true)
-    getJson<AssessmentHistoryRecord[]>(
-      `/api/assessments/teacher-sections/${teacherSectionId}/students/${student.id}/history/tosrec`,
+    getJson<StudentAssessmentHistoryResponse>(
+      `/api/assessments/teacher-sections/${teacherSectionId}/students/${student.id}/history?focusArea=${encodeURIComponent(historyFocus)}`,
     )
       .then((records) => {
-        if (!cancelled) setTosrecHistory(records)
+        if (!cancelled) setHistoryGroups(records.groups)
       })
       .catch((requestError: Error) => {
         if (!cancelled) {
@@ -1051,89 +1023,81 @@ export function StudentAssessmentPanel({ student, studentDisplayMode, currentSch
       })
 
     return () => { cancelled = true }
-  }, [student.id, teacherSectionId, tosrecVisible, historyRefreshKey])
+  }, [student.id, teacherSectionId, historyFocus, historyRefreshKey])
 
-  const visibleTosrecHistory = tosrecHistory.filter((record) => yearView === 'current'
-    ? record.schoolYear === currentSchoolYear
-    : record.schoolYear !== currentSchoolYear)
+  const visibleGroups = visibleAssessmentGroups(historyGroups, currentSchoolYear, yearView)
+  const selectedHistoryGroup = editingRecord ? historyGroups.find(group => group.assessmentType === editingRecord.assessmentType) : undefined
 
   return (
-    <section className="student-assessment-panel card" aria-labelledby="student-assessment-heading">
-      <div className="student-assessment-heading">
+    <section className="student-assessment-panel assessment-history-panel card" aria-labelledby={assessmentHeadingId} data-help-topic={helpTopics.screeners}>
+      <header className="student-assessment-heading">
         <div>
-          <h2 id="student-assessment-heading">Student {focusArea ? `${focusArea} ` : ''}Assessment History</h2>
-          <p>Assessment history will be grouped by assessment type and focus area.</p>
+          <h2 id={assessmentHeadingId}>Student {historyFocus || focusArea ? `${historyFocus || focusArea} ` : ''}Assessment History</h2>
+          <p>Saved assessments for the selected student.</p>
         </div>
         <div className="student-assessment-actions">
-          <button
-            type="button"
-            className="assessment-add-button"
+          <ContextHelpButton topic={helpTopics.screeners} label="Help with assessment history" iconOnly />
+          <Button variant="secondary" size="small" icon={<Plus size={16} aria-hidden="true" />}
             onClick={() => {
               setEditingRecord(null)
               setAssessmentModalOpen(true)
               setSaveNotice(null)
             }}
           >
-            <Plus size={14} /> Add assessment
-          </button>
+            Add Assessment
+          </Button>
         </div>
-      </div>
+      </header>
 
+      <div className="assessment-history-body">
       <div className="assessment-history-toolbar">
-        <div className="assessment-year-tabs" role="tablist" aria-label="Assessment school years">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={yearView === 'current'}
-            className={yearView === 'current' ? 'active' : ''}
+        <div className="assessment-year-tabs" role="group" aria-label="Assessment school years">
+          <Button size="small" variant={yearView === 'current' ? 'primary' : 'ghost'}
+            aria-pressed={yearView === 'current'}
             onClick={() => setYearView('current')}
           >
             Current Year
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={yearView === 'previous'}
-            className={yearView === 'previous' ? 'active' : ''}
+          </Button>
+          <Button size="small" variant={yearView === 'previous' ? 'primary' : 'ghost'}
+            aria-pressed={yearView === 'previous'}
             onClick={() => setYearView('previous')}
           >
             Previous Years
-          </button>
+          </Button>
         </div>
       </div>
 
       {saveNotice ? <div className="assessment-save-notice"><CheckCircle2 size={17} />{saveNotice}</div> : null}
 
-      {!tosrecVisible ? (
+      {!historyFocus ? (
         <AssessmentHistoryEmpty text={`No Literacy or Numeracy assessment groups are mapped to ${focusArea || 'this section group'} yet.`} />
       ) : loadingHistory ? (
-        <div className="assessment-history-loading">Loading TOSREC history from Dataverse…</div>
+        <div className="assessment-history-loading" role="status">Loading assessment history…</div>
       ) : historyNeedsReconnect ? (
         <div className="assessment-history-reconnect">
           <BookOpenCheck size={24} />
           <div>
             <strong>Reconnect Microsoft services</strong>
-            <span>Your FVSD sign-in is valid, but the delegated Dataverse session needs to be refreshed.</span>
+            <span>Refresh your Microsoft connection to load assessment history.</span>
           </div>
           <a href="/api/auth/signin">Reconnect</a>
         </div>
       ) : historyError ? (
         <div className="error-banner"><CircleAlert size={18} />{historyError}</div>
-      ) : (
-        <section className="assessment-history-group" aria-labelledby="tosrec-history-heading">
+      ) : visibleGroups.length ? visibleGroups.map(group => (
+        <section className="assessment-history-group" key={group.assessmentType} aria-labelledby={`${group.assessmentType}-history-heading`}>
           <div className="assessment-history-group-heading">
             <div>
-              <h3 id="tosrec-history-heading">TOSREC</h3>
+              <h3 id={`${group.assessmentType}-history-heading`}>{group.assessmentType}</h3>
             </div>
-            <span>{visibleTosrecHistory.length} records</span>
+            <span>{group.records.length} {group.records.length === 1 ? 'record' : 'records'}</span>
           </div>
-          {visibleTosrecHistory.length > 0 ? (
             <div className="assessment-history-list">
-              {visibleTosrecHistory.map((record) => (
+              {group.records.map((record) => (
                 <article className="assessment-history-record" key={record.id}>
                   <div><span>School year</span><strong>{record.schoolYear}</strong></div>
-                  <div><span>Period</span><strong>{record.period}</strong></div>
-                  <div><span>Standard score</span><strong>{record.exempt ? 'Exempt' : record.standardScore ?? '—'}</strong></div>
+                  <div><span>{group.contextLabel}</span><strong>{assessmentContextValue(group, record)}</strong></div>
+                  <div><span>{group.scoreLabel}</span><strong>{record.exempt ? 'Exempt' : record[group.scoreField] ?? '—'}</strong></div>
                   <div className="assessment-history-term">
                     <span>Descriptive term</span>
                     <strong style={{
@@ -1143,36 +1107,36 @@ export function StudentAssessmentPanel({ student, studentDisplayMode, currentSch
                       {record.descriptiveTerm}
                     </strong>
                   </div>
-                  <button
-                    type="button"
-                    className="assessment-edit-button"
-                    aria-label={`View ${record.assessmentType} ${record.period} assessment`}
+                  <Button variant="secondary" size="small" icon={<Eye size={16} aria-hidden="true" />}
+                    aria-label={`View ${record.assessmentType} ${assessmentContextValue(group, record)} assessment`}
                     onClick={() => {
                       setEditingRecord(record)
                       setAssessmentModalOpen(true)
                       setSaveNotice(null)
                     }}
                   >
-                    <Eye size={13} /> View
-                  </button>
+                    View
+                  </Button>
                 </article>
               ))}
             </div>
-          ) : (
-            <AssessmentHistoryEmpty text={`No TOSREC records were found for ${yearView === 'current' ? currentSchoolYear || 'the current year' : 'previous years'}.`} />
-          )}
         </section>
-      )}
+      )) : <AssessmentHistoryEmpty text={`No assessments were found for ${yearView === 'current' ? currentSchoolYear || 'the current year' : 'previous years'}.`} />}
+      </div>
 
-      {assessmentModalOpen && teacherSection ? (
+      {assessmentModalOpen && editingRecord && editingRecord.assessmentType !== 'TOSREC' && selectedHistoryGroup ? (
+        <AssessmentHistoryDetails record={editingRecord} group={selectedHistoryGroup} studentName={getStudentDisplayName(student, studentDisplayMode)}
+          onClose={() => { setAssessmentModalOpen(false); setEditingRecord(null) }} />
+      ) : assessmentModalOpen && teacherSection ? (
         <AssessmentEntryModal
           student={student}
           studentDisplayMode={studentDisplayMode}
           teacherSection={teacherSection}
-          focusArea={focusArea}
+          focusArea={historyFocus ?? focusArea}
           currentSchoolYear={currentSchoolYear ?? ''}
           existingRecord={editingRecord}
-          canDeleteAssessment={canDeleteAssessments}
+          role={role}
+          initialAssessmentType={initialAssessmentType}
           onClose={() => {
             setAssessmentModalOpen(false)
             setEditingRecord(null)
@@ -1212,7 +1176,7 @@ export function AssessmentEntryModal({
   focusArea,
   currentSchoolYear,
   existingRecord,
-  canDeleteAssessment,
+  role = '',
   onClose,
   onSaved,
   onDeleted,
@@ -1225,7 +1189,7 @@ export function AssessmentEntryModal({
   focusArea: string
   currentSchoolYear: string
   existingRecord: AssessmentHistoryRecord | null
-  canDeleteAssessment: boolean
+  role?: string
   onClose: () => void
   onSaved: () => void
   onDeleted: () => void
@@ -1233,6 +1197,7 @@ export function AssessmentEntryModal({
   className?: string
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const fieldId = useId()
   const keepEditingRef = useRef<HTMLButtonElement>(null)
   const discardChangesRef = useRef<HTMLButtonElement>(null)
   const cancelDeleteRef = useRef<HTMLButtonElement>(null)
@@ -1269,12 +1234,18 @@ export function AssessmentEntryModal({
   const [deleting, setDeleting] = useState(false)
 
   const isReadOnly = formMode === 'view'
-  const existingRecordEditable = Boolean(
-    existingRecord
-    && existingRecord.schoolYear === currentSchoolYear
-    && existingRecord.period === getCurrentPeriod()?.label,
-  )
+  const permissions = assessmentPermissions(role, existingRecord?.schoolYear, currentSchoolYear, getPeriodValue(existingRecord?.period))
+  const existingRecordEditable = permissions.canEdit
+  const canDeleteAssessment = permissions.canDelete
   const assessmentDatePeriod = getAssessmentPeriodForDate(assessmentDate)
+  const assessmentDateError = !isReadOnly && assessmentDate && assessmentDatePeriod
+    ? !assessmentDateInSchoolYear(assessmentDate, currentSchoolYear)
+      ? 'Assessment Date must be within the current school year.'
+      : existingRecord && existingRecordEditable
+        && !assessmentPermissions(role, currentSchoolYear, currentSchoolYear, assessmentDatePeriod).canEdit
+        ? 'Assessment Date must remain within the current period.'
+        : undefined
+    : undefined
   const availablePeriodOptions = assessmentDatePeriod
     ? assessmentPeriodOptions.filter((option) => option.value === assessmentDatePeriod)
     : []
@@ -1318,6 +1289,8 @@ export function AssessmentEntryModal({
   const isDirty = formSnapshot !== initialSnapshot
   const canSave = assessmentType === 'TOSREC'
     && !isReadOnly
+    && assessmentDateInSchoolYear(assessmentDate, currentSchoolYear)
+    && (!existingRecord || (existingRecordEditable && assessmentPermissions(role, currentSchoolYear, currentSchoolYear, Number(period)).canEdit))
     && assessmentSnapshotComplete
     && scoringComplete
     && (isExempt || Boolean(score))
@@ -1427,7 +1400,8 @@ export function AssessmentEntryModal({
   return (
     <dialog
       ref={dialogRef}
-      className={`assessment-entry-dialog${className ? ` ${className}` : ''}`}
+      className={`ui-dialog ui-dialog--native assessment-entry-dialog${className ? ` ${className}` : ''}`}
+      data-help-topic={assessmentHelpTopic(assessmentType)}
       aria-labelledby="assessment-entry-title"
       onCancel={(event) => {
         event.preventDefault()
@@ -1437,7 +1411,7 @@ export function AssessmentEntryModal({
       }}
     >
       <div className="assessment-entry-shell">
-        <header className="assessment-entry-header">
+        <header className="assessment-entry-header ui-dialog__header">
           <div>
             <span className="eyebrow">Assessment data entry</span>
             <h2 id="assessment-entry-title">
@@ -1445,15 +1419,18 @@ export function AssessmentEntryModal({
             </h2>
             <p>{getStudentDisplayName(student, studentDisplayMode)} · {student.grade ?? 'Grade not recorded'}</p>
           </div>
-          <Button variant="ghost" size="small" aria-label="Close assessment" onClick={requestClose} disabled={saving || deleting}>
-            <X size={18} />
-          </Button>
+          <div className="ui-dialog__header-actions">
+            <ContextHelpButton topic={assessmentHelpTopic(assessmentType)}
+              label="Help with this assessment" iconOnly />
+            <Button variant="ghost" size="small" aria-label="Close assessment" autoFocus={Boolean(existingRecord)} icon={<X size={18} aria-hidden="true" />} onClick={requestClose} disabled={saving || deleting} />
+          </div>
         </header>
 
-        <div className="assessment-entry-content">
-          <label className="assessment-type-selector">
-            <span>Assessment Type</span>
+        <div className="assessment-entry-content ui-dialog__body">
+          <Panel className="assessment-type-panel">
+          <Field id={`${fieldId}-type`} label="Assessment Type" description="Based on the student's curriculum and grade.">
             <select
+              {...getFieldAria(`${fieldId}-type`, { hasDescription: true })}
               value={assessmentType}
               disabled={Boolean(existingRecord) || isReadOnly}
               autoFocus={!existingRecord}
@@ -1471,20 +1448,14 @@ export function AssessmentEntryModal({
                 </option>
               ))}
             </select>
-            <small>Filtered by Student Curriculum and Grade</small>
-          </label>
+          </Field>
+          </Panel>
 
-          {assessmentType ? <section className="assessment-form-section" aria-labelledby="assessment-master-heading">
-            <div className="assessment-form-section-heading">
-              <div>
-                <h3 id="assessment-master-heading">Assessment Detail</h3>
-              </div>
-            </div>
-
+          {assessmentType ? <Panel title="Assessment Detail">
             <div className="assessment-master-grid">
-              <label className="assessment-form-field">
-                <span>Assessment Date <em>Required</em></span>
+              <Field id={`${fieldId}-date`} label="Assessment Date" required error={assessmentDateError}>
                 <input
+                  {...getFieldAria(`${fieldId}-date`, { hasError: Boolean(assessmentDateError) })} aria-required={!isReadOnly}
                   type="date"
                   value={assessmentDate}
                   disabled={isReadOnly}
@@ -1495,10 +1466,10 @@ export function AssessmentEntryModal({
                     setTotalError('')
                   }}
                 />
-              </label>
-              <label className="assessment-form-field">
-                <span>Period <em>Required</em></span>
+              </Field>
+              <Field id={`${fieldId}-period`} label="Period" required error={assessmentDate && !assessmentDatePeriod ? 'No assessment period is available for this date.' : undefined}>
                 <select
+                  {...getFieldAria(`${fieldId}-period`, { hasError: Boolean(assessmentDate && !assessmentDatePeriod) })} aria-required={!isReadOnly}
                   value={period}
                   disabled={isReadOnly || !assessmentDate}
                   onChange={(event) => {
@@ -1512,60 +1483,49 @@ export function AssessmentEntryModal({
                     <option value={option.value} key={option.value}>{option.label}</option>
                   ))}
                 </select>
-                {assessmentDate && !assessmentDatePeriod ? <small>No assessment period is available for this date.</small> : null}
-              </label>
-              <label className="assessment-form-field">
-                <span>Exempt <em>Required</em></span>
-                <select disabled={isReadOnly} value={exempt} onChange={(event) => setExempt(event.target.value)}>
+              </Field>
+              <Field id={`${fieldId}-exempt`} label="Exempt" required>
+                <select id={`${fieldId}-exempt`} aria-required={!isReadOnly} disabled={isReadOnly} value={exempt} onChange={(event) => setExempt(event.target.value)}>
                   <option value="">Select exempt status</option>
                   <option value="no">No</option>
                   <option value="yes">Yes</option>
                 </select>
-              </label>
-              {isExempt ? <label className="assessment-form-field assessment-reason-field">
-                <span>Exempt Reason <em>Required</em></span>
+              </Field>
+              {isExempt ? <Field id={`${fieldId}-reason`} label="Exempt Reason" required className="assessment-reason-field">
                 <textarea
+                  id={`${fieldId}-reason`} aria-required={!isReadOnly}
                   rows={3}
                   value={exemptReason}
                   disabled={isReadOnly}
                   placeholder="Enter the reason for exemption"
                   onChange={(event) => setExemptReason(event.target.value)}
                 />
-              </label> : null}
+              </Field> : null}
             </div>
-          </section> : <div className="assessment-inline-empty">Assessment Type must be selected before continuing</div>}
+          </Panel> : <div className="assessment-inline-empty">Select an assessment type to continue.</div>}
 
           {assessmentDetailsComplete && assessmentType === 'TOSREC' && !isExempt ? (
-            <section className="assessment-form-section assessment-score-section" aria-labelledby="tosrec-score-heading">
-              <div className="assessment-form-section-heading">
-                <div>
-                  <span className="eyebrow">TOSREC</span>
-                  <h3 id="tosrec-score-heading">Assessment Scoring</h3>
-                </div>
-                {loadingReferences ? <span className="assessment-section-state"><LoaderCircle className="spin" size={14} />Loading reference</span> : null}
-              </div>
+            <Panel title="Assessment Scoring" className="assessment-score-panel" actions={<><span className="assessment-score-type">TOSREC</span>{loadingReferences ? <span className="assessment-section-state"><LoaderCircle className="spin" size={14} />Loading reference</span> : null}</>}>
 
-              {referenceError ? <div className="error-banner"><CircleAlert size={18} />{referenceError}</div> : null}
+              {referenceError ? <Notice tone="danger">{referenceError}</Notice> : null}
               {!referenceError && !loadingReferences && references.length === 0 ? (
                 <div className="assessment-inline-empty">No TOSREC reference values match this Grade and Period.</div>
               ) : null}
               {references.length > 0 ? (
                 <>
                   <div className="assessment-score-inputs">
-                    <label className="assessment-form-field">
-                      <span>Total Correct <em>Required</em></span>
-                      <select disabled={isReadOnly} value={totalCorrect} onChange={(event) => setTotalCorrect(event.target.value)}>
+                    <Field id={`${fieldId}-correct`} label="Total Correct" required>
+                      <select id={`${fieldId}-correct`} aria-required={!isReadOnly} disabled={isReadOnly} value={totalCorrect} onChange={(event) => setTotalCorrect(event.target.value)}>
                         <option value="">Select total correct</option>
                         {references.map((option) => <option value={option.rawScore} key={option.rawScore}>{option.rawScore}</option>)}
                       </select>
-                    </label>
-                    <label className="assessment-form-field">
-                      <span>Total Error <em>Required</em></span>
-                      <select disabled={isReadOnly} value={totalError} onChange={(event) => setTotalError(event.target.value)}>
+                    </Field>
+                    <Field id={`${fieldId}-error`} label="Total Error" required>
+                      <select id={`${fieldId}-error`} aria-required={!isReadOnly} disabled={isReadOnly} value={totalError} onChange={(event) => setTotalError(event.target.value)}>
                         <option value="">Select total error</option>
                         {references.map((option) => <option value={option.rawScore} key={option.rawScore}>{option.rawScore}</option>)}
                       </select>
-                    </label>
+                    </Field>
                   </div>
 
                   {scoringComplete ? (
@@ -1586,7 +1546,7 @@ export function AssessmentEntryModal({
                   ) : null}
                 </>
               ) : null}
-            </section>
+            </Panel>
           ) : assessmentDetailsComplete && assessmentType === 'TOSREC' && isExempt ? (
             <div className="assessment-exempt-note"><CheckCircle2 size={18} />TOSREC scoring is not required for an exempt assessment.</div>
           ) : assessmentType && assessmentType !== 'TOSREC' ? (
@@ -1595,32 +1555,31 @@ export function AssessmentEntryModal({
             <div className="assessment-inline-empty">Please complete the Assessment Details before continuing to Assessment Specific Scoring</div>
           ) : null}
 
-          {saveError ? <div className="error-banner"><CircleAlert size={18} />{saveError}</div> : null}
+          {saveError ? <Notice tone="danger">{saveError}</Notice> : null}
         </div>
 
-        <footer className="assessment-entry-footer">
+        <footer className="assessment-entry-footer ui-dialog__footer">
           <span>{isReadOnly ? 'Viewing the saved assessment record.' : 'Assessment record is not created or updated until Save is selected.'}</span>
           <div>
             <Button variant="secondary" size="small" onClick={requestClose} disabled={saving || deleting}>{isReadOnly ? 'Close' : 'Cancel'}</Button>
             {isReadOnly && existingRecord && canDeleteAssessment ? (
-              <button type="button" className="assessment-delete-button" onClick={() => {
+              <Button variant="danger" size="small" icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => {
                 setDeleteError(null)
                 setDeleteConfirmOpen(true)
               }}>
-                <Trash2 size={15} /> Delete Assessment
-              </button>
+                Delete Assessment
+              </Button>
             ) : null}
             {isReadOnly && existingRecordEditable ? (
-              <button type="button" className="assessment-save-button" onClick={() => {
+              <Button variant="primary" size="small" icon={<Pencil size={16} aria-hidden="true" />} onClick={() => {
                 setFormMode('edit')
                 setSaveError(null)
               }}>
-                <Pencil size={15} /> Edit
-              </button>
+                Edit
+              </Button>
             ) : !isReadOnly ? (
-              <Button variant="primary" size="small" disabled={!canSave} onClick={saveAssessment}>
-                {saving ? <LoaderCircle className="spin" size={15} /> : <CheckCircle2 size={15} />}
-                {saving ? 'Saving…' : 'Save assessment'}
+              <Button variant="primary" size="small" icon={<CheckCircle2 size={16} aria-hidden="true" />} busy={saving} disabled={!canSave} onClick={saveAssessment}>
+                {saving ? 'Saving…' : 'Save Assessment'}
               </Button>
             ) : null}
           </div>
@@ -1653,12 +1612,10 @@ export function AssessmentEntryModal({
                 </div>
               </div>
               <div className="assessment-discard-actions">
-                <button ref={keepEditingRef} type="button" className="assessment-cancel-button" onClick={() => setDiscardConfirmOpen(false)}>
+                <Button ref={keepEditingRef} variant="secondary" size="small" onClick={() => setDiscardConfirmOpen(false)}>
                   Keep editing
-                </button>
-                <button ref={discardChangesRef} type="button" className="assessment-discard-button" onClick={closeImmediately}>
-                  <Trash2 size={15} /> Discard changes
-                </button>
+                </Button>
+                <Button ref={discardChangesRef} variant="danger" size="small" icon={<Trash2 size={16} aria-hidden="true" />} onClick={closeImmediately}>Discard changes</Button>
               </div>
             </section>
           </div>
@@ -1687,18 +1644,17 @@ export function AssessmentEntryModal({
                 <span><Trash2 size={20} /></span>
                 <div>
                   <h3 id="assessment-delete-title">Confirm Deletion of Record</h3>
-                  <p id="assessment-delete-description">This will permanently delete the TOSREC assessment from Dataverse. This action cannot be undone.</p>
+                  <p id="assessment-delete-description">This will permanently delete the TOSREC assessment. This action cannot be undone.</p>
                 </div>
               </div>
-              {deleteError ? <div className="assessment-delete-error"><CircleAlert size={16} />{deleteError}</div> : null}
+              {deleteError ? <Notice tone="danger">{deleteError}</Notice> : null}
               <div className="assessment-discard-actions">
-                <button ref={cancelDeleteRef} type="button" className="assessment-cancel-button" disabled={deleting} onClick={() => setDeleteConfirmOpen(false)}>
+                <Button ref={cancelDeleteRef} variant="secondary" size="small" disabled={deleting} onClick={() => setDeleteConfirmOpen(false)}>
                   Cancel
-                </button>
-                <button ref={confirmDeleteRef} type="button" className="assessment-discard-button" disabled={deleting} onClick={deleteAssessment}>
-                  {deleting ? <LoaderCircle className="spin" size={15} /> : <Trash2 size={15} />}
+                </Button>
+                <Button ref={confirmDeleteRef} variant="danger" size="small" icon={<Trash2 size={16} aria-hidden="true" />} busy={deleting} onClick={deleteAssessment}>
                   {deleting ? 'Deleting…' : 'Delete Assessment'}
-                </button>
+                </Button>
               </div>
             </section>
           </div>
@@ -1774,25 +1730,12 @@ function getAssessmentCurriculum(assessmentType: string) {
     : 'English Language Arts and Literature'
 }
 
-function getCurrentPeriod() {
-  const month = new Date().getMonth() + 1
-  if (month >= 9) return { value: 1, label: 'Fall' }
-  if (month <= 3) return { value: 2, label: 'Winter' }
-  if (month <= 6) return { value: 3, label: 'Spring' }
-  return null
-}
-
 function getPeriodValue(label: string | undefined) {
   return assessmentPeriodOptions.find((option) => option.label === label)?.value
 }
 
 function getAssessmentPeriodForDate(value: string) {
-  const [, month, day] = value.split('-').map(Number)
-  if (!month || !day) return null
-  if (month >= 9 && month <= 12) return 1
-  if (month === 1 || month === 2 || (month === 3 && day <= 30)) return 2
-  if (month >= 4 && month <= 6) return 3
-  return null
+  return assessmentPeriodForDate(value)
 }
 
 function toDateInputValue(value: string | undefined) {
@@ -1836,7 +1779,7 @@ function compareSections(left: TeacherSection, right: TeacherSection) {
 
 function getSectionGroupCapabilities(sectionGroup: string) {
   return {
-    assessments: sectionGroup === 'Literacy' || sectionGroup === 'Numeracy' || sectionGroup === 'Foundations',
+    assessments: assessmentHistoryFocus(sectionGroup) !== null,
     plans: sectionGroup === 'Foundations' || sectionGroup === 'Homeroom',
   }
 }

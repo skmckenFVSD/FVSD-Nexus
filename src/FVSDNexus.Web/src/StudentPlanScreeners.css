@@ -26,24 +26,7 @@
 .ipp-screener-subscore-card .ipp-screener-periods { gap: 6px; padding: 6px; }
 .ipp-screener-subscore-card .ipp-screener-period { padding: 5px; }
 .ipp-screener-document [hidden] { display: none !important; }
-/* The reused assessment editor keeps its save rules and adopts the IPP form type scale. */
-.ipp-screener-assessment-dialog .assessment-entry-header p { font-size: 13px; }
-.ipp-screener-assessment-dialog .assessment-type-selector > span,
-.ipp-screener-assessment-dialog .assessment-form-field > span,
-.ipp-screener-assessment-dialog .assessment-result-field > span { font-size: 13px; font-weight: 700; }
-.ipp-screener-assessment-dialog .assessment-type-selector select,
-.ipp-screener-assessment-dialog .assessment-form-field input,
-.ipp-screener-assessment-dialog .assessment-form-field select,
-.ipp-screener-assessment-dialog .assessment-form-field textarea { min-height: 40px; height: auto; padding: 10px; font: inherit; font-size: 14px; font-weight: 400; line-height: 1.5; }
-.ipp-screener-assessment-dialog .assessment-type-selector small,
-.ipp-screener-assessment-dialog .assessment-form-field small,
-.ipp-screener-assessment-dialog .assessment-entry-footer > span { font-size: 12px; line-height: 1.5; }
-.ipp-screener-assessment-dialog .assessment-form-field em { font-size: 10px; }
-.ipp-screener-assessment-dialog .assessment-inline-empty,
-.ipp-screener-assessment-dialog .assessment-exempt-note { font-size: 13px; line-height: 1.6; }
-.assessment-entry-dialog .assessment-entry-footer .ui-button { min-height: 36px; border-radius: 8px; font-size: 14px; font-weight: 700; }
-.assessment-entry-dialog .assessment-entry-header > .ui-button { flex: none; color: white; border-color: rgba(255,255,255,.3); background: rgba(255,255,255,.08); }
-.assessment-entry-dialog .assessment-entry-header > .ui-button:hover { background: rgba(255,255,255,.17); }
+/* The assessment editor shares AssessmentEntry.css with class history. */
 @media screen and (max-width: 1000px) { .ipp-screener-subscores { grid-template-columns: 1fr; } }
 @media screen and (max-width: 600px) { .ipp-screener-periods { grid-template-columns: 1fr; } }
 @media print {

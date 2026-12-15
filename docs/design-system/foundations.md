@@ -9,7 +9,7 @@ audience: [designers, developers]
 owner: Scott McKenzie
 tags: [nexus, nexus/design-system]
 aliases: [Design tokens, Colour tokens, Typography]
-updated: 2026-11-13
+updated: 2026-12-15
 related: ["[[design-system/README]]", "[[standards/brand-and-voice]]", "[[design-system/components]]"]
 ---
 
@@ -107,6 +107,24 @@ Seven-to-ten-pixel text is not an accepted target for required content. Uppercas
 **Confirmed scale:** `4, 8, 12, 16, 20, 24, 32, 48` px.
 
 Components should use this scale for gaps, padding, and section rhythm. Optical exceptions must be documented in the component contract rather than introduced as arbitrary one-off values.
+
+## 📐 Standard modal refinement - December 14, 2026
+
+The approved next baseline uses the Compose Plan structural header and footer with flat controls. Shared dialogs, the native IPP form shell and **Standard** Compose use these semantic tokens:
+
+| Token | Value | Use |
+|---|---|---|
+| `--modal-radius` | `2pt` (about 2.67px) | Dialog and modal container corners. |
+| `--modal-control-radius` | `2pt` | Flat button and form-control corners. |
+| `--surface-offset-shadow` | `2pt 2pt 2pt #c4c4c4` | Bottom-right depth on modal shells and raised containers. |
+| `--modal-surface` | `#f5f5f5` | Solid modal body and panel fill. |
+| `--modal-card-surface` | `#ffffff` | Readable inset form cards. |
+| `--modal-chrome` | Navy `#071940` to teal `#1b7180` | Matching top and bottom bands, with white text. |
+| `--modal-padding` | `16px` | Default shared dialog/header/body inset. |
+
+Use 2pt corners by default; a reviewed exception must not exceed 5pt. Container boundaries come from fill and a modest offset shadow. Form-field boundaries, focus outlines, validation states and high-contrast system borders remain functional. Buttons stay flat and retain semantic primary/secondary/destructive states. The body scrolls independently while modal header and footer remain visible. Standard Compose uses a compact 12px grid inset on narrow containers and the shared 16px inset otherwise. Compact rows and keys use the 8/12px spacing steps; larger form cards use 16px.
+
+This scoped modal baseline supersedes the legacy dialog shape/elevation values below. Existing page cards, grids and landing layouts migrate during the next screen-by-screen review rather than receiving an unreviewed global token replacement. Standard is the initial Compose selection. The **Hybrid** Compose comparison remains available locally with its current glass controls and rounding. On December 15 the project owner approved one reusable dark-blue, white-icon glass-style **contextual Help** control across screens and dialog headers. Its CSS highlights and depth are independent of the vendor renderer; other form actions retain the flat baseline. Cross-browser and real-device acceptance remain part of the review.
 
 ## 📐 Shape
 

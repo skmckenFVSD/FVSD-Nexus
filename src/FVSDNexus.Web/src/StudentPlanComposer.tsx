@@ -1,6 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ArrowDownToLine, ArrowUpToLine, BetweenHorizontalStart, BookOpen, Eye, EyeOff, FileText, FolderOpen, ListChecks, Printer, PrinterX, Save, SlidersHorizontal, WrapText, X } from 'lucide-react'
+import { ContextHelpButton } from './ContextHelpButton'
+import { helpTopics } from './helpTopics'
 import { ComposerButton, ComposerGlassSurface, ComposerWordDocumentIcon } from './StudentPlanComposerGlass'
 import { StudentPlanComposerKey } from './StudentPlanComposerKey'
 import { StudentPlanDocumentPreview } from './StudentPlanDocumentPreview'
@@ -31,7 +33,7 @@ export function StudentPlanComposer({ id, studentName, schoolYear, modules: avai
   const descriptionId = useId()
   const previewId = useId()
   const [bounds, setBounds] = useState<CSSProperties>()
-  const [appearance, setAppearance] = useState<'standard' | 'hybrid'>('hybrid')
+  const [appearance, setAppearance] = useState<'standard' | 'hybrid'>('standard')
   const hybrid = import.meta.env.DEV && appearance === 'hybrid'
   const glassControls = hybrid
   // This component is unmounted on close: every new session starts with all
@@ -158,11 +160,13 @@ export function StudentPlanComposer({ id, studentName, schoolYear, modules: avai
   })
 
   return <dialog ref={dialogRef} id={id} className={`ipp-compose-dialog ipp-no-print${hybrid ? ' ipp-compose-dialog--hybrid' : ''}`} style={bounds}
+    data-help-topic={helpTopics.compose}
     aria-labelledby={titleId} aria-describedby={descriptionId}
     onCancel={event => { event.preventDefault(); onClose() }}>
     <header className="ipp-compose-heading">
       <div><span>Student Program Plan</span><h2 id={titleId}>Compose Plan</h2><p id={descriptionId}>{studentName} · {schoolYear}</p></div>
       <div className="ipp-compose-heading-actions">
+        <ContextHelpButton topic={helpTopics.compose} label="Help with Compose Plan" iconOnly />
         {import.meta.env.DEV ? <div className="ipp-compose-appearance" role="group" aria-label="Dialog appearance comparison">
           <button type="button" aria-pressed={!hybrid} onClick={() => setAppearance('standard')}>Standard</button>
           <button type="button" aria-pressed={hybrid} onClick={() => setAppearance('hybrid')}>Hybrid</button>

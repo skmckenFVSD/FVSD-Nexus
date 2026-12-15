@@ -1,0 +1,45 @@
+.nexus-help-dialog { width: min(1040px, calc(100vw - 32px)); height: min(780px, calc(100dvh - 32px)); max-width: none; max-height: none; padding: 0; overflow: hidden; border: 0; border-radius: var(--modal-radius); background: var(--modal-surface); color: var(--text-strong); box-shadow: var(--surface-offset-shadow); }
+.nexus-help-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.nexus-help-dialog::backdrop { background: #07194066; }
+.nexus-help-dialog > header, .nexus-help-dialog > footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--modal-padding); background: var(--modal-chrome); color: white; }
+.nexus-help-dialog h2 { margin: 0; color: white; font-size: var(--font-size-heading-md); }
+.nexus-help-dialog > header p { margin: 4px 0 0; color: #e0eff5; font-size: var(--font-size-secondary); }
+.nexus-help-dialog .ui-button { border: 0; border-radius: var(--modal-control-radius); }
+.nexus-help-dialog > header .ui-button--ghost { color: white; background: #ffffff14; }
+.nexus-help-dialog :is(header, footer) .ui-button:focus-visible { outline-color: white; }
+.nexus-help-dialog > footer > span { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-inline-end: auto; font-size: var(--font-size-metadata); }
+.nexus-help-body { display: grid; grid-template-columns: minmax(180px, 25%) minmax(0, 1fr); min-height: 0; gap: var(--space-3); padding: var(--space-3); }
+.nexus-help-body > nav { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; }
+.nexus-help-body > nav label { font-size: var(--font-size-secondary); font-weight: 700; }
+.nexus-help-body input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px; border: 1px solid var(--border-strong); border-radius: var(--modal-control-radius); color: var(--text-strong); background: white; font: inherit; }
+.nexus-help-topic-list { display: grid; align-content: start; gap: var(--space-2); min-height: 0; overflow: auto; }
+.nexus-help-topic-list button { display: grid; gap: 4px; padding: var(--space-3); border: 0; border-radius: var(--modal-control-radius); background: white; color: var(--text-strong); text-align: left; font: inherit; cursor: pointer; }
+.nexus-help-topic-list button small { color: var(--text-muted); font-size: var(--font-size-metadata); }
+.nexus-help-topic-list button[aria-current] { background: #1e5279; color: white; }
+.nexus-help-topic-list button[aria-current] small { color: #e0eff5; }
+.nexus-help-content { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: white; }
+.nexus-help-content > p { margin: 0; padding: 12px; font-size: var(--font-size-secondary); }
+.nexus-help-content iframe { display: block; flex: 1; width: 100%; min-height: 0; border: 0; background: white; }
+.nexus-help-error, .nexus-help-loading { margin: 0; padding: var(--modal-padding); }
+@media (max-width: 850px) { .nexus-help-body { grid-template-columns: minmax(150px, 28%) minmax(0, 1fr); } }
+@media (pointer: coarse) { .nexus-help-topic-list button, .nexus-context-help-button { min-height: 44px; } }
+@media (forced-colors: active) { .nexus-help-dialog, .nexus-help-topic-list button { border: 1px solid CanvasText; } .nexus-help-topic-list button[aria-current] { border: 2px solid Highlight; } }
+
+/* Context help is a nonmodal, manually dismissed companion to the workspace.
+   A manual popover escapes clipping without introducing a blocking backdrop. */
+.nexus-context-help-panel { position: fixed; inset: auto; z-index: 1200; box-sizing: border-box; margin: 0; padding: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; border: 0; border-radius: var(--modal-radius); color: var(--text-strong); background: white; box-shadow: var(--surface-offset-shadow); font-family: inherit; font-size: var(--font-size-secondary); }
+.nexus-context-help-panel[popover]:not(:popover-open) { display: none; }
+.nexus-context-help-panel::backdrop { background: transparent; pointer-events: none; }
+.nexus-context-help-panel:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.nexus-context-help-panel > header, .nexus-context-help-panel > footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; color: white; background: var(--modal-chrome); }
+.nexus-context-help-panel > header > div { display: flex; align-items: center; gap: 4px; }
+.nexus-context-help-panel > header > h2 { margin: 0; color: white; font-size: 15px; line-height: 1.3; }
+.nexus-context-help-panel .ui-button { border: 0; border-radius: var(--modal-control-radius); font-size: 12px; }
+.nexus-context-help-panel > header .ui-button { min-inline-size: 32px; min-block-size: 32px; padding: 6px; color: white; background: #ffffff14; font-size: 12px; }
+.nexus-context-help-panel > header .ui-button:hover:not(:disabled) { color: white; background: #ffffff29; }
+.nexus-context-help-panel > footer { flex-wrap: wrap; }
+.nexus-context-help-panel > footer > span { font-size: 11px; line-height: 1.4; }
+.nexus-context-help-panel > footer .ui-button { margin-inline-start: auto; font-size: 12px; }
+.nexus-context-help-panel :is(header, footer) .ui-button:focus-visible { outline-color: white; }
+@media (pointer: coarse) { .nexus-context-help-panel > header .ui-button { min-inline-size: 44px; min-block-size: 44px; } }
+@media (forced-colors: active) { .nexus-context-help-panel { border: 1px solid CanvasText; } .nexus-context-help-panel > header .ui-button { color: ButtonText; background: ButtonFace; border: 1px solid ButtonText; } }

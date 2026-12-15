@@ -10,7 +10,12 @@ import {
   X,
 } from 'lucide-react'
 import { StudentAssessmentPanel, StudentPlanPanel } from './AssessmentWorkspace'
+import { Button } from './components/ui'
 import type { IppPreviewContext } from './IppPreview'
+import { helpTopics } from './helpTopics'
+import { ContextHelpButton } from './ContextHelp'
+import { useAdministrationFilters } from './AdministrationFilters'
+import { compatibleAdministrationScope } from './administrationFilterScope'
 
 type SchoolOption = { id: string; name: string }
 type SectionGroupOption = { value: string; label: string; sortOrder: number }
@@ -118,6 +123,8 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
   const [context, setContext] = useState<WorkspaceContext | null>(null)
   const [selection, setSelection] = useState<Selection>(emptySelection)
   const [sectionGroups, setSectionGroups] = useState<SectionGroupOption[]>([])
+  const [sectionGroupsScope, setSectionGroupsScope] = useState('')
+  const [sectionsScope, setSectionsScope] = useState('')
   const [sections, setSections] = useState<TeacherSection[]>([])
   const [students, setStudents] = useState<Student[]>([])
   const [selectedSectionId, setSelectedSectionId] = useState('')
@@ -127,6 +134,15 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
   const [loadingStudents, setLoadingStudents] = useState(false)
   const [error, setError] = useState('')
   const [needsReconnect, setNeedsReconnect] = useState(false)
+  const shareScope = useAdministrationFilters('class-assignments', !hidden, Boolean(context), scope => {
+    if (!context) return
+    const incoming = compatibleAdministrationScope(scope, context.schools, context.defaultSchoolId,
+      !context.schoolSelectionEnabled, ['Literacy', 'Numeracy', 'Foundations', 'Homeroom'])
+    if (!incoming.sectionGroup) { incoming.courseNumber = ''; incoming.teacherId = '' }
+    if (Object.entries(incoming).every(([key, value]) => selection[key as keyof typeof incoming] === value)) return
+    setSelection({ ...emptySelection, ...incoming })
+    setSelectedSectionId(''); setStudents([])
+  })
 
   useEffect(() => {
     let cancelled = false
@@ -159,7 +175,7 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
     setError('')
     getJson<SectionGroupOption[]>(`/api/assessments/section-groups?schoolId=${encodeURIComponent(selection.schoolId)}`)
       .then((options) => {
-        if (!cancelled) setSectionGroups(options)
+        if (!cancelled) { setSectionGroups(options); setSectionGroupsScope(selection.schoolId) }
       })
       .catch((requestError: Error) => {
         if (!cancelled) setError(requestError.message)
@@ -186,6 +202,7 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
       .then((rows) => {
         if (cancelled) return
         setSections(rows)
+        setSectionsScope(`${selection.schoolId}|${selection.sectionGroup}`)
         if (context?.teacherLockedToSignedInUser) {
           const teacherIds = uniqueBy(rows, (row) => row.teacherId).map((row) => row.teacherId)
           if (teacherIds.length === 1) {
@@ -218,6 +235,22 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
     && section.studentCount > 0,
   ), [sections, selection.courseNumber, selection.teacherId])
 
+  useEffect(() => {
+    if (sectionGroupsScope !== selection.schoolId || loadingSectionGroups) return
+    if (selection.sectionGroup && !sectionGroups.some(group => group.value === selection.sectionGroup)) {
+      setSelection(current => ({ ...current, sectionGroup: '', courseNumber: '', teacherId: '', studentId: '' }))
+      setSelectedSectionId(''); setStudents([])
+    }
+  }, [sectionGroups, sectionGroupsScope, loadingSectionGroups, selection.schoolId, selection.sectionGroup])
+
+  useEffect(() => {
+    if (sectionsScope !== `${selection.schoolId}|${selection.sectionGroup}` || loadingSections) return
+    if (selection.courseNumber && !courseOptions.some(course => course.courseNumber === selection.courseNumber))
+      setSelection(current => ({ ...current, courseNumber: '', studentId: '' }))
+    else if (selection.teacherId && !teacherOptions.some(teacher => teacher.teacherId === selection.teacherId))
+      setSelection(current => ({ ...current, teacherId: '', studentId: '' }))
+  }, [sectionsScope, loadingSections, courseOptions, teacherOptions, selection.schoolId, selection.sectionGroup, selection.courseNumber, selection.teacherId])
+
   const courseGroups = useMemo(() => {
     const grouped = new Map<string, TeacherSection[]>()
     visibleSections.forEach((section) => {
@@ -233,6 +266,13 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
   const showAssessmentHistory = ['literacy', 'numeracy', 'mathematics', 'foundations'].includes(normalizedSectionGroup)
   const showProgramPlanHistory = ['homeroom', 'foundations'].includes(normalizedSectionGroup)
   const selectedSchool = context?.schools.find((school) => school.id === selection.schoolId) ?? null
+  const hasChangedFilters = context !== null && (
+    selection.schoolId !== (context.defaultSchoolId ?? '')
+    || selection.sectionGroup !== ''
+    || selection.courseNumber !== ''
+    || (!context.teacherLockedToSignedInUser && selection.teacherId !== '')
+    || selection.studentId !== ''
+  )
   const displayStudentName = (student: Student) => studentDisplayMode === 'obfuscated' ? student.obfuscatedName ?? student.name : student.name
   const displayStudentAsn = (student: Student) => studentDisplayMode === 'obfuscated' ? student.obfuscatedAsn ?? student.asn : student.asn
 
@@ -248,12 +288,14 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
   }, [courseOptions, onContextChange, selectedSchool?.name, selectedSection, selectedStudent, selection.courseNumber, selection.sectionGroup, selection.teacherId, studentDisplayMode, teacherOptions])
 
   const changeSchool = (schoolId: string) => {
+    shareScope({ schoolId, sectionGroup: '', courseNumber: '', teacherId: '' })
     setSelection({ ...emptySelection, schoolId })
     setStudents([])
     setSelectedSectionId('')
   }
 
   const changeSectionGroup = (sectionGroup: string) => {
+    shareScope({ schoolId: selection.schoolId, sectionGroup, courseNumber: '', teacherId: context?.teacherLockedToSignedInUser ? selection.teacherId : '' })
     setSelection((current) => ({
       ...current,
       sectionGroup,
@@ -266,10 +308,10 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
   }
 
   const chooseSection = async (section: TeacherSection) => {
+    shareScope({ schoolId: selection.schoolId, sectionGroup: selection.sectionGroup, courseNumber: section.courseNumber, teacherId: section.teacherId })
     setSelectedSectionId(section.id)
     setSelection((current) => ({
       ...current,
-      sectionGroup: section.sectionGroup,
       courseNumber: section.courseNumber,
       teacherId: section.teacherId,
       studentId: '',
@@ -289,6 +331,7 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
   }
 
   const reset = () => {
+    shareScope({ schoolId: context?.defaultSchoolId ?? '', sectionGroup: '', courseNumber: '', teacherId: '' })
     setSelection({ ...emptySelection, schoolId: context?.defaultSchoolId ?? '' })
     setStudents([])
     setSelectedSectionId('')
@@ -309,10 +352,13 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
     <div hidden={hidden} className="hd-class-assignment" data-filters={filtersOpen ? 'open' : 'closed'}>
       <aside className="hd-filter-rail" id="class-assignment-filter-rail" aria-label="Class Assignment filters">
         <header className="hd-filter-rail__header">
-          <div><span>Class Assignment</span><h2>Filters</h2></div>
-          <button type="button" aria-label="Close filters" title="Close filters" onClick={() => setFiltersOpen(false)}><X aria-hidden="true" /></button>
+          <div><span className="ui-overline">Class Assignment</span><h2>Filters</h2></div>
+          <div className="hd-filter-rail__header-actions">
+            <ContextHelpButton topic={helpTopics.classFilters} label="Help with Class Assignment filters" iconOnly />
+            <button type="button" aria-label="Close filters" title="Close filters" onClick={() => setFiltersOpen(false)}><X aria-hidden="true" /></button>
+          </div>
         </header>
-        <form className="hd-filter-rail__body">
+        <form className="hd-filter-rail__body" data-help-topic={helpTopics.classFilters}>
           <label>
             <span>School</span>
             <select value={selection.schoolId} disabled={!context?.schoolSelectionEnabled || loadingContext} onChange={(event) => changeSchool(event.target.value)}>
@@ -322,7 +368,7 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
           </label>
           <label>
             <span>Section Group</span>
-            <select value={selection.sectionGroup} disabled={!selection.schoolId || loadingSectionGroups} onChange={(event) => changeSectionGroup(event.target.value)}>
+            <select data-help-topic={helpTopics.sectionGroups} value={selection.sectionGroup} disabled={!selection.schoolId || loadingSectionGroups} onChange={(event) => changeSectionGroup(event.target.value)}>
               <option value="">Select section group</option>
               {[...sectionGroups].sort((left, right) => left.sortOrder - right.sortOrder).map((group) => <option key={group.value} value={group.value}>{group.label}</option>)}
             </select>
@@ -333,6 +379,8 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
               value={selection.courseNumber}
               disabled={!selection.sectionGroup || loadingSections}
               onChange={(event) => {
+                shareScope({ schoolId: selection.schoolId, sectionGroup: selection.sectionGroup, courseNumber: event.target.value,
+                  teacherId: context?.teacherLockedToSignedInUser ? selection.teacherId : '' })
                 setSelection((current) => ({
                   ...current,
                   courseNumber: event.target.value,
@@ -353,6 +401,7 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
               value={selection.teacherId}
               disabled={!selection.sectionGroup || loadingSections || Boolean(context?.teacherLockedToSignedInUser)}
               onChange={(event) => {
+                shareScope({ schoolId: selection.schoolId, sectionGroup: selection.sectionGroup, courseNumber: selection.courseNumber, teacherId: event.target.value })
                 setSelection((current) => ({ ...current, teacherId: event.target.value, studentId: '' }))
                 setSelectedSectionId('')
                 setStudents([])
@@ -372,21 +421,25 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
             </label>
           ) : null}
         </form>
-        <footer className="hd-filter-rail__footer">
+        {hasChangedFilters ? <footer className="hd-filter-rail__footer">
           <button type="button" onClick={reset}><RotateCcw aria-hidden="true" /><span>Reset filters</span></button>
-        </footer>
+        </footer> : null}
       </aside>
 
       <section className="hd-class-sections" aria-labelledby="live-teacher-sections-title">
         <header className="hd-class-sections__heading">
           <div>
-            <span>{selectedSection ? 'Assigned students' : 'Available teacher sections'}</span>
+            <span className="ui-overline">{selectedSection ? 'Assigned students' : 'Available teacher sections'}</span>
             <h1 id="live-teacher-sections-title">
               {selectedSection ? `${selectedSection.courseName} · ${selectedSection.teacherName}` : `${selection.sectionGroup || 'Teacher'} Sections`}
             </h1>
-            <p>{selectedSection ? (selectedStudent ? `${displayStudentName(selectedStudent)} selected for student history.` : `${students.length || selectedSection.studentCount} assigned students loaded from Dataverse.`) : 'Select a teacher section to load its current student roster.'}</p>
+            <p>{selectedSection ? (selectedStudent ? `${displayStudentName(selectedStudent)} selected for student history.` : `${students.length || selectedSection.studentCount} Assigned Students`) : 'Select a teacher section to load its current student roster.'}</p>
           </div>
-          <span className="hd-class-sections__count"><UsersRound aria-hidden="true" />{selectedSection ? (selectedStudent ? '1 student' : `${students.length || selectedSection.studentCount} students`) : `${visibleSections.length} sections`}</span>
+          <div className="hd-class-sections__heading-actions">
+            <span className="hd-class-sections__count"><UsersRound aria-hidden="true" />{selectedSection ? (selectedStudent ? '1 student' : `${students.length || selectedSection.studentCount} students`) : `${visibleSections.length} sections`}</span>
+            <ContextHelpButton topic={selectedSection ? helpTopics.student : helpTopics.classes}
+              label={selectedSection ? 'Help with assigned students' : 'Help with teacher sections'} iconOnly />
+          </div>
         </header>
 
         <div className="hd-class-sections__body">
@@ -396,12 +449,14 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
             <div className="hd-live-workspace-state is-error"><CircleAlert aria-hidden="true" /><div><strong>Reconnect your Microsoft session</strong><span>{error}</span><a href="/api/auth/signin">Reconnect Microsoft services</a></div></div>
           ) : error ? (
             <div className="hd-live-workspace-state is-error"><CircleAlert aria-hidden="true" /><div><strong>Class Assignment data could not be loaded</strong><span>{error}</span></div></div>
+          ) : !selection.schoolId ? (
+            <div className="hd-live-workspace-state"><GraduationCap aria-hidden="true" /><div><strong>Select a School</strong><span>Choose a school in Filters to enable Section Group.</span></div></div>
           ) : !selection.sectionGroup ? (
             <div className="hd-live-workspace-state"><GraduationCap aria-hidden="true" /><div><strong>Select a Section Group</strong><span>Available course and teacher sections will appear here.</span></div></div>
           ) : selectedSection ? (
             <>
               <article className="hd-course-section hd-selected-course">
-                <header><GraduationCap aria-hidden="true" /><div><h2>{selectedSection.courseName}</h2><span>{selectedSection.sectionGroup} · {selectedSection.courseNumber}</span></div></header>
+                <header><GraduationCap aria-hidden="true" /><div><h2>{selectedSection.courseName}</h2><span>{selection.sectionGroup} · {selectedSection.courseNumber}</span></div></header>
                 <div className="hd-selected-course__body">
                   <div className="hd-selected-course__teacher">
                     <span className="hd-teacher-card__icon"><UsersRound aria-hidden="true" /></span>
@@ -413,7 +468,7 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
                       <span><small>ASN</small><strong>{displayStudentAsn(selectedStudent) ?? 'Not available'}</strong></span>
                     </div>
                   ) : null}
-                  <button type="button" className="hd-selected-course__back" onClick={returnToList}><ChevronLeft aria-hidden="true" />{selectedStudent ? 'Back to student list' : 'Back to sections'}</button>
+                  <Button variant="secondary" size="small" className="hd-selected-course__back" icon={<ChevronLeft aria-hidden="true" />} onClick={returnToList}>{selectedStudent ? 'Back to student list' : 'Back to sections'}</Button>
                 </div>
               </article>
 
@@ -435,7 +490,7 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
                       student={selectedStudent}
                       studentDisplayMode={studentDisplayMode}
                       currentSchoolYear={currentSchoolYear}
-                      focusArea={selectedSection.sectionGroup}
+                      focusArea={selection.sectionGroup}
                       teacherSectionId={selectedSection.id}
                       teacherSection={selectedSection}
                       role={context?.role ?? ''}

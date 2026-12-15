@@ -11,6 +11,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 import * as yaml from 'js-yaml'
 import { Marked } from 'marked'
 import {
@@ -40,6 +41,7 @@ export function buildGuide() {
   const missing = []
   const usedIds = new Set()
 
+  if (path.relative(PUBLISH, OUT) !== 'user-guide') throw new Error('Unexpected guide output directory')
   fs.rmSync(OUT, { recursive: true, force: true })
 
   // ── Read chapters and split into topics ─────────────────────────────
@@ -163,18 +165,20 @@ ${content}
   copyFile(path.join(brand, 'FVSDNexus-48.png'), path.join(OUT, 'assets', 'favicon.png'))
 
   const built = chapters.map((c) => c.updated).sort().at(-1)
+  const printableUrl = new URL('/api/help/user-guide.pdf', cfg.launch_url).toString()
   const html = `<!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(cfg.title)} · Staff user guide</title>
 <meta name="description" content="${escapeHtml(readme.description)}">
 <meta name="generator" content="FVSD Nexus documentation build — source: docs/user-guide">
+<meta name="nexus-guide-updated" content="${escapeHtml(built)}">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
 ${brandCss}
 ${css}</style></head>
 <body>
 <a class="skip" href="#guide-content">Skip to guide content</a>
-<header class="topbar"><div class="topbar-inner"><a class="wordmark" href="#${chapters[0].topics[0].id}"><img src="assets/fvsd-nexus-logo.png" alt="" width="34" height="34"><span>${escapeHtml(cfg.title)}<small>${escapeHtml(cfg.wordmark_sub)}</small></span></a><div class="top-actions">${cfg.draft ? '<span class="draft">WORKING DRAFT</span>' : ''}${launch('launch', escapeHtml(cfg.launch_label ?? 'Open app'))}</div></div></header>
+<header class="topbar"><div class="topbar-inner"><a class="wordmark" href="#${chapters[0].topics[0].id}"><img src="assets/fvsd-nexus-logo.png" alt="" width="34" height="34"><span>${escapeHtml(cfg.title)}<small>${escapeHtml(cfg.wordmark_sub)}</small></span></a><div class="top-actions">${cfg.draft ? '<span class="draft">WORKING DRAFT</span>' : ''}<a class="launch" data-printable-guide href="${escapeHtml(printableUrl)}" target="_blank" rel="noopener">Printable PDF</a>${launch('launch', escapeHtml(cfg.launch_label ?? 'Open app'))}</div></div></header>
 <div class="layout"><aside class="sidebar" aria-label="Guide navigation"><h2>In this guide</h2>${search}<nav aria-label="Topics">${nav}</nav></aside>
 <main id="guide-content"><div class="hero"><div><p class="eyebrow">${escapeHtml(cfg.eyebrow)}</p><h1>${escapeHtml(cfg.title)}</h1><p class="subtitle">${escapeHtml(cfg.subtitle)}</p>${launch('launch', escapeHtml(cfg.launch_label ?? 'Open app'))}</div><img src="assets/fvsd-nexus-logo.png" alt="FVSD Nexus" width="512" height="512"></div>
 ${cfg.status_note ? `<p class="review-note">${icon('pin', { size: 16 })}${escapeHtml(cfg.status_note)}</p>` : ''}
@@ -187,6 +191,9 @@ ${topics}
 <script>
 (()=>{'use strict';
  const topics=[...document.querySelectorAll('.topic')],forms=[...document.querySelectorAll('.search')];
+ const params=new URLSearchParams(location.search),embedded=params.get('embed')==='1',compact=embedded&&params.get('compact')==='1';document.documentElement.classList.toggle('guide-embedded',embedded);document.documentElement.classList.toggle('guide-compact',compact);
+ if(compact)document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopPropagation();parent.postMessage({type:'nexus-help-close'},'*')}});
+ if(location.pathname.startsWith('/help/'))document.querySelector('[data-printable-guide]').href='/api/help/user-guide.pdf';
  const searchData=topics.map(t=>({el:t,text:(t.dataset.title+' '+t.textContent).toLocaleLowerCase()}));
  function filter(value){const q=value.trim().toLocaleLowerCase();let count=0;searchData.forEach(t=>{const show=!q||t.text.includes(q);t.el.hidden=!show;if(show)count++});
   document.querySelectorAll('[data-topic]').forEach(a=>{a.hidden=document.getElementById(a.dataset.topic).hidden});
@@ -194,17 +201,29 @@ ${topics}
   forms.forEach(f=>{f.querySelector('input').value=value;f.querySelector('.search-output').textContent=q?count+' matching topic'+(count===1?'':'s'):''});
   document.querySelector('.empty').hidden=count!==0}
  forms.forEach(f=>{f.hidden=false;f.addEventListener('submit',e=>e.preventDefault());f.querySelector('input').addEventListener('input',e=>filter(e.target.value));f.querySelector('[data-clear]').addEventListener('click',()=>{filter('');f.querySelector('input').focus()})});
- document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{const target=document.getElementById(a.getAttribute('href').slice(1));if(target&&target.hidden)filter('');if(a.closest('.mobile-nav nav'))document.querySelector('.mobile-nav').open=false}));
- function exposeHash(){const target=document.getElementById(location.hash.slice(1));const article=target&&target.closest('.topic');if(article&&article.hidden)filter('')}addEventListener('hashchange',exposeHash);exposeHash();
+ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{const target=document.getElementById(a.getAttribute('href').slice(1));if(target&&target.hidden&&!embedded)filter('');if(a.closest('.mobile-nav nav'))document.querySelector('.mobile-nav').open=false}));
+ function exposeHash(){const target=document.getElementById(location.hash.slice(1));const article=target&&target.closest('.topic');if(embedded){const selected=article||topics[0];topics.forEach(t=>{t.hidden=t!==selected});window.scrollTo(0,0);if(selected&&parent!==window)parent.postMessage({type:'nexus-help-topic',id:selected.id},'*')}else if(article&&article.hidden)filter('')}addEventListener('hashchange',exposeHash);exposeHash();
  const dialog=document.querySelector('.image-dialog');let returnFocus=null;
  if(typeof dialog.showModal==='function'){document.querySelectorAll('[data-enlarge]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();returnFocus=link;const stage=link.querySelector('.screenshot-stage').cloneNode(true);stage.classList.add('dialog-image');stage.querySelector('img').loading='eager';dialog.querySelector('.dialog-canvas').replaceChildren(stage);dialog.querySelector('#image-title').textContent=link.closest('figure').querySelector('figcaption').textContent;dialog.showModal()}));
   dialog.querySelector('[data-close-image]').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});dialog.addEventListener('close',()=>{if(returnFocus)returnFocus.focus()})}
- if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const found=entries.filter(x=>x.isIntersecting&&!x.target.hidden).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];if(!found)return;document.querySelectorAll('[data-topic]').forEach(a=>{if(a.dataset.topic===found.target.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})},{rootMargin:'-90px 0px -55% 0px',threshold:0});topics.forEach(t=>observer.observe(t))}
+ if(!embedded&&'IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{const found=entries.filter(x=>x.isIntersecting&&!x.target.hidden).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];if(!found)return;document.querySelectorAll('[data-topic]').forEach(a=>{if(a.dataset.topic===found.target.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})},{rootMargin:'-90px 0px -55% 0px',threshold:0});topics.forEach(t=>observer.observe(t))}
 })();
 </script></body></html>
 `
   writeFile(path.join(OUT, 'index.html'), html)
   writeFile(path.join(OUT, 'README.md'), uploadReadme(missing))
+  writeFile(path.join(OUT, 'topics.json'), JSON.stringify({ version: 1, draft: Boolean(cfg.draft), updated: built,
+    topics: chapters.flatMap(c => c.topics.map(t => ({ id: t.id, title: t.title, chapter: c.label, source: c.file,
+      sourceHash: createHash('sha256').update(fs.readFileSync(path.join(GUIDE, c.file), 'utf8').replace(/\r\n/g, '\n')).digest('hex') })))
+  }, null, 2) + '\n')
+  // The app and SharePoint guide use the exact same generated document/assets.
+  const webPublic = path.resolve(ROOT, 'src/FVSDNexus.Web/public')
+  const appHelp = path.resolve(webPublic, 'help')
+  if (path.relative(webPublic, appHelp) !== 'help') throw new Error('Unexpected app help output directory')
+  fs.rmSync(appHelp, { recursive: true, force: true })
+  copyFile(path.join(OUT, 'index.html'), path.join(appHelp, 'index.html'))
+  copyFile(path.join(OUT, 'topics.json'), path.join(appHelp, 'topics.json'))
+  fs.cpSync(path.join(OUT, 'assets'), path.join(appHelp, 'assets'), { recursive: true })
   return { topics: chapters.reduce((n, c) => n + c.topics.length, 0), chapters: chapters.length, missing }
 }
 

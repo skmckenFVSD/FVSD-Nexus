@@ -3873,7 +3873,7 @@ function ScreenerResultsDocument({ context, response, loading, error, onRefresh 
     {entryOpen && entry?.canAddTosrec ? <AssessmentEntryModal className="ipp-screener-assessment-dialog" initialAssessmentType="TOSREC"
       student={{ id: context.studentId, name: context.studentName, grade: entry.studentGrade ?? undefined, dateOfBirth: entry.studentDateOfBirth ?? undefined }} studentDisplayMode="real"
       teacherSection={{ id: context.teacherSectionId, schoolName: entry.schoolName, courseNumber: entry.courseNumber, courseName: entry.courseName, teacherName: entry.teacherName }}
-      focusArea={entry.sectionGroup} currentSchoolYear={entry.currentSchoolYear} existingRecord={null} canDeleteAssessment={false} onClose={closeEntry} onSaved={assessmentSaved} onDeleted={closeEntry} /> : null}
+      focusArea={entry.sectionGroup} currentSchoolYear={entry.currentSchoolYear} existingRecord={null} onClose={closeEntry} onSaved={assessmentSaved} onDeleted={closeEntry} /> : null}
   </div>
 }
 

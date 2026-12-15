@@ -69,7 +69,12 @@ public sealed record AssessmentHistoryRecord(
     string? DescriptiveTermFont,
     bool Exempt,
     string? ExemptReason,
-    string? ETag);
+    string? ETag,
+    string? Form = null);
+
+public sealed record AssessmentHistoryGroup(string AssessmentType, string ContextLabel, string ScoreLabel,
+    string ScoreField, IReadOnlyList<AssessmentHistoryRecord> Records);
+public sealed record StudentAssessmentHistoryResponse(IReadOnlyList<AssessmentHistoryGroup> Groups);
 
 public sealed record StudentPlanHistoryRecord(
     Guid Id,
@@ -688,7 +693,16 @@ internal sealed record AssessmentAccessPolicy(
     public bool AllowsSchool(Guid schoolId, IReadOnlyList<AssessmentSchoolOption> availableSchools) =>
         availableSchools.Any(school => school.Id == schoolId);
 
-    public bool CanManageHistoricalAssessments => Role is "School Administrator" or "Data Administrator";
+    public bool CanEditAcrossAssessmentPeriods => Role == "Data Administrator";
+
+    public bool CanEditAssessment(string? recordYear, string currentYear, int? recordPeriod, int? currentPeriod) =>
+        AssessmentGovernance.SameSchoolYear(recordYear, currentYear)
+        && recordPeriod is >= 1 and <= 3
+        && (CanEditAcrossAssessmentPeriods
+            || (Role is "School Administrator" or "Teacher" && currentPeriod is not null && recordPeriod == currentPeriod));
+
+    public bool CanDeleteAssessment(string? recordYear, string currentYear) =>
+        CanDeleteAssessments && AssessmentGovernance.SameSchoolYear(recordYear, currentYear);
 
     public bool CanDeleteAssessments => Role is "School Administrator" or "Data Administrator";
 

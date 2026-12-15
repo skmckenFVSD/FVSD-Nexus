@@ -1,0 +1,62 @@
+/* Shared assessment presentation; scoring and lifecycle rules stay in the form. */
+.assessment-entry-dialog.ui-dialog {
+  --dialog-width: 58.75rem;
+  display: block;
+  max-block-size: calc(100dvh - (2 * var(--space-4)));
+  border: 0;
+  border-radius: var(--modal-radius);
+  background: var(--modal-surface);
+  box-shadow: var(--surface-offset-shadow);
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+}
+.assessment-entry-dialog .assessment-entry-shell { max-height: calc(100dvh - (2 * var(--space-4))); min-block-size: 0; }
+.assessment-entry-dialog .ui-dialog__header { align-items: center; padding: var(--modal-padding); background: var(--modal-chrome); }
+.assessment-entry-dialog .ui-dialog__header h2 { margin: 0; color: white; font-size: var(--font-size-heading-md); line-height: 1.3; }
+.assessment-entry-dialog .ui-dialog__header .eyebrow { display: block; margin: 0 0 var(--space-1); color: #a9d5df; font-size: var(--font-size-metadata); line-height: 1.4; }
+.assessment-entry-dialog .ui-dialog__header p { margin: var(--space-1) 0 0; color: #e0eff5; font-size: var(--font-size-secondary); line-height: 1.5; }
+.assessment-entry-dialog .ui-dialog__header-actions { flex: none; }
+.assessment-entry-dialog .ui-dialog__body { min-block-size: 0; grid-auto-rows: max-content; gap: var(--space-4); padding: var(--modal-padding); background: var(--modal-surface); scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #687f90 var(--modal-surface); }
+.assessment-entry-dialog .ui-panel { border: 0; border-radius: var(--modal-radius); background: white; box-shadow: var(--surface-offset-shadow); }
+.assessment-entry-dialog .ui-panel__header { align-items: center; padding: var(--space-4) var(--space-4) 0; border: 0; }
+.assessment-entry-dialog .ui-panel__body { display: grid; gap: var(--space-3); padding: var(--space-4); }
+.assessment-entry-dialog .ui-panel__header h2 { font-size: var(--font-size-heading-sm); line-height: 1.4; }
+.assessment-entry-dialog .assessment-score-type { color: var(--action); font-size: var(--font-size-metadata); font-weight: var(--font-weight-bold); }
+.assessment-entry-dialog .assessment-section-state { padding: 0; border: 0; color: var(--text-muted); background: transparent; font-size: var(--font-size-metadata); font-weight: var(--font-weight-regular); text-transform: none; letter-spacing: normal; }
+.assessment-entry-dialog .ui-field__label { font-size: var(--font-size-secondary); }
+.assessment-entry-dialog .ui-field :is(input, select, textarea) { min-height: 40px; padding: 10px 12px; border-radius: var(--modal-control-radius); font: inherit; font-size: var(--font-size-control); line-height: 1.5; }
+.assessment-entry-dialog .ui-field :is(input, select, textarea):disabled { color: var(--text-muted); background: var(--surface-disabled); opacity: 1; }
+.assessment-entry-dialog .ui-field :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.assessment-entry-dialog .assessment-type-panel select { max-inline-size: 26.25rem; }
+.assessment-entry-dialog .assessment-master-grid { gap: var(--space-4); }
+.assessment-entry-dialog .assessment-reason-field { grid-column: 1 / -1; }
+.assessment-entry-dialog .assessment-reason-field textarea { min-height: 96px; }
+.assessment-entry-dialog .assessment-score-inputs { gap: var(--space-4); }
+.assessment-entry-dialog .assessment-calculated-results { gap: var(--space-3); padding-top: var(--space-4); }
+.assessment-entry-dialog :is(.assessment-readonly-field,.assessment-result-field) { min-height: 72px; padding: var(--space-3); border: 0; border-radius: var(--modal-radius); background: var(--surface-alt); }
+.assessment-entry-dialog :is(.assessment-readonly-field,.assessment-result-field) > span { color: var(--text-muted); font-size: var(--font-size-metadata); font-weight: var(--font-weight-semibold); text-transform: none; letter-spacing: normal; }
+.assessment-entry-dialog .assessment-readonly-field strong { font-size: var(--font-size-heading-sm); line-height: 1.4; }
+.assessment-entry-dialog .assessment-result-field strong { min-inline-size: 0; inline-size: 100%; border-radius: var(--modal-control-radius); font-size: var(--font-size-secondary); }
+.assessment-entry-dialog :is(.assessment-inline-empty,.assessment-exempt-note) { padding: var(--space-3); border-radius: var(--modal-radius); font-size: var(--font-size-secondary); line-height: 1.5; }
+.assessment-entry-dialog .ui-dialog__footer { gap: var(--space-3); padding: var(--space-3) var(--modal-padding); border: 0; background: var(--modal-chrome); box-shadow: none; }
+.assessment-entry-dialog .ui-dialog__footer > span { flex: 1 1 16rem; color: #e0eff5; font-size: var(--font-size-metadata); line-height: 1.5; }
+.assessment-entry-dialog .ui-dialog__footer > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.assessment-entry-dialog .ui-button { border: 0; border-radius: var(--modal-control-radius); font-size: var(--font-size-control); font-weight: var(--font-weight-bold); }
+.assessment-entry-dialog .ui-button:disabled { cursor: not-allowed; }
+.assessment-entry-dialog .assessment-discard-backdrop { padding: var(--space-4); background: rgba(7, 25, 64, .56); backdrop-filter: none; }
+.assessment-entry-dialog .assessment-discard-dialog { max-height: 100%; overflow-y: auto; border: 0; border-radius: var(--modal-radius); background: white; box-shadow: var(--surface-offset-shadow); }
+.assessment-entry-dialog .assessment-discard-heading { gap: var(--space-3); padding: var(--modal-padding); }
+.assessment-entry-dialog .assessment-discard-heading > span { border-radius: var(--modal-control-radius); }
+.assessment-entry-dialog .assessment-discard-heading h3 { font-size: var(--font-size-heading-sm); }
+.assessment-entry-dialog .assessment-discard-heading p { color: var(--text); font-size: var(--font-size-body); }
+.assessment-entry-dialog .assessment-discard-actions { flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--modal-padding); border: 0; background: var(--modal-chrome); }
+.assessment-entry-dialog .assessment-discard-actions .ui-button--secondary { color: white; background: #ffffff1a; }
+.assessment-entry-dialog .assessment-discard-actions .ui-button:focus-visible { outline-color: white; }
+@media (pointer: coarse) { .assessment-entry-dialog .ui-field :is(input, select, textarea) { min-height: 44px; } }
+@media (max-width: 1050px) { .assessment-entry-dialog .assessment-calculated-results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (forced-colors: active) {
+  .assessment-entry-dialog.ui-dialog, .assessment-entry-dialog :is(.ui-panel,.assessment-readonly-field,.assessment-result-field,.assessment-discard-dialog) { border: 1px solid CanvasText; box-shadow: none; }
+  .assessment-entry-dialog .ui-dialog__header, .assessment-entry-dialog .ui-dialog__footer, .assessment-entry-dialog .assessment-discard-actions { color: CanvasText; background: Canvas; }
+  .assessment-entry-dialog .ui-dialog__header :is(h2,p,.eyebrow), .assessment-entry-dialog .ui-dialog__footer > span { color: CanvasText; }
+  .assessment-entry-dialog .assessment-discard-actions .ui-button--secondary { color: ButtonText; background: ButtonFace; border: 1px solid ButtonText; }
+}

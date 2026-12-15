@@ -426,7 +426,7 @@ tbody tr:nth-child(7n + 7) .bar-track span { background: var(--fvsd-data-7); }
 .assessment-entry-footer { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 13px 20px; border-top: 1px solid #ccd8df; background: white; box-shadow: 0 -5px 14px rgba(7,25,64,.05); }
 .assessment-entry-footer > span { color: #6c7e89; font-size: 9px; }
 .assessment-entry-footer > div { display: flex; gap: 8px; }
-.assessment-entry-footer button { display: inline-flex; gap: 7px; align-items: center; justify-content: center; min-height: 35px; padding: 8px 13px; border-radius: 7px; cursor: pointer; font-size: 10px; font-weight: 800; }
+.assessment-entry-footer button:not(.ui-button) { display: inline-flex; gap: 7px; align-items: center; justify-content: center; min-height: 35px; padding: 8px 13px; border-radius: 7px; cursor: pointer; font-size: 10px; font-weight: 800; }
 .assessment-cancel-button { color: var(--fvsd-structural-secondary); border: 1px solid #bdccd5; background: white; }
 .assessment-save-button { color: white; border: 1px solid var(--fvsd-structural-secondary); background: var(--fvsd-structural-secondary); }
 .assessment-save-button:disabled { color: #7a8992; border-color: #d4dadd; background: #e8ebed; cursor: not-allowed; }
@@ -439,7 +439,7 @@ tbody tr:nth-child(7n + 7) .bar-track span { background: var(--fvsd-data-7); }
 .assessment-discard-heading h3 { margin: 1px 0 5px; color: var(--fvsd-structural); font-size: 15px; }
 .assessment-discard-heading p { margin: 0; color: #617784; font-size: 10px; line-height: 1.5; }
 .assessment-discard-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid #dce4e8; background: #f7f9fa; }
-.assessment-discard-actions button { display: inline-flex; gap: 7px; align-items: center; justify-content: center; min-height: 35px; padding: 8px 13px; border-radius: 7px; cursor: pointer; font-size: 10px; font-weight: 800; }
+.assessment-discard-actions button:not(.ui-button) { display: inline-flex; gap: 7px; align-items: center; justify-content: center; min-height: 35px; padding: 8px 13px; border-radius: 7px; cursor: pointer; font-size: 10px; font-weight: 800; }
 .assessment-discard-button { color: white; border: 1px solid #a93636; background: #b63d3d; }
 .assessment-discard-button:hover { border-color: #8f2929; background: #9e3030; }
 .assessment-discard-button:disabled { border-color: #c98282; background: #c98282; cursor: wait; }
@@ -574,16 +574,16 @@ tbody tr:nth-child(7n + 7) .bar-track span { background: var(--fvsd-data-7); }
 .ipp-attendance-grid span { color: #4c5f70; font-size: 9px; font-weight: 650; }
 .ipp-attendance-grid strong { font-size: 10px; font-weight: 500; }
 .ipp-module-last-updated { margin-top: 10px; color: #6b7888; font-size: 8px; line-height: 1.5; text-align: right; }
-.ipp-attendance-dialog { width: min(620px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; color: #203f58; border: 1px solid #bfcfd9; border-radius: 14px; background: white; box-shadow: 0 24px 70px rgba(3,17,44,.3); }
+.ipp-attendance-dialog { width: min(620px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; color: #203f58; border: 0; border-radius: var(--modal-radius); background: var(--modal-surface); box-shadow: var(--surface-offset-shadow); }
 .ipp-attendance-dialog::backdrop { background: rgba(3,17,44,.62); backdrop-filter: blur(2px); }
 .ipp-attendance-dialog form { display: grid; max-height: calc(100dvh - 34px); grid-template-rows: auto minmax(0, 1fr) auto; }
-.ipp-attendance-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 17px 20px; color: white; background: linear-gradient(100deg, #071940, #15566d); }
+.ipp-attendance-dialog header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--modal-padding); color: white; background: var(--modal-chrome); }
 .ipp-attendance-dialog header span { display: block; margin-bottom: 4px; color: #a9d5df; font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .ipp-attendance-dialog header h2 { margin: 0; color: white; font-size: 19px; }
-.ipp-attendance-dialog header button:not(.ui-button) { display: grid; width: 34px; height: 34px; flex: none; place-items: center; color: white; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; background: rgba(255,255,255,.08); cursor: pointer; }
+.ipp-attendance-dialog header button:not(.ui-button) { display: grid; width: 34px; height: 34px; flex: none; place-items: center; color: white; border: 0; border-radius: var(--modal-control-radius); background: rgba(255,255,255,.08); cursor: pointer; }
 .ipp-attendance-dialog header button:not(.ui-button):hover { background: rgba(255,255,255,.17); }
 .ipp-attendance-dialog header button:not(.ui-button):disabled { cursor: not-allowed; opacity: .55; }
-.ipp-attendance-dialog-body { overflow-y: auto; padding: 20px; }
+.ipp-attendance-dialog-body { overflow-y: auto; padding: var(--modal-padding); }
 .ipp-attendance-dialog-body > p { margin: 0 0 18px; color: #5b7180; font-size: 11px; line-height: 1.5; }
 .ipp-attendance-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
 .ipp-attendance-fields label { display: grid; gap: 7px; color: #294d65; font-size: 10px; font-weight: 750; }
@@ -600,8 +600,23 @@ tbody tr:nth-child(7n + 7) .bar-track span { background: var(--fvsd-data-7); }
 .ipp-signature-record-meta { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: 8px 18px; padding: 10px; color: #647684; border-radius: 8px; background: #f2f6f8; font-size: 9px; }
 .ipp-signature-record-meta strong { color: #183d57; }
 .ipp-attendance-fields input:focus-visible, .ipp-signature-fields input:focus-visible, .ipp-signature-fields select:focus-visible, .ipp-attendance-dialog button:not(.ui-button):focus-visible { outline: 2px solid rgba(52,126,169,.45); outline-offset: 2px; }
-.ipp-attendance-dialog footer { display: flex; justify-content: flex-end; gap: 9px; padding: 14px 20px; border-top: 1px solid #dce5ea; background: #f7f9fa; }
+.ipp-attendance-dialog footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--modal-padding); border: 0; color: white; background: var(--modal-chrome); }
 .ipp-attendance-dialog footer button:not(.ui-button) { min-height: 38px; }
+.ipp-attendance-dialog { --radius-control: var(--modal-control-radius); --radius-panel: var(--modal-radius); }
+.ipp-attendance-dialog .ui-button { border: 0; border-radius: var(--modal-control-radius); }
+.ipp-attendance-dialog footer .ui-button--primary { color: #173e5a; background: white; }
+.ipp-attendance-dialog footer .ui-button--primary:hover:not(:disabled) { background: #e0eff5; }
+.ipp-attendance-dialog footer .ui-button--secondary { color: white; background: #ffffff1a; }
+.ipp-attendance-dialog footer .ui-button--secondary:hover:not(:disabled) { background: #ffffff29; }
+.ipp-attendance-dialog footer .ui-button--ghost { color: white; }
+.ipp-attendance-dialog :is(header, footer) .ui-button:focus-visible { outline-color: white; }
+@media (forced-colors: active) {
+  .ipp-attendance-dialog, .ipp-attendance-dialog .ui-button { border: 1px solid CanvasText; box-shadow: none; }
+  .ipp-attendance-dialog :is(header, footer) { color: CanvasText; background: Canvas; }
+  .ipp-attendance-dialog :is(header, footer) :is(h2, span) { color: CanvasText; }
+  .ipp-attendance-dialog :is(header, footer) .ui-button:focus-visible { outline-color: Highlight; }
+}
+
 .ipp-screener-legend { margin: 0 0 12px; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
 .ipp-screener-table-wrap { overflow-x: auto; border: 1px solid #dbe4e9; border-radius: var(--radius-control); }
 .ipp-screener-table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; color: #1c2330; font-size: 10px; }

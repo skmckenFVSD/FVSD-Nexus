@@ -1064,7 +1064,7 @@ public sealed class DataverseAssessmentWorkspaceClientTests
     [InlineData("2027-03-30", 2)]
     [InlineData("2027-04-01", 3)]
     [InlineData("2027-06-30", 3)]
-    [InlineData("2027-03-31", null)]
+    [InlineData("2027-03-31", 2)]
     [InlineData("2027-07-01", null)]
     [InlineData("2027-08-31", null)]
     public void Assessment_period_is_derived_from_the_selected_date(string date, int? expected)
@@ -1132,7 +1132,7 @@ public sealed class DataverseAssessmentWorkspaceClientTests
         Assert.True(policy.CanViewAllSelectableSchools);
         Assert.True(policy.SchoolSelectionEnabled);
         Assert.False(policy.TeacherLockedToSignedInUser);
-        Assert.True(policy.CanManageHistoricalAssessments);
+        Assert.True(policy.CanEditAcrossAssessmentPeriods);
         Assert.True(policy.CanDeleteAssessments);
     }
 

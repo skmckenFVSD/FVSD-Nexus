@@ -114,6 +114,47 @@
 .ipp-compose-switch:focus-visible { outline: 2px solid #1e5279; outline-offset: 3px; }
 .ipp-compose-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; flex-shrink: 0; gap: 10px; padding: 10px 18px; border-top: 1px solid #cbdce7; background: white; }
 .ipp-compose-footer > span { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #536f83; }
+/* Flat Standard template; Hybrid remains an independent comparison. */
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) {
+  --radius-control: var(--modal-control-radius);
+  border: 0; border-radius: var(--modal-radius); background: var(--modal-surface);
+  box-shadow: var(--surface-offset-shadow);
+}
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-heading,
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-footer {
+  border: 0; color: var(--modal-chrome-text); background: var(--modal-chrome);
+  padding-inline: var(--modal-padding);
+}
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-footer > span { color: inherit; }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-grid { padding: var(--modal-padding); gap: var(--space-4); }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-preview, .ipp-compose-panel, .ipp-compose-module, .ipp-compose-option) {
+  border: 0; border-radius: var(--modal-radius); box-shadow: var(--surface-offset-shadow);
+}
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-panel, .ipp-compose-preview) { background: var(--modal-surface); }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-module { padding: var(--space-2) var(--space-3); }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-panel > header, .ipp-compose-preview .ipp-documents-panel > header) { padding-inline: var(--modal-padding); }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-option { padding: var(--modal-padding); background: var(--modal-card-surface); }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-option.ipp-compose-key { padding: var(--space-3); }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-panel-footer, .ipp-compose-preview .ipp-documents-panel > footer) {
+  border: 0; background: var(--modal-surface); padding-inline: var(--modal-padding);
+}
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-preview .ipp-documents-panel-body, .ipp-document-viewer-toolbar) { background: var(--modal-surface); border: 0; }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ui-button, .ipp-compose-appearance, .ipp-compose-appearance > button, .ipp-compose-switch, .ipp-compose-switch > span) {
+  border: 0; border-radius: var(--modal-control-radius); box-shadow: none;
+}
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-footer > .ui-button { color: #173e5a; background: white; }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-footer > .ui-button:hover:not(:disabled) { background: #e0eff5; }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-month-slider input[type="range"]::-webkit-slider-thumb { border-radius: var(--modal-control-radius); background: white; box-shadow: none; }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-month-slider input[type="range"]::-moz-range-thumb { border-radius: var(--modal-control-radius); background: white; box-shadow: none; }
+.ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-heading, .ipp-compose-footer) .ui-button:focus-visible { outline-color: white; }
+@media (forced-colors: active) {
+  .ipp-compose-dialog:not(.ipp-compose-dialog--hybrid),
+  .ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-panel, .ipp-compose-preview, .ipp-compose-module, .ipp-compose-option, .ui-button, .ipp-compose-switch, .ipp-compose-switch > span) { border: 1px solid CanvasText; box-shadow: none; }
+  .ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ui-button[aria-pressed='true'], .ipp-compose-appearance > button[aria-pressed='true'], .ipp-compose-switch[aria-checked='true']) { border: 2px solid Highlight; }
+  .ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-heading, .ipp-compose-footer) { color: CanvasText; background: Canvas; }
+  .ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-heading, .ipp-compose-footer) :is(h2, p, span) { color: CanvasText; }
+  .ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) :is(.ipp-compose-heading, .ipp-compose-footer) .ui-button:focus-visible { outline-color: Highlight; }
+}
 /* Hybrid keeps solid neutral containers and gives only the controls glass. */
 .ipp-compose-dialog--hybrid {
   --ipp-compose-surface: #f5f5f5;
@@ -178,6 +219,7 @@
   .ipp-compose-heading { flex-wrap: wrap; }
   .ipp-compose-heading-actions { margin-left: auto; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
   .ipp-compose-appearance { max-width: 100%; flex-wrap: wrap; }
+  .ipp-compose-dialog:not(.ipp-compose-dialog--hybrid) .ipp-compose-grid { padding: var(--space-3); gap: var(--space-2); }
 }
 @media (prefers-reduced-motion: reduce) { .ipp-compose-switch > span { transition: none; } }
 @media (pointer: coarse) {

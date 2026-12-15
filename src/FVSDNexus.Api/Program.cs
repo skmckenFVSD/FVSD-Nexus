@@ -28,6 +28,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDocusign(builder.Configuration);
 var pdfRuntime = PdfSharpRuntime.Initialize(builder.Configuration["PdfRendering:LicenseKey"]);
 builder.Services.AddSingleton(pdfRuntime);
+builder.Services.AddSingleton<UserGuideAssets>();
+builder.Services.AddSingleton<IUserGuideDocuments, UserGuideDocuments>();
 
 builder.Services.AddOptions<FabricSemanticModelOptions>()
     .Bind(builder.Configuration.GetSection(FabricSemanticModelOptions.SectionName))
@@ -183,6 +185,17 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+if (args.Length == 2 && args[0] == "--pdf-user-guide")
+{
+    if (!app.Environment.IsDevelopment() || !pdfRuntime.Licensed)
+        throw new InvalidOperationException("Guide PDF proofs require local development and the configured PDFsharp licence.");
+    var guide = await app.Services.GetRequiredService<IUserGuideDocuments>().GetPdfAsync();
+    var outputPath = Path.GetFullPath(args[1]);
+    Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+    await File.WriteAllBytesAsync(outputPath, guide.Content);
+    Console.WriteLine(JsonSerializer.Serialize(new { path = outputPath, bytes = guide.Content.Length }));
+    return;
+}
 if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-sample" or "--pdf-screeners-sample" or "--pdf-interventions-sample" or "--pdf-literacy-sample" or "--pdf-fmcs-sample" or "--pdf-rlns-sample" or "--pdf-mathematics-sample" or "--pdf-curriculum-sample" or "--pdf-orientation-sample" or "--pdf-catalog-sample" or "--pdf-orf-sample" or "--pdf-word-study-sample" or "--pdf-writing-snapshot-sample" or "--pdf-goals-sample" or "--pdf-strengths-sample" or "--pdf-comments-sample" or "--pdf-grouping-sample" or "--pdf-contents-sample" or "--pdf-date-filter-sample" or "--pdf-behaviour-sample" or "--pdf-reflection-sample")
 {
     if (!app.Environment.IsDevelopment() || !pdfRuntime.Licensed)
@@ -781,6 +794,26 @@ app.Use(async (context, next) =>
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers.Append("Referrer-Policy", "no-referrer");
     context.Response.Headers.Append("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (context.Request.Path == "/help/index.html" && (app.Environment.IsDevelopment() || context.Request.IsHttps)
+        && (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)))
+    {
+        try
+        {
+            var guide = await context.RequestServices.GetRequiredService<UserGuideAssets>().ReadHtmlAsync(context.RequestAborted);
+            // Permit only the bundled guide's exact inline script and same-origin
+            // embedding. The application's stricter policy remains unchanged.
+            context.Response.Headers.ContentSecurityPolicy = UserGuideAssets.ContentSecurityPolicy(guide);
+            context.Response.ContentType = "text/html; charset=utf-8";
+            context.Response.Headers.CacheControl = "no-cache";
+            if (!HttpMethods.IsHead(context.Request.Method)) await context.Response.WriteAsync(guide, context.RequestAborted);
+        }
+        catch (UserGuideUnavailableException)
+        {
+            context.Response.StatusCode = 503;
+            await context.Response.WriteAsync("The User Guide is not available yet.", context.RequestAborted);
+        }
+        return;
+    }
     await next();
 });
 app.UseHttpsRedirection();
@@ -799,6 +832,17 @@ app.MapGet("/health", [AllowAnonymous] () => Results.Ok(new
     status = "healthy",
     service = "FVSD Nexus"
 }));
+
+app.MapGet("/api/help/user-guide.pdf", async (HttpContext context, IUserGuideDocuments guides, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    try
+    {
+        var guide = await guides.GetPdfAsync(cancellationToken);
+        return Results.File(guide.Content, "application/pdf", guide.FileName);
+    }
+    catch (UserGuideUnavailableException exception) { return Results.Problem(title: exception.Message, statusCode: 503); }
+});
 
 app.MapGet("/api/auth/signin", (HttpRequest request) =>
 {
@@ -1135,12 +1179,6 @@ app.MapGet("/api/assessments/dashboard", async (
     IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
     SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
 {
-    if (!string.IsNullOrWhiteSpace(assessmentType)
-        && !string.Equals(assessmentType, "TOSREC", StringComparison.OrdinalIgnoreCase))
-    {
-        return Results.BadRequest(new { error = "Only the TOSREC dashboard is connected in this release." });
-    }
-
     var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
     if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
         return Results.Problem(title: "Assessment access is not enabled for this user.", statusCode: 403);
@@ -1152,16 +1190,39 @@ app.MapGet("/api/assessments/dashboard", async (
         return Results.Ok(await assessments.GetStudentScreenersDashboardAsync(
             accessContext, role.ActiveRole, role.IsDeveloper,
             schoolId, sectionGroup, courseNumber, teacherId,
-            period ?? 1, schoolYears.GetCurrentSchoolYear(context.User), cancellationToken));
+            period ?? 1, schoolYears.GetCurrentSchoolYear(context.User), assessmentType, cancellationToken));
     }
     catch (AssessmentWorkspaceAccessException exception)
     {
         return Results.Problem(title: exception.Message, statusCode: 403);
     }
+    catch (AssessmentWorkspaceConflictException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: 409);
+    }
     catch (ArgumentException exception)
     {
         return Results.BadRequest(new { error = exception.Message });
     }
+});
+
+app.MapGet("/api/assessments/testing-matrix/{schoolId:guid}", async (
+    Guid schoolId, HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "Assessment access is not enabled for this user.", statusCode: 403);
+    context.Response.Headers.CacheControl = "no-store";
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetAssessmentTestingMatrixAsync(accessContext, role.ActiveRole,
+            role.IsDeveloper, schoolId, schoolYears.GetCurrentSchoolYear(context.User), cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException exception) { return Results.Problem(title: exception.Message, statusCode: 409); }
 });
 
 app.MapGet("/api/assessments/section-groups", async (
@@ -1263,6 +1324,30 @@ app.MapGet("/api/assessments/teacher-sections/{teacherSectionId:guid}/student-st
     catch (AssessmentWorkspaceAccessException exception)
     {
         return Results.Problem(title: exception.Message, statusCode: StatusCodes.Status403Forbidden);
+    }
+});
+
+app.MapGet("/api/assessments/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/history", async (
+    Guid teacherSectionId, Guid studentId, string focusArea, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, CancellationToken cancellationToken) =>
+{
+    var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (accessContext is null || !accessContext.RoleRecordFound || !accessContext.PocEnabled)
+        return Results.Problem(title: "The signed-in user is not enabled for FVSD Nexus assessment access.", statusCode: StatusCodes.Status403Forbidden);
+    try
+    {
+        var developmentContext = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetAssessmentHistoryAsync(accessContext, developmentContext.ActiveRole,
+            developmentContext.IsDeveloper, teacherSectionId, studentId, focusArea, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: StatusCodes.Status403Forbidden);
+    }
+    catch (ArgumentException exception)
+    {
+        return Results.Problem(title: exception.Message, statusCode: StatusCodes.Status400BadRequest);
     }
 });
 
@@ -3865,6 +3950,7 @@ app.MapDelete("/api/assessments/teacher-sections/{teacherSectionId:guid}/student
     IDataverseAccessContextClient accessContextClient,
     IDataverseAssessmentWorkspaceClient assessments,
     IDevelopmentRoleService developmentRoles,
+    SchoolYearSessionContext schoolYears,
     CancellationToken cancellationToken) =>
 {
     var accessContext = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
@@ -3885,6 +3971,7 @@ app.MapDelete("/api/assessments/teacher-sections/{teacherSectionId:guid}/student
             teacherSectionId,
             studentId,
             assessmentId,
+            schoolYears.GetCurrentSchoolYear(context.User),
             context.Request.Headers["If-Match"].FirstOrDefault(),
             cancellationToken);
         return Results.NoContent();
@@ -4084,9 +4171,14 @@ app.MapPost("/api/copilot/chat", async (
             request.TeacherId,
             request.AssessmentPeriod,
             schoolYears.GetCurrentSchoolYear(context.User),
+            request.AssessmentType,
             cancellationToken);
         var selectedPeriod = dashboard.Periods.FirstOrDefault(item => item.Period == request.AssessmentPeriod)
             ?? throw new ArgumentException("The selected Assessment Period is not available.");
+        if (!dashboard.TestingRequirementsConfigured)
+            throw new ArgumentException(dashboard.RequirementMessage ?? "Select an assessment with configured testing requirements.");
+        if (!string.Equals(dashboard.AssessmentType, request.AssessmentType, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The selected assessment is not available for these sections. Refresh Student Screeners and try again.");
 
         const int accountabilityLimit = 50;
         const int missingStudentLimit = 100;
@@ -4127,10 +4219,10 @@ app.MapPost("/api/copilot/chat", async (
             dashboard.ScopeLabel,
             school,
             dashboard.AssessmentType,
-            selectedPeriod.Label,
+            selectedPeriod.WindowStatus == "upcoming" ? $"{selectedPeriod.Label} (testing window not started)" : selectedPeriod.Label,
             selectedPeriod.Expected,
             selectedPeriod.Completed,
-            Math.Max(0, selectedPeriod.Expected - selectedPeriod.Completed),
+            selectedPeriod.WindowStatus == "upcoming" ? 0 : Math.Max(0, selectedPeriod.Expected - selectedPeriod.Completed),
             completionRate,
             accountability,
             missingStudents,
