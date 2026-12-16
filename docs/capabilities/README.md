@@ -9,7 +9,7 @@ audience: [leadership, product, architects]
 owner: Scott McKenzie
 tags: [nexus, nexus/capabilities]
 aliases: [Capabilities, Capabilities hub]
-updated: 2026-11-12
+updated: 2026-12-16
 related: ["[[user-guide/README]]"]
 ---
 
@@ -24,6 +24,7 @@ FVSD Nexus is being delivered as a set of related capabilities built on common i
 | Leadership analytics | Current capability; Phase 1 design completion | [Leadership analytics](leadership-analytics/README.md) |
 | School and student profiles | Planned | [Profiles](profiles/README.md) |
 | Assessment entry and scoring | Current Class Assignment/TOSREC capability; additional Phase 1 adapters | [Assessments](assessments/README.md) |
+| Student Connectivity | Read-only Homeroom wellness survey completion and saved responses | [Student Connectivity](connectivity/README.md) |
 | Individual Education / Individual Program Plans | Approved for implementation; modular annual-plan model confirmed | [IEP/IPP](ipp/README.md) |
 | Intervention tracking | Student operational focus moving into the IEP/IPP module; aggregate analytics remains separate | [Interventions](interventions/README.md) |
 | PASI provincial connector | Phase 4; feasibility discovery documented | [PASI connector](pasi-connector/README.md) |

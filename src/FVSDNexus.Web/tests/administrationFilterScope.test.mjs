@@ -4,8 +4,15 @@ import test from 'node:test'
 import ts from 'typescript'
 const source = await readFile(new URL('../src/administrationFilterScope.ts', import.meta.url), 'utf8')
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.ESNext } }).outputText
-const { compatibleAdministrationScope, updateAdministrationScope } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
+const { compatibleAdministrationScope, updateAdministrationScope, receivedAdministrationScope } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
 const original = { schoolId: 'school-a', sectionGroup: 'Literacy', courseNumber: 'ELA5', teacherId: 'teacher-a' }
+
+test('Connectivity shares School without replacing a destination group, course or teacher', () => {
+  const connectivity = { schoolId: 'school-a', sectionGroup: 'Homeroom', courseNumber: 'HR', teacherId: 'homeroom-teacher' }
+  assert.deepEqual(receivedAdministrationScope(original, connectivity, true), original)
+  assert.deepEqual(receivedAdministrationScope(original, { ...connectivity, schoolId: 'school-b' }, true), { schoolId: 'school-b', sectionGroup: '', courseNumber: '', teacherId: '' })
+  assert.deepEqual(receivedAdministrationScope(original, connectivity, false), connectivity)
+})
 
 test('changing a parent scope clears descendants and preserves explicit replacement values', () => {
   assert.deepEqual(updateAdministrationScope(original, { schoolId: 'school-b' }), { schoolId: 'school-b', sectionGroup: '', courseNumber: '', teacherId: '' })

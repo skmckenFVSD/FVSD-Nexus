@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  FileText,
   GraduationCap,
   LoaderCircle,
   RotateCcw,
@@ -10,12 +11,15 @@ import {
   X,
 } from 'lucide-react'
 import { StudentAssessmentPanel, StudentPlanPanel } from './AssessmentWorkspace'
+import { StudentConnectivityHistory } from './StudentConnectivityHistory'
+import { connectivityHistoryVisible } from './studentConnectivity'
+import { ClassReportingDialog } from './ClassReportingDialog'
 import { Button } from './components/ui'
 import type { IppPreviewContext } from './IppPreview'
 import { helpTopics } from './helpTopics'
 import { ContextHelpButton } from './ContextHelp'
 import { useAdministrationFilters } from './AdministrationFilters'
-import { compatibleAdministrationScope } from './administrationFilterScope'
+import { compatibleAdministrationScope, receivedAdministrationScope } from './administrationFilterScope'
 
 type SchoolOption = { id: string; name: string }
 type SectionGroupOption = { value: string; label: string; sortOrder: number }
@@ -134,9 +138,10 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
   const [loadingStudents, setLoadingStudents] = useState(false)
   const [error, setError] = useState('')
   const [needsReconnect, setNeedsReconnect] = useState(false)
-  const shareScope = useAdministrationFilters('class-assignments', !hidden, Boolean(context), scope => {
+  const [reportingOpen, setReportingOpen] = useState(false)
+  const shareScope = useAdministrationFilters('class-assignments', !hidden, Boolean(context), (scope, schoolOnly) => {
     if (!context) return
-    const incoming = compatibleAdministrationScope(scope, context.schools, context.defaultSchoolId,
+    const incoming = compatibleAdministrationScope(receivedAdministrationScope(selection, scope, schoolOnly), context.schools, context.defaultSchoolId,
       !context.schoolSelectionEnabled, ['Literacy', 'Numeracy', 'Foundations', 'Homeroom'])
     if (!incoming.sectionGroup) { incoming.courseNumber = ''; incoming.teacherId = '' }
     if (Object.entries(incoming).every(([key, value]) => selection[key as keyof typeof incoming] === value)) return
@@ -436,6 +441,8 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
             <p>{selectedSection ? (selectedStudent ? `${displayStudentName(selectedStudent)} selected for student history.` : `${students.length || selectedSection.studentCount} Assigned Students`) : 'Select a teacher section to load its current student roster.'}</p>
           </div>
           <div className="hd-class-sections__heading-actions">
+            <Button variant="primary" icon={<FileText size={16} aria-hidden="true" />} disabled={!context || loadingContext || needsReconnect}
+              onClick={() => setReportingOpen(true)}>Reporting</Button>
             <span className="hd-class-sections__count"><UsersRound aria-hidden="true" />{selectedSection ? (selectedStudent ? '1 student' : `${students.length || selectedSection.studentCount} students`) : `${visibleSections.length} sections`}</span>
             <ContextHelpButton topic={selectedSection ? helpTopics.student : helpTopics.classes}
               label={selectedSection ? 'Help with assigned students' : 'Help with teacher sections'} iconOnly />
@@ -497,6 +504,9 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
                       onAssessmentChanged={() => {}}
                     />
                   ) : null}
+                  {connectivityHistoryVisible(selection.sectionGroup) && selectedSection ? <StudentConnectivityHistory
+                    key={`${selectedSection.id}:${selectedStudent.id}`} student={selectedStudent} teacherSectionId={selectedSection.id}
+                    currentSchoolYear={currentSchoolYear ?? ''} studentDisplayMode={studentDisplayMode} /> : null}
                 </div>
               ) : (
                 <section className="hd-student-roster" aria-label="Assigned students">
@@ -537,6 +547,8 @@ export function ClassAssignmentWorkspaceV2({ hidden = false, filtersOpen, setFil
           )}
         </div>
       </section>
+      {reportingOpen && !hidden && context ? <ClassReportingDialog initialSelection={{ ...selection }} initialSectionId={selectedSectionId}
+        context={context} currentSchoolYear={currentSchoolYear} studentDisplayMode={studentDisplayMode} onClose={() => setReportingOpen(false)} /> : null}
     </div>
   )
 }

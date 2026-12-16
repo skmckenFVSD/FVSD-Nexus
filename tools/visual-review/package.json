@@ -15,7 +15,10 @@
     "check:screener-windows": "node check-screener-windows.mjs",
     "check:student-review": "node check-student-screener-review.mjs",
     "check:matrix-dashboard": "node check-matrix-dashboard.mjs",
-    "check:copilot-hybrid": "node check-copilot-hybrid.mjs"
+    "check:copilot-hybrid": "node check-copilot-hybrid.mjs",
+    "check:connectivity": "node check-connectivity.mjs",
+    "check:connectivity-history": "node check-connectivity-history.mjs",
+    "check:class-reporting": "node check-class-reporting.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.0"

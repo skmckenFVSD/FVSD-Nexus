@@ -1,3 +1,4 @@
+import { connectivityHistorySurveys } from './connectivity-history-fixture.mjs'
 // Synthetic layout fixtures only. No production IDs, names or saved sessions.
 export const schoolId = '11111111-1111-4111-8111-111111111111'
 export const sectionId = '22222222-2222-4222-8222-222222222222'
@@ -10,6 +11,10 @@ const sections = [
   { ...baseSection, id: 'section-03', sectionNumber: '03', teacherId: 'teacher-03', teacherName: 'Example Teacher Three', courseNumber: 'ELA6', courseName: 'English Language Arts and Literature 6', sortOrder: 2, studentCount: 16 },
 ]
 export function fixture(pathname, search = '') {
+  if (/^\/api\/connectivity\/teacher-sections\/[^/]+\/students\/[^/]+\/(history|surveys)$/.test(pathname)) {
+    const surveys = connectivityHistorySurveys()
+    return pathname.endsWith('/surveys') ? surveys : surveys.map(({ answers, schoolAtSurvey, teacherAtSurvey, ...record }) => record)
+  }
   const parameters = new URLSearchParams(search)
   switch (pathname) {
     case '/api/me': return {
@@ -29,6 +34,11 @@ export function fixture(pathname, search = '') {
     }
     case '/api/semantic-model/status': return { status: 'connected', workspace: 'Example Analytics Workspace', semanticModel: 'Example Model', checkedAtUtc: '2026-12-15T17:00:00Z' }
     case '/api/assessments/context': return { role: 'Executive', schools, defaultSchoolId: null, schoolSelectionEnabled: true, teacherLockedToSignedInUser: false }
+    case '/api/class-assignments/report-options': return { schoolYears: ['2026 / 2027', '2025 / 2026'], assessmentTypes: [
+      ['TOSREC', 'TOSREC'], ['TOSWRF', 'TOSWRF'], ['TOWRE', 'TOWRE'], ['TOWRE', 'TOWRE RW'], ['TOWRE', 'TOWRE NW'],
+      ['WRAT-5', 'WRAT-5'], ['CTOPP', 'CTOPP'], ['CTOPP', 'Phonological Awareness (PA)'], ['CTOPP', 'Phonological Memory (PM)'],
+    ].map(([group, name], index) => ({ id: `report-type-${index + 1}`, group, name, reportTitle: `Report title ${name}`,
+      curriculum: group === 'WRAT-5' ? 'Mathematics' : 'English Language Arts and Literature', sortOrder: index + 1 })) }
     case '/api/assessments/section-groups': return ['Literacy', 'Numeracy', 'Foundations', 'Homeroom'].map((value, index) => ({ value, label: value, sortOrder: index + 1 }))
     case '/api/assessments/teacher-sections': return sections.map(section => ({ ...section,
       sectionGroup: parameters.get('sectionGroup') === 'Numeracy' ? 'Mathematics' : parameters.get('sectionGroup') || section.sectionGroup }))

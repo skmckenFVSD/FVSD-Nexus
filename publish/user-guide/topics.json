@@ -1,7 +1,7 @@
 {
   "version": 1,
   "draft": true,
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "topics": [
     {
       "id": "start-here",
@@ -78,42 +78,49 @@
       "title": "Find your class",
       "chapter": "Students and classes",
       "source": "03-class-assignments.md",
-      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+      "sourceHash": "da538e388834d2a9c3fd7952bf19509768199d4ff33e9b3d5b811b0795201676"
+    },
+    {
+      "id": "class-assignment-reporting",
+      "title": "Class Assignment reporting",
+      "chapter": "Students and classes",
+      "source": "03-class-assignments.md",
+      "sourceHash": "da538e388834d2a9c3fd7952bf19509768199d4ff33e9b3d5b811b0795201676"
     },
     {
       "id": "class-assignment-filters",
       "title": "Class Assignment filters",
       "chapter": "Students and classes",
       "source": "03-class-assignments.md",
-      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+      "sourceHash": "da538e388834d2a9c3fd7952bf19509768199d4ff33e9b3d5b811b0795201676"
     },
     {
       "id": "what-each-section-group-shows",
       "title": "What each section group shows",
       "chapter": "Students and classes",
       "source": "03-class-assignments.md",
-      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+      "sourceHash": "da538e388834d2a9c3fd7952bf19509768199d4ff33e9b3d5b811b0795201676"
     },
     {
       "id": "open-a-student",
       "title": "Open a student",
       "chapter": "Students and classes",
       "source": "03-class-assignments.md",
-      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+      "sourceHash": "da538e388834d2a9c3fd7952bf19509768199d4ff33e9b3d5b811b0795201676"
     },
     {
       "id": "reset-or-change-filters",
       "title": "Reset or change filters",
       "chapter": "Students and classes",
       "source": "03-class-assignments.md",
-      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+      "sourceHash": "da538e388834d2a9c3fd7952bf19509768199d4ff33e9b3d5b811b0795201676"
     },
     {
       "id": "reconnect-microsoft-services",
       "title": "Reconnect Microsoft services",
       "chapter": "Students and classes",
       "source": "03-class-assignments.md",
-      "sourceHash": "d63ea3104353420b0aa6be10bf6348e36b9de711c84a1bf7680e1bf767047806"
+      "sourceHash": "da538e388834d2a9c3fd7952bf19509768199d4ff33e9b3d5b811b0795201676"
     },
     {
       "id": "student-screeners-dashboard",
@@ -324,6 +331,34 @@
       "chapter": "Settings and support",
       "source": "06-settings-and-support.md",
       "sourceHash": "49c630294b3faf1bd0ec1dfb40e01df95ea37041dfd17198ee2fac255b1d9384"
+    },
+    {
+      "id": "student-connectivity",
+      "title": "Student Connectivity",
+      "chapter": "Student wellness surveys",
+      "source": "07-student-connectivity.md",
+      "sourceHash": "e637c5b8768a20ed0a04d2c8ff64e36303fd30a828b3f09af62e0c28bb5e56fa"
+    },
+    {
+      "id": "student-connectivity-filters",
+      "title": "Student Connectivity filters",
+      "chapter": "Student wellness surveys",
+      "source": "07-student-connectivity.md",
+      "sourceHash": "e637c5b8768a20ed0a04d2c8ff64e36303fd30a828b3f09af62e0c28bb5e56fa"
+    },
+    {
+      "id": "view-a-connectivity-survey",
+      "title": "View a Connectivity survey",
+      "chapter": "Student wellness surveys",
+      "source": "07-student-connectivity.md",
+      "sourceHash": "e637c5b8768a20ed0a04d2c8ff64e36303fd30a828b3f09af62e0c28bb5e56fa"
+    },
+    {
+      "id": "student-connectivity-history",
+      "title": "Student Connectivity history",
+      "chapter": "Student wellness surveys",
+      "source": "07-student-connectivity.md",
+      "sourceHash": "e637c5b8768a20ed0a04d2c8ff64e36303fd30a828b3f09af62e0c28bb5e56fa"
     }
   ]
 }

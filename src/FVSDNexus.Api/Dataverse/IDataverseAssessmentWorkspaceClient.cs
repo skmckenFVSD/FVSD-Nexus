@@ -2,6 +2,12 @@ namespace FVSDNexus.Api.Dataverse;
 
 public interface IDataverseAssessmentWorkspaceClient
 {
+    Task<StudentConnectivityDashboard> GetStudentConnectivityDashboardAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid schoolId, Guid? teacherId, int period, string schoolYear, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    Task<IReadOnlyList<ConnectivitySurvey>> GetStudentConnectivitySurveysAsync(
+        DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid teacherSectionId, Guid studentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<AssessmentTestingMatrixResponse> GetAssessmentTestingMatrixAsync(
         DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
         Guid schoolId, string schoolYear, CancellationToken cancellationToken = default);
@@ -100,6 +106,21 @@ public interface IDataverseAssessmentWorkspaceClient
         DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
         Guid teacherSectionId, Guid studentId, string focusArea, CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
+
+    Task<ScreenerReportOptions> GetScreenerReportOptionsAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    Task<ScreenerReportScope> PrepareScreenerReportAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, ScreenerReportRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    Task<ScreenerReportResults> GetScreenerReportResultsAsync(DataverseAccessContext accessContext,
+        string? developmentRole, bool isDeveloper, ScreenerReportRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    Task<CompletionsReportOptions> GetCompletionsReportOptionsAsync(DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        Guid schoolId, string sectionGroup, Guid teacherSectionId, string schoolYear, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+    Task<CompletionsReportResults> GetCompletionsReportAsync(DataverseAccessContext accessContext, string? developmentRole, bool isDeveloper,
+        CompletionsReportRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     Task<IReadOnlyList<StudentPlanHistoryRecord>> GetStudentPlansAsync(
         DataverseAccessContext accessContext,

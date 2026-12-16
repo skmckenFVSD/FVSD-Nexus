@@ -9,7 +9,7 @@ audience: [teachers, school-administration, student-support]
 owner: Scott McKenzie
 tags: [nexus, nexus/user-guide, nexus/class-assignments, nexus/profiles]
 aliases: [Class Assignments guide, Guide chapter 3]
-updated: 2026-12-15
+updated: 2026-12-16
 related: ["[[capabilities/assessments/README]]", "[[user-guide/04-assessments]]", "[[user-guide/05-iep-ipp]]"]
 chapter: Students and classes
 order: 3
@@ -37,6 +37,33 @@ The question-mark Help button beside the section count opens this guidance. Afte
 > [!TIP]
 > Nexus waits until you choose a Section Group before it looks up courses and teachers. If the Course Name list is empty, check the Section Group first.
 
+## 📄 Class Assignment reporting
+
+Select **Reporting** at the top of Class Assignments to open the report workspace. **PDF Preview** is on the left and **Report Options** is on the right.
+
+The first filters are **Report Type**, **School**, **Section Group**, **Course Name** and **Teacher**. They start from Class Assignments. **Course Name** appears only for Literacy and Numeracy. The teacher section stays in the report context and has no visible filter; the school year is locked to the current year. Your assigned school and teacher restrictions still apply.
+
+For **Report Card**, below the divider choose **Period**, **Assessment Group** and **Assessment Type**, then select **Get Results**. These selectors become available after a teacher is selected. Each supports **All**, **Clear**, or several individual choices. Groups are **TOSREC**, **TOSWRF**, **TOWRE**, **WRAT-5** and **CTOPP**, where configured for the current school year in the selected school's Testing Matrix. Types come from the assessment reference table and follow those groups. CTOPP starts with Phonological Awareness (PA); choose other types or **All** to include subtests. Changing the groups restores this default within those groups.
+
+A result query must be limited to one teacher section. The filters resolve that section automatically, or retain the section you opened in Class Assignments. If the choices still match several sections, open the intended section in Class Assignments before opening Reporting. School-wide queries are not available.
+
+**Grade** and **Student** appear only after Get Results succeeds. Grades come from the assigned students who have matching results. Selecting grades narrows the student choices; both filters recompose the PDF from the loaded results without another assessment query. A student opened in Class Assignments is selected if that student has matching results. **Download PDF** saves the PDF currently shown in the preview.
+
+You can adjust the report filters without changing Class Assignments behind the dialog. Changing a school or section group clears dependent choices. Changing any filter above Get Results clears the loaded results and hides Grade and Student until you select Get Results again.
+
+Close Reporting to return to your class or student. Opening it again starts from the current Class Assignments selections.
+
+Choose **Completions Report** for a landscape class checklist. Its **Period** and **Assessment** filters support All or several choices. Assessment choices include every assessment configured for the current year and section curriculum in the Testing Matrix; Foundations and Homeroom include configured Literacy and Numeracy assessments. Assessments not running this year are omitted. The current period is selected initially when an assessment period is in progress.
+
+Select **Get Results** to include the whole class. There are no Grade or Student filters for Completions. Students are grouped by grade and listed alphabetically within each grade. Each period starts on a fresh page; large classes continue onto further pages with the grade and assessment column headings repeated. The report shows one column per assessment group, without subtests. A green check means a saved submission, a red cross means a required submission is absent, and **N/A** means the assessment is not required for that student's grade and period, or the student has a saved exemption. Monthly ADLOF submissions count within their recorded period.
+
+> [!NOTE]
+> Loaded results are available for 15 minutes. If they expire, select **Get Results** again. Some CTOPP types still need their dataset mapping and are identified in the preview and PDF when selected; their results are not silently substituted from another score.
+
+The report uses the Program Plan masthead and footer with a report title. Each student starts on a separate page, with their name and details in the body, followed by Literacy and Numeracy. Assessment titles and descriptions come from the assessment reference table. TOWRE components and CTOPP subtests are indented; CTOPP PA appears last as **(Composite)**, and other CTOPP subtests use **(Sub Test)**. Result colours use the saved descriptive-term definitions.
+
+Every loaded result for a selected student is retained, including multiple saved results in the same period. The renderer checks that the entire student block fits on one page. If an exceptional set cannot fit, it returns an explicit layout error instead of cutting off or dropping results.
+
 ## ❓ Class Assignment filters
 
 Use the filters from top to bottom to find the teacher section and student you need. Select the question-mark **Help** icon beside **Filters** to open this guidance without losing your current selections.
@@ -61,6 +88,8 @@ When you switch between **Class Assignments**, **Student Screeners** and **Stude
 
 Returning to Class Assignments keeps your selected class and student unless you changed the shared filters elsewhere. Screeners keeps its Assessment Period, and Program Plans keeps its School year and Plan status. Selections last until you reload or leave the signed-in session; changing role, preview user or the current school year starts a fresh set of selections.
 
+**Student Connectivity** shares **School only** with these pages. Its locked Homeroom context, Teacher and Survey Period stay local. Returning at the same school preserves this page's class filters; changing school clears dependent selections. See [Student Connectivity filters](07-student-connectivity.md#-student-connectivity-filters).
+
 ## 🧩 What each section group shows
 
 The section group you choose decides which histories and actions open for a student.
@@ -82,6 +111,7 @@ Each student card shows the student's name, grade, date of birth, gender and SPE
 2. Select the student card. The roster is replaced by that student's record, with the panels for your section group:
    - **Assessment completion** and **Assessment history** for Literacy, Numeracy and Foundations sections.
    - **Student IEP / IPP History** for Foundations and Homeroom sections.
+   - **Student Connectivity History** for Foundations and Homeroom only. In Foundations it follows Assessment History; in Homeroom it follows Program Plan History. Current Year and Previous Years show saved surveys, calculated BES score and BES concern. Use **View** to open a read-only survey.
 3. To go back, select **Back to class list**. The full roster returns and the history resets to **Current Year**.
 
 ![A selected student's record with assessment completion, assessment history and IEP / IPP history.](assets/student-record.png "A selected student, with the panels for a Foundations section.")

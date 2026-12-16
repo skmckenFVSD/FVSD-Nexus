@@ -9,7 +9,7 @@ audience: [staff, school-leaders, executive, support]
 owner: Scott McKenzie
 tags: [nexus, nexus/user-guide]
 aliases: [Nexus user guide, Staff guide, User guidance]
-updated: 2026-12-14
+updated: 2026-12-16
 related: ["[[user-guide/review-notes]]", "[[capabilities/README]]", "[[standards/brand-and-voice]]", "[[CONTRIBUTING]]"]
 guide:
   output: user-guide
@@ -29,6 +29,7 @@ guide:
     - 04-assessments.md
     - 05-iep-ipp.md
     - 06-settings-and-support.md
+    - 07-student-connectivity.md
 ---
 
 # 🧑‍🏫 FVSD Nexus Staff User Guide
@@ -50,6 +51,7 @@ This folder is the **single source** of the FVSD Nexus staff guide and contextua
 | 4 | [Assessments](04-assessments.md) | Assessment history, adding, editing and deleting TOSREC, completion monitoring | Teachers, school administration |
 | 5 | [IEP / IPP annual plans](05-iep-ipp.md) | Plan history, creating a plan, modules, plan sections, documents | Foundations and homeroom teachers, school administration |
 | 6 | [Settings and support](06-settings-and-support.md) | Your role and assignment, connections, reconnecting, getting help | Everyone |
+| 7 | [Student Connectivity](07-student-connectivity.md) | Homeroom wellness survey completion, Fall/Spring periods and viewing saved responses | Teachers, school administration |
 
 Before publishing, work through the [review notes](review-notes.md). They list everything this draft could not confirm from the code alone.
 

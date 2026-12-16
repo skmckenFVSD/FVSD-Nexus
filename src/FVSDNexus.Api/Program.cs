@@ -60,6 +60,10 @@ builder.Services.AddOptions<FoundryCopilotOptions>()
 
 builder.Services.AddSingleton<IDevelopmentRoleService, DevelopmentRoleService>();
 builder.Services.AddScoped<IStudentPlanPdfRenderer, PdfSharpStudentPlanRenderer>();
+builder.Services.AddScoped<IScreenerReportPdfRenderer, PdfSharpScreenerReportRenderer>();
+builder.Services.AddSingleton<ScreenerReportSnapshots>();
+builder.Services.AddSingleton<CompletionsReportSnapshots>();
+builder.Services.AddSingleton<ICompletionsReportPdfRenderer, PdfSharpCompletionsReportRenderer>();
 builder.Services.AddSingleton<StudentPlanCompositionTicket>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SchoolYearSessionContext>();
@@ -696,6 +700,48 @@ if (args.Length is 2 or 3 && args[0] is "--pdf-opening-sample" or "--pdf-coding-
     }
     return;
 }
+if (args.Length == 2 && args[0] == "--preview-completions-report")
+{
+    if (!app.Environment.IsDevelopment() || !pdfRuntime.Licensed) throw new InvalidOperationException("A licensed local development runtime is required for report layout proofs.");
+    Directory.CreateDirectory(args[1]);
+    var sample = CompletionsReportSamples.Create();
+    await File.WriteAllBytesAsync(Path.Combine(args[1], "completions-capacity.pdf"), CompletionsReportPdf.Render(sample, TimeProvider.System.GetUtcNow()));
+    await File.WriteAllBytesAsync(Path.Combine(args[1], "completions-single-period.pdf"), CompletionsReportPdf.Render(sample with { Periods = sample.Periods.Take(1).ToArray() }, TimeProvider.System.GetUtcNow()));
+    await File.WriteAllBytesAsync(Path.Combine(args[1], "completions-masked.pdf"), CompletionsReportPdf.Render(sample with { ObfuscateStudents = true, Periods = sample.Periods.Take(1).ToArray() }, TimeProvider.System.GetUtcNow()));
+    Console.WriteLine("Synthetic landscape completions proofs written.");
+    return;
+}
+if (args.Length == 2 && args[0] == "--preview-screener-report")
+{
+    if (!app.Environment.IsDevelopment() || !pdfRuntime.Licensed) throw new InvalidOperationException("A licensed local development runtime is required for report layout proofs.");
+    Directory.CreateDirectory(args[1]);
+    var sample = ScreenerReportSamples.Create();
+    foreach (var item in sample.Students.Select((student, index) => new { student, index }))
+    foreach (var size in new[] { 9d, 7.5 })
+    {
+        var proofRenderer = new MigraDoc.Rendering.PdfDocumentRenderer { Document = ScreenerReportPdf.BuildStudent(sample, item.student, TimeProvider.System.GetUtcNow(), item.index + 1, size) };
+        proofRenderer.RenderDocument();
+        using var proof = proofRenderer.PdfDocument;
+        NexusPrintChrome.DrawMasthead(proof, 0);
+        var proofPath = Path.Combine(args[1], $"student-{item.index + 1}-{size.ToString(System.Globalization.CultureInfo.InvariantCulture)}.pdf");
+        var proofPages = proof.PageCount;
+        proof.Save(proofPath);
+        Console.WriteLine(JsonSerializer.Serialize(new { sample = item.index + 1, size, pages = proofPages }));
+    }
+    var report = ScreenerReportPdf.Render(sample, sample.Students.Select(student => student.Id).ToArray(), TimeProvider.System.GetUtcNow());
+    var reportPath = Path.Combine(args[1], "report-card-capacity.pdf");
+    await File.WriteAllBytesAsync(reportPath, report);
+    var fallOnlyReport = sample with { Entries = sample.Entries.Where(entry => entry.Period == 1).ToArray() };
+    var fallOnlyIds = fallOnlyReport.Students.Where(student => fallOnlyReport.Entries.Any(entry => entry.StudentId == student.Id)).Select(student => student.Id).ToArray();
+    await File.WriteAllBytesAsync(Path.Combine(args[1], "report-card-fall-only.pdf"), ScreenerReportPdf.Render(fallOnlyReport, fallOnlyIds, TimeProvider.System.GetUtcNow()));
+    var longTeacherReport = sample with { Students = sample.Students.Take(2).ToArray(),
+        Entries = sample.Entries.Where(entry => sample.Students.Take(2).Any(student => student.Id == entry.StudentId))
+            .Select(entry => entry with { Teacher = ScreenerReportSamples.LongTeacherNames[entry.Period - 1] }).ToArray() };
+    await File.WriteAllBytesAsync(Path.Combine(args[1], "report-card-long-teachers.pdf"), ScreenerReportPdf.Render(longTeacherReport,
+        longTeacherReport.Students.Select(student => student.Id).ToArray(), TimeProvider.System.GetUtcNow()));
+    Console.WriteLine(JsonSerializer.Serialize(new { path = reportPath, students = sample.Students.Count, results = sample.Entries.Count, bytes = report.Length }));
+    return;
+}
 if (args.Length == 1 && args[0] == "--check-pdf-license")
 {
     if (!app.Environment.IsDevelopment()) throw new InvalidOperationException("PDF licence diagnostics are available only in local development.");
@@ -1204,6 +1250,217 @@ app.MapGet("/api/assessments/dashboard", async (
     {
         return Results.BadRequest(new { error = exception.Message });
     }
+});
+
+app.MapGet("/api/connectivity/dashboard", async (
+    Guid schoolId, Guid? teacherId, int? period, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Connectivity access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetStudentConnectivityDashboardAsync(access, role.ActiveRole, role.IsDeveloper,
+            schoolId, teacherId, period ?? 1, schoolYears.GetCurrentSchoolYear(context.User), cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+    catch (ArgumentException exception) { return Results.Problem(title: exception.Message, statusCode: 400); }
+});
+
+app.MapGet("/api/class-assignments/report-options", async (Guid? schoolId, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Reporting access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        var options = await assessments.GetScreenerReportOptionsAsync(access, role.ActiveRole, role.IsDeveloper, cancellationToken);
+        if (schoolId is not null)
+        {
+            var matrix = await assessments.GetAssessmentTestingMatrixAsync(access, role.ActiveRole, role.IsDeveloper,
+                schoolId.Value, schoolYears.GetCurrentSchoolYear(context.User), cancellationToken);
+            var configured = matrix.Rules.Where(rule => rule.Periods.Any(period => period.Required && period.Grades.Count > 0))
+                .Select(rule => rule.AssessmentType).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            options = options with { AssessmentTypes = options.AssessmentTypes.Where(type => configured.Contains(type.Group)).ToArray() };
+        }
+        return Results.Ok(options);
+    }
+    catch (AssessmentWorkspaceAccessException error) { return Results.Problem(title: error.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException error) { return Results.Problem(title: error.Message, statusCode: 409); }
+});
+
+app.MapGet("/api/class-assignments/completions/options", async (Guid schoolId, string sectionGroup, Guid teacherSectionId,
+    HttpContext context, IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Reporting access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetCompletionsReportOptionsAsync(access, role.ActiveRole, role.IsDeveloper,
+            schoolId, sectionGroup, teacherSectionId, schoolYears.GetCurrentSchoolYear(context.User), cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException error) { return Results.Problem(title: error.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException error) { return Results.Problem(title: error.Message, statusCode: 409); }
+    catch (ArgumentException error) { return Results.Problem(title: error.Message, statusCode: 400); }
+});
+
+app.MapPost("/api/class-assignments/completions/results", async (CompletionsReportRequest request, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, CompletionsReportSnapshots snapshots, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    try { DataverseAssessmentWorkspaceClient.ValidateCompletionsReport(request); }
+    catch (ArgumentException error) { return Results.Problem(title: error.Message, statusCode: 400); }
+    var currentYear = schoolYears.GetCurrentSchoolYear(context.User);
+    if (!AssessmentGovernance.SameSchoolYear(request.SchoolYear, currentYear))
+        return Results.Problem(title: "Completions Report is limited to the current school year.", statusCode: 400);
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Reporting access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        var result = await assessments.GetCompletionsReportAsync(access, role.ActiveRole, role.IsDeveloper, request with { SchoolYear = currentYear }, cancellationToken);
+        if (result.StudentCount == 0 || result.Dataset is null)
+            return Results.Problem(title: "This section has no students to report.", statusCode: 409);
+        return Results.Ok(result with { ResultToken = snapshots.Create(ScreenerReportSnapshots.Owner(context.User, access, role), result.Dataset) });
+    }
+    catch (AssessmentWorkspaceAccessException error) { return Results.Problem(title: error.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException error) { return Results.Problem(title: error.Message, statusCode: 409); }
+    catch (ArgumentException error) { return Results.Problem(title: error.Message, statusCode: 400); }
+});
+
+app.MapPost("/api/class-assignments/completions/pdf", async (CompletionsReportPdfRequest request, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, CompletionsReportSnapshots snapshots,
+    ICompletionsReportPdfRenderer renderer, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    if (string.IsNullOrWhiteSpace(request.ResultToken)) return Results.Problem(title: "Select Get Results before previewing this report.", statusCode: 400);
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Reporting access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        var data = snapshots.Get(request.ResultToken, ScreenerReportSnapshots.Owner(context.User, access, role));
+        if (!AssessmentGovernance.SameSchoolYear(data.SchoolYear, schoolYears.GetCurrentSchoolYear(context.User)))
+            return Results.Problem(title: "Report results have expired. Select Get Results again.", statusCode: 409);
+        var roster = await assessments.GetStudentsAsync(access, role.ActiveRole, role.IsDeveloper, data.Section.Id, cancellationToken);
+        if (!roster.Select(student => student.Id).ToHashSet().SetEquals(data.Students.Select(student => student.Id)))
+            return Results.Problem(title: "This section's student list has changed. Select Get Results again.", statusCode: 409);
+        var pdf = renderer.Render(data, cancellationToken);
+        return pdf is null ? Results.Problem(title: "Report PDF generation is not available. Please try again later.", statusCode: 503)
+            : Results.File(pdf, "application/pdf", "completions-" + data.SchoolYear.Replace(" / ", "-").Replace('/', '-') + ".pdf");
+    }
+    catch (AssessmentWorkspaceAccessException error) { return Results.Problem(title: error.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException error) { return Results.Problem(title: error.Message, statusCode: 409); }
+    catch (ArgumentException error) { return Results.Problem(title: error.Message, statusCode: 400); }
+});
+
+app.MapPost("/api/class-assignments/report-card/results", async (ScreenerReportRequest request, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, ScreenerReportSnapshots snapshots, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    try { DataverseAssessmentWorkspaceClient.ValidateScreenerReportRequest(request); }
+    catch (ArgumentException error) { return Results.Problem(title: error.Message, statusCode: 400); }
+    var currentYear = schoolYears.GetCurrentSchoolYear(context.User);
+    if (!AssessmentGovernance.SameSchoolYear(request.SchoolYear, currentYear))
+        return Results.Problem(title: "Report Card is limited to the current school year.", statusCode: 400);
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Reporting access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        var result = await assessments.GetScreenerReportResultsAsync(access, role.ActiveRole, role.IsDeveloper,
+            request with { SchoolYear = currentYear, Grades = null }, cancellationToken);
+        var token = result.Dataset is null ? null : snapshots.Create(ScreenerReportSnapshots.Owner(context.User, access, role), result.Dataset);
+        return Results.Ok(result with { ResultToken = token });
+    }
+    catch (AssessmentWorkspaceAccessException error) { return Results.Problem(title: error.Message, statusCode: 403); }
+    catch (ArgumentException error) { return Results.Problem(title: error.Message, statusCode: 400); }
+});
+
+app.MapPost("/api/class-assignments/report-card/pdf", async (ScreenerReportPdfRequest request, HttpContext context,
+    IDataverseAccessContextClient accessContextClient, IDataverseAssessmentWorkspaceClient assessments,
+    IDevelopmentRoleService developmentRoles, SchoolYearSessionContext schoolYears, ScreenerReportSnapshots snapshots,
+    IScreenerReportPdfRenderer renderer, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    if (string.IsNullOrWhiteSpace(request.ResultToken) || request.StudentIds is null || request.StudentIds.Count == 0)
+        return Results.Problem(title: "Select Get Results, then choose students from those results.", statusCode: 400);
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Reporting access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        var data = snapshots.Get(request.ResultToken, ScreenerReportSnapshots.Owner(context.User, access, role));
+        if (!AssessmentGovernance.SameSchoolYear(data.SchoolYear, schoolYears.GetCurrentSchoolYear(context.User)))
+            return Results.Problem(title: "Report results have expired. Select Get Results again.", statusCode: 409);
+        if (request.StudentIds.Distinct().Count() != request.StudentIds.Count || request.StudentIds.Any(id => !data.Entries.Any(entry => entry.StudentId == id)))
+            return Results.Problem(title: "Choose students from the loaded report results.", statusCode: 400);
+        // Recheck current section membership without repeating assessment reads.
+        var roster = await assessments.GetStudentsAsync(access, role.ActiveRole, role.IsDeveloper, data.Section.Id, cancellationToken);
+        if (request.StudentIds.Any(id => !roster.Any(student => student.Id == id)))
+            return Results.Problem(title: "A selected student is no longer available in this section. Select Get Results again.", statusCode: 403);
+        var pdf = renderer.Render(data, request.StudentIds, cancellationToken);
+        return pdf is null ? Results.Problem(title: "Report PDF generation is not available. Please try again later.", statusCode: 503)
+            : Results.File(pdf, "application/pdf", "report-card-" + data.SchoolYear.Replace(" / ", "-").Replace('/', '-') + ".pdf");
+    }
+    catch (AssessmentWorkspaceAccessException error) { return Results.Problem(title: error.Message, statusCode: 403); }
+    catch (AssessmentWorkspaceConflictException error) { return Results.Problem(title: error.Message, statusCode: 409); }
+    catch (ArgumentException error) { return Results.Problem(title: error.Message, statusCode: 400); }
+});
+
+app.MapGet("/api/connectivity/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/history", async (
+    Guid teacherSectionId, Guid studentId, HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Connectivity access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        var surveys = await assessments.GetStudentConnectivitySurveysAsync(access, role.ActiveRole, role.IsDeveloper,
+            teacherSectionId, studentId, cancellationToken);
+        return Results.Ok(surveys.Select(survey => new ConnectivityHistoryRecord(survey.Id, survey.SchoolYear,
+            survey.Period, survey.SurveyDate, survey.GradeAtSurvey, survey.Bes)));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
+});
+
+app.MapGet("/api/connectivity/teacher-sections/{teacherSectionId:guid}/students/{studentId:guid}/surveys", async (
+    Guid teacherSectionId, Guid studentId, HttpContext context, IDataverseAccessContextClient accessContextClient,
+    IDataverseAssessmentWorkspaceClient assessments, IDevelopmentRoleService developmentRoles, CancellationToken cancellationToken) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    var access = await GetDataverseAccessContextAsync(context, accessContextClient, cancellationToken);
+    if (access is null || !access.RoleRecordFound || !access.PocEnabled)
+        return Results.Problem(title: "Connectivity access is not enabled for this user.", statusCode: 403);
+    try
+    {
+        var role = developmentRoles.GetContext(context);
+        return Results.Ok(await assessments.GetStudentConnectivitySurveysAsync(access, role.ActiveRole, role.IsDeveloper,
+            teacherSectionId, studentId, cancellationToken));
+    }
+    catch (AssessmentWorkspaceAccessException exception) { return Results.Problem(title: exception.Message, statusCode: 403); }
 });
 
 app.MapGet("/api/assessments/testing-matrix/{schoolId:guid}", async (

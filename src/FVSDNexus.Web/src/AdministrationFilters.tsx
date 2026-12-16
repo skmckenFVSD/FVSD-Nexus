@@ -15,13 +15,13 @@ export function AdministrationFiltersProvider({ children }: { children: ReactNod
   return <AdministrationFilters.Provider value={{ value, publish }}>{children}</AdministrationFilters.Provider>
 }
 
-export function useAdministrationFilters(page: AdministrationPage, active: boolean, ready: boolean, apply: (scope: AdministrationScope) => void) {
+export function useAdministrationFilters(page: AdministrationPage, active: boolean, ready: boolean, apply: (scope: AdministrationScope, schoolOnly: boolean) => void) {
   const { value, publish } = useContext(AdministrationFilters)
   const appliedVersion = useRef(0)
   useEffect(() => {
     if (!active || !ready || appliedVersion.current === value.version) return
     appliedVersion.current = value.version
-    if (value.source !== page) apply(value.scope)
+    if (value.source !== page) apply(value.scope, value.source === 'student-connectivity')
   }, [active, ready, value, page, apply])
-  return useCallback((patch: Partial<AdministrationScope>) => publish(page, patch), [page, publish])
+  return useCallback((patch: Partial<AdministrationScope>) => publish(page, page === 'student-connectivity' ? { schoolId: patch.schoolId } : patch), [page, publish])
 }

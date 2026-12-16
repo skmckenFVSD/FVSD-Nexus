@@ -20,7 +20,7 @@ import { ContextHelpButton } from './ContextHelpButton'
 import { helpTopics } from './helpTopics'
 import './StudentScreenersDashboard.css'
 import { useAdministrationFilters } from './AdministrationFilters'
-import { compatibleAdministrationScope } from './administrationFilterScope'
+import { compatibleAdministrationScope, receivedAdministrationScope } from './administrationFilterScope'
 import { InfoButton } from './InfoButton'
 import { AssessmentTestingSchedule } from './AssessmentTestingSchedule'
 import { assessmentWindowStatus } from './assessmentGovernance'
@@ -388,9 +388,9 @@ export function StudentScreenersDashboard({
   const requiresSchoolSelection = activeRole === 'Executive' || activeRole === 'Data Administrator'
   const awaitingSchoolSelection = requiresSchoolSelection && !schoolId
   const schoolOptions = workspaceContext?.schools ?? []
-  const shareScope = useAdministrationFilters('assessments', !hidden, Boolean(workspaceContext), scope => {
+  const shareScope = useAdministrationFilters('assessments', !hidden, Boolean(workspaceContext), (scope, schoolOnly) => {
     if (!workspaceContext) return
-    const incoming = compatibleAdministrationScope(scope, schoolOptions, workspaceContext.defaultSchoolId,
+    const incoming = compatibleAdministrationScope(receivedAdministrationScope({ schoolId, sectionGroup, courseNumber, teacherId }, scope, schoolOnly), schoolOptions, workspaceContext.defaultSchoolId,
       !workspaceContext.schoolSelectionEnabled, ['Literacy', 'Numeracy', 'Foundations'])
     if (incoming.schoolId !== schoolId || incoming.sectionGroup !== sectionGroup) setAssessmentTypeFilter('')
     setSchoolId(incoming.schoolId); setSectionGroup(incoming.sectionGroup)

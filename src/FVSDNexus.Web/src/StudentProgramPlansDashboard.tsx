@@ -4,7 +4,7 @@ import { EmpowerClassOverview } from './EmpowerClassOverview'
 import type { IppPreviewContext } from './IppPreview'
 import { buildProgramPlansView, programPlanStatusLabels, type ProgramPlansData, type ProgramPlanStatus } from './programPlansDashboardModel'
 import { useAdministrationFilters } from './AdministrationFilters'
-import { compatibleAdministrationScope } from './administrationFilterScope'
+import { compatibleAdministrationScope, receivedAdministrationScope } from './administrationFilterScope'
 
 type WorkspaceContext = {
   role: string
@@ -55,9 +55,9 @@ export function StudentProgramPlansDashboard({ hidden = false, filtersOpen, setF
   const canUseSchoolView = ['Executive', 'Data Administrator', 'School Administrator'].includes(context?.role ?? effectiveRole)
   const startYear = Number(currentSchoolYear.slice(0, 4))
   const schoolYears = [0, 1, 2].map((offset) => `${startYear - offset} / ${startYear - offset + 1}`)
-  const shareScope = useAdministrationFilters('individual-plans', !hidden, Boolean(context), scope => {
+  const shareScope = useAdministrationFilters('individual-plans', !hidden, Boolean(context), (scope, schoolOnly) => {
     if (!context) return
-    const incoming = compatibleAdministrationScope(scope, context.schools, context.defaultSchoolId, !context.schoolSelectionEnabled)
+    const incoming = compatibleAdministrationScope(receivedAdministrationScope({ schoolId, sectionGroup: sectionGroupFilter, courseNumber: '', teacherId }, scope, schoolOnly), context.schools, context.defaultSchoolId, !context.schoolSelectionEnabled)
     setSchoolId(incoming.schoolId); setSectionGroupFilter(incoming.sectionGroup); setTeacherId(incoming.teacherId)
   })
   const chooseSchool = (value: string) => {

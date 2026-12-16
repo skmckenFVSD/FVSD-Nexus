@@ -147,6 +147,7 @@ const allNavigationGroups: NavigationGroup[] = [
     items: [
       { id: 'class-assignments', label: 'Class Assignments', icon: UsersRound },
       { id: 'assessments', label: 'Student Screeners', icon: ClipboardCheck },
+      { id: 'student-connectivity', label: 'Student Connectivity', icon: HeartPulse },
       { id: 'individual-plans', label: 'Student Program Plans', icon: GraduationCap },
     ],
   },
@@ -889,6 +890,7 @@ function HighDensityShellWorkspace({
     filterCount: 0,
   })
   const [liveProgramPlansContext, setLiveProgramPlansContext] = useState<{ breadcrumb: string[]; filterCount: number }>({ breadcrumb: [], filterCount: 0 })
+  const [liveConnectivityContext, setLiveConnectivityContext] = useState<{ breadcrumb: string[]; filterCount: number }>({ breadcrumb: [], filterCount: 0 })
   const [literacyContext, setLiteracyContext] = useState<{ breadcrumb: string[]; filterCount: number }>({ breadcrumb: [], filterCount: 0 })
   const mobileTriggerRef = useRef<HTMLButtonElement>(null)
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
@@ -905,11 +907,12 @@ function HighDensityShellWorkspace({
 
   const availableSections = getSectionsForGroup(sectionGroupFilter)
   const isScreenersDashboard = activeItem === 'assessments'
+  const isConnectivityDashboard = activeItem === 'student-connectivity'
   const isProgramPlansDashboard = activeItem === 'individual-plans'
   const isAnalyticsOverview = activeItem === 'overview'
   const isLiteracyAnalytics = activeItem === 'literacy'
   const isSecuritySettings = activeItem === 'settings'
-  const administrationPage: AdministrationPage | null = activeItem === 'class-assignments' || activeItem === 'assessments' || activeItem === 'individual-plans' ? activeItem : null
+  const administrationPage: AdministrationPage | null = activeItem === 'class-assignments' || activeItem === 'assessments' || activeItem === 'student-connectivity' || activeItem === 'individual-plans' ? activeItem : null
   const availableSectionCount = availableSections.reduce((total, course) => total + course.teachers.length, 0)
   const filterBreadcrumb = [schoolFilter, sectionGroupFilter, courseFilter, teacherFilter, studentFilter].filter(Boolean)
   const selectedFilterCount = filterBreadcrumb.length
@@ -936,6 +939,8 @@ function HighDensityShellWorkspace({
       ? literacyContext.breadcrumb
       : isScreenersDashboard
       ? liveScreenersContext.breadcrumb
+      : isConnectivityDashboard
+      ? liveConnectivityContext.breadcrumb
       : isProgramPlansDashboard
         ? liveProgramPlansContext.breadcrumb
         : isAnalyticsOverview
@@ -945,6 +950,8 @@ function HighDensityShellWorkspace({
             : filterBreadcrumb
   const activeFilterCount = isScreenersDashboard
     ? liveScreenersContext.filterCount
+    : isConnectivityDashboard
+    ? liveConnectivityContext.filterCount
     : isLiteracyAnalytics
     ? literacyContext.filterCount
     : isProgramPlansDashboard
@@ -961,6 +968,8 @@ function HighDensityShellWorkspace({
     ? 'Literacy'
     : isScreenersDashboard
     ? 'Student Screeners'
+    : isConnectivityDashboard
+    ? 'Student Connectivity'
     : isProgramPlansDashboard
       ? 'Student Program Plans'
       : isAnalyticsOverview
@@ -1059,7 +1068,7 @@ function HighDensityShellWorkspace({
       setFiltersOpen(true)
       setAssessmentTypeFilter('')
     }
-    if (id === 'overview' || id === 'literacy') setFiltersOpen(true)
+    if (id === 'overview' || id === 'literacy' || id === 'student-connectivity') setFiltersOpen(true)
     setMobileOpen(false)
     setDevelopmentRailOpen(false)
   }
@@ -1087,7 +1096,7 @@ function HighDensityShellWorkspace({
     setSelectedClass(null)
   }
 
-  const currentHelpTopic = programPlanOpen || liveIppPreviewContext ? helpTopics.programPlans : isScreenersDashboard ? helpTopics.screenerDashboard : isProgramPlansDashboard ? helpTopics.programPlans : isSecuritySettings ? helpTopics.settings : isAnalyticsOverview || isLiteracyAnalytics ? helpTopics.analytics : helpTopics.classes
+  const currentHelpTopic = programPlanOpen || liveIppPreviewContext ? helpTopics.programPlans : isScreenersDashboard ? helpTopics.screenerDashboard : isConnectivityDashboard ? helpTopics.connectivity : isProgramPlansDashboard ? helpTopics.programPlans : isSecuritySettings ? helpTopics.settings : isAnalyticsOverview || isLiteracyAnalytics ? helpTopics.analytics : helpTopics.classes
 
   return (
     <div
@@ -1226,7 +1235,7 @@ function HighDensityShellWorkspace({
                 ref={filterTriggerRef}
                 type="button"
                 className="hd-workspace__filter-trigger"
-                aria-controls={isScreenersDashboard ? 'student-screeners-filter-rail' : isProgramPlansDashboard ? 'student-program-plans-filter-rail' : isLiteracyAnalytics ? 'literacy-analytics-filter-rail' : isAnalyticsOverview ? 'analytics-overview-filter-rail' : 'class-assignment-filter-rail'}
+                aria-controls={isScreenersDashboard ? 'student-screeners-filter-rail' : isConnectivityDashboard ? 'student-connectivity-filter-rail' : isProgramPlansDashboard ? 'student-program-plans-filter-rail' : isLiteracyAnalytics ? 'literacy-analytics-filter-rail' : isAnalyticsOverview ? 'analytics-overview-filter-rail' : 'class-assignment-filter-rail'}
                 aria-expanded={filtersOpen}
                 onClick={() => setFiltersOpen((open) => !open)}
               >
@@ -1326,7 +1335,7 @@ function HighDensityShellWorkspace({
           activePage={programPlanOpen ? null : administrationPage} filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen}
           effectiveRole={effectiveRole} scopeKey={user.activeDevelopmentUserEmail ?? user.email ?? ''} currentSchoolYear={user.currentSchoolYear}
           studentDisplayMode={studentDisplayMode} planContext={liveIppPreviewContext} onOpenIpp={setLiveIppPreviewContext}
-          onClassContext={setLiveClassAssignmentContext} onScreenersContext={setLiveScreenersContext} onPlansContext={setLiveProgramPlansContext} />
+          onClassContext={setLiveClassAssignmentContext} onScreenersContext={setLiveScreenersContext} onConnectivityContext={setLiveConnectivityContext} onPlansContext={setLiveProgramPlansContext} />
 
         {administrationPage && !programPlanOpen ? null : isSecuritySettings ? (
           <SecurityAccessView user={user} accessContext={accessContext} fabricConnection={fabricConnection} copilotAccess={copilotAccess} effectiveRole={effectiveRole} studentDisplayMode={studentDisplayMode} />

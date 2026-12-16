@@ -1,6 +1,12 @@
-export type AdministrationPage = 'class-assignments' | 'assessments' | 'individual-plans'
+export type AdministrationPage = 'class-assignments' | 'assessments' | 'student-connectivity' | 'individual-plans'
 export type AdministrationScope = { schoolId: string; sectionGroup: string; courseNumber: string; teacherId: string }
 export const emptyAdministrationScope: AdministrationScope = { schoolId: '', sectionGroup: '', courseNumber: '', teacherId: '' }
+
+// Connectivity shares School only. Preserve the destination's own filters at the
+// same school; a changed school clears its dependent selections.
+export function receivedAdministrationScope(current: AdministrationScope, incoming: AdministrationScope, schoolOnly: boolean): AdministrationScope {
+  return schoolOnly ? incoming.schoolId === current.schoolId ? { ...current } : { ...emptyAdministrationScope, schoolId: incoming.schoolId } : { ...incoming }
+}
 
 export function updateAdministrationScope(current: AdministrationScope, patch: Partial<AdministrationScope>): AdministrationScope {
   let next = { ...current }

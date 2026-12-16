@@ -1,0 +1,38 @@
+.class-reporting-dialog.ui-dialog { inline-size: min(100rem, 100%); block-size: calc(100dvh - 2 * var(--space-4)); max-inline-size: 100%; }
+.class-reporting-dialog .ui-dialog__body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr); gap: var(--space-4); overflow: hidden; }
+.class-reporting-panel { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; overflow: hidden; border-radius: var(--modal-radius); background: var(--modal-card-surface); box-shadow: var(--surface-offset-shadow); }
+.class-reporting-panel > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex: none; padding: var(--space-4); color: white; background: var(--brand); }
+.class-reporting-panel > header h3 { margin: 0; color: inherit; font-size: var(--font-size-heading-sm); }
+.class-reporting-preview__empty { flex: 1; min-block-size: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); overflow: auto; padding: var(--space-4); color: var(--text-muted); background: var(--surface-alt); text-align: center; }
+.class-reporting-preview__empty strong { color: var(--text-strong); font-size: var(--font-size-heading-sm); }
+.class-reporting-preview__empty p { max-inline-size: 26rem; margin: 0; font-size: var(--font-size-body); }
+.class-reporting-preview__document { flex: 1; display: flex; min-inline-size: 0; min-block-size: 0; overflow: hidden; background: #333; }
+.class-reporting-preview__document iframe { flex: 1; min-inline-size: 0; min-block-size: 0; inline-size: 100%; block-size: 100%; border: 0; }
+.class-reporting-preview__footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3); font-size: var(--font-size-secondary); }
+.class-reporting-preview__notice { flex: none; max-block-size: 7rem; overflow-y: auto; padding: var(--space-2); }
+.class-reporting-options form { display: grid; align-content: start; gap: var(--space-4); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: var(--space-4); }
+.class-reporting-options :is(select, .ui-field) { min-inline-size: 0; inline-size: 100%; }
+.class-reporting-options select { min-block-size: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--modal-control-radius); color: var(--text-strong); background: var(--surface); font: inherit; font-size: var(--font-size-control); text-overflow: ellipsis; }
+.class-reporting-options select:disabled { color: var(--text-muted); background: var(--surface-disabled); opacity: 1; }
+.class-reporting-options select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.class-reporting-options__hint { margin: 0; color: var(--text-muted); font-size: var(--font-size-secondary); line-height: 1.5; }
+.class-reporting-dialog .ui-dialog__footer { align-items: center; justify-content: space-between; }
+.class-reporting-dialog__summary { min-inline-size: 0; font-size: var(--font-size-secondary); overflow-wrap: anywhere; }
+.screener-report-filters { display: grid; gap: var(--space-4); padding-block-start: var(--space-4); border-block-start: 1px solid var(--border); }
+.class-reporting-result-filters { display: grid; gap: var(--space-4); padding-block-start: var(--space-4); border-block-start: 1px solid var(--border); }
+.report-multiple-select { margin: 0; padding: 0; min-inline-size: 0; border: 0; }
+.report-multiple-select legend { padding: 0 0 var(--space-2); color: var(--text-strong); font-size: var(--font-size-secondary); font-weight: var(--font-weight-semibold); }
+.report-multiple-select summary { min-block-size: var(--control-height); box-sizing: border-box; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--modal-control-radius); color: var(--text-strong); background: var(--surface); font-size: var(--font-size-control); cursor: pointer; }
+.report-multiple-select:disabled summary { color: var(--text-muted); background: var(--surface-disabled); pointer-events: none; }
+.report-multiple-select summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.report-multiple-select__choices { display: grid; gap: var(--space-2); padding: var(--space-3); max-block-size: 15rem; overflow-y: auto; background: var(--surface-alt); }
+.report-multiple-select__actions { display: flex; gap: var(--space-2); }
+.report-multiple-select__choices label { display: flex; gap: var(--space-2); align-items: start; padding-block: var(--space-1); font-size: var(--font-size-secondary); cursor: pointer; overflow-wrap: anywhere; }
+.report-multiple-select__choices input { flex: none; margin: 3px 0 0; inline-size: 1rem; block-size: 1rem; accent-color: var(--action); }
+@media (pointer: coarse) { .report-multiple-select summary, .report-multiple-select__choices label { min-block-size: 44px; } }
+@media (max-width: 1150px) {
+  .class-reporting-dialog .ui-dialog__body { gap: var(--space-3); padding: var(--space-3); grid-template-columns: minmax(0, 1.6fr) minmax(20rem, 1fr); }
+  .class-reporting-options form { gap: var(--space-3); padding: var(--space-3); }
+}
+@media (pointer: coarse) { .class-reporting-options select { min-block-size: 44px; } }
+@media (forced-colors: active) { .class-reporting-panel { border: 1px solid CanvasText; box-shadow: none; } }

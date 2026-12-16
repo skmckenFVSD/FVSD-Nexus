@@ -817,6 +817,7 @@ export function StudentPlanPanel({ student, studentDisplayMode, currentSchoolYea
   teacherSection?: TeacherSection
   onOpenIpp?: (context: IppPreviewContext) => void
 }) {
+  const planHeadingId = useId()
   const [yearView, setYearView] = useState<'current' | 'previous'>('current')
   const [plans, setPlans] = useState<StudentPlanHistoryRecord[]>([])
   const [loadingPlans, setLoadingPlans] = useState(false)
@@ -876,46 +877,40 @@ export function StudentPlanPanel({ student, studentDisplayMode, currentSchoolYea
   }
 
   return (
-    <section className="student-assessment-panel student-plan-panel card" aria-labelledby="student-plan-heading">
-      <div className="student-assessment-heading">
+    <section className="student-assessment-panel assessment-history-panel student-plan-panel card" aria-labelledby={planHeadingId} data-help-topic={helpTopics.programPlans}>
+      <header className="student-assessment-heading">
         <div>
-          <h2 id="student-plan-heading">Student Program Plan History</h2>
-          <p>One governed Student Program Plan is maintained for each student and school year. Interventions are managed within the Intervention Focus module.</p>
+          <h2 id={planHeadingId}>Student Program Plan History</h2>
+          <p>Saved Student Program Plans for the selected student.</p>
         </div>
+        <div className="student-assessment-actions">
+          <ContextHelpButton topic={helpTopics.programPlans} label="Help with Student Program Plan history" iconOnly />
         {!loadingPlans && !planError && currentPlans.length === 0 ? (
-          <div className="student-assessment-actions">
-            <button
-              type="button"
-              className="assessment-add-button"
+            <Button variant="secondary" size="small" icon={<GraduationCap size={16} aria-hidden="true" />}
               disabled={!onOpenIpp}
               onClick={() => openPlan()}
             >
-              <GraduationCap size={14} /> Add Program Plan
-            </button>
-          </div>
+              Add Program Plan
+            </Button>
         ) : null}
-      </div>
+        </div>
+      </header>
 
+      <div className="assessment-history-body">
       <div className="assessment-history-toolbar">
-        <div className="assessment-year-tabs" role="tablist" aria-label="Student Program Plan school years">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={yearView === 'current'}
-            className={yearView === 'current' ? 'active' : ''}
+        <div className="assessment-year-tabs" role="group" aria-label="Student Program Plan school years">
+          <Button size="small" variant={yearView === 'current' ? 'primary' : 'ghost'}
+            aria-pressed={yearView === 'current'}
             onClick={() => setYearView('current')}
           >
             Current Year
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={yearView === 'previous'}
-            className={yearView === 'previous' ? 'active' : ''}
+          </Button>
+          <Button size="small" variant={yearView === 'previous' ? 'primary' : 'ghost'}
+            aria-pressed={yearView === 'previous'}
             onClick={() => setYearView('previous')}
           >
             Previous Years
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -924,13 +919,13 @@ export function StudentPlanPanel({ student, studentDisplayMode, currentSchoolYea
       ) : null}
 
       {loadingPlans ? (
-        <div className="assessment-history-loading">Loading Student Program Plan history from Dataverse…</div>
+        <div className="assessment-history-loading" role="status">Loading Student Program Plan history…</div>
       ) : plansNeedReconnect ? (
         <div className="assessment-history-reconnect">
           <BookOpenCheck size={24} />
           <div>
             <strong>Reconnect Microsoft services</strong>
-            <span>Your FVSD sign-in is valid, but the delegated Dataverse session needs to be refreshed.</span>
+            <span>Refresh your Microsoft connection to load Student Program Plan history.</span>
           </div>
           <a href="/api/auth/signin">Reconnect</a>
         </div>
@@ -951,14 +946,12 @@ export function StudentPlanPanel({ student, studentDisplayMode, currentSchoolYea
                           </strong>
                         </div>
               <div><span>Last updated</span><strong>{formatDate(plan.modifiedOn)}</strong></div>
-              <button
-                type="button"
-                className="assessment-edit-button"
+              <Button variant="secondary" size="small" icon={<Eye size={16} aria-hidden="true" />}
                     aria-label={`Open ${studentName}'s ${plan.schoolYear} Student Program Plan`}
                 onClick={() => openPlan(plan)}
               >
-                <Eye size={13} /> Open
-              </button>
+                Open
+              </Button>
             </article>
           ))}
         </div>
@@ -967,6 +960,7 @@ export function StudentPlanPanel({ student, studentDisplayMode, currentSchoolYea
           ? `No Student Program Plan was found for ${currentSchoolYear || 'the current school year'}.`
           : 'No previous Student Program Plan records were found for this student.'} />
       )}
+      </div>
     </section>
   )
 }

@@ -13,7 +13,6 @@ public sealed record StudentPlanOpeningPageModel(StudentPlanDocumentIdentity Ide
 public static class StudentPlanOpeningPage
 {
     private static readonly TimeZoneInfo Mountain = TimeZoneInfo.FindSystemTimeZoneById("America/Edmonton");
-    private const double MastheadHeight = 64;
 
     public static StudentPlanPdfDocument Render(StudentPlanOpeningPageModel model, bool compressed)
     {
@@ -45,7 +44,7 @@ public static class StudentPlanOpeningPage
         Footer(section.Footers.FirstPage, model.PrintedAt);
         Footer(section.Footers.Primary, model.PrintedAt);
 
-        Masthead(section, model.Details.SchoolYear);
+        NexusPrintChrome.Masthead(section, model.Details.SchoolYear, "Individual Education Plan", "Annual IEP");
         var intro = section.AddParagraph("This Individual Education Plan outlines your child's strengths, learning needs, goals, supports, and progress. The plan is reviewed and updated as your child progresses.");
         Style(intro, 8, false, Muted);
         intro.Format.SpaceBefore = 8;
@@ -56,40 +55,8 @@ public static class StudentPlanOpeningPage
         return document;
     }
 
-    private static void Masthead(Section section, string year)
-    {
-        var table = Table(section, 44, ContentWidth - 168, 124);
-        table.TopPadding = table.BottomPadding = 7;
-        var row = table.AddRow();
-        row.Height = MastheadHeight;
-        row.HeightRule = RowHeightRule.Exactly;
-        row.VerticalAlignment = VerticalAlignment.Center;
-        var image = row[0].AddImage("base64:" + Convert.ToBase64String(NexusPdfFonts.Asset("Brand.fvsd-mark-white.png")));
-        image.LockAspectRatio = true;
-        image.Height = 42;
-        Style(row[1].AddParagraph("PRIVATE AND CONFIDENTIAL"), 6.5, true, Colors.White);
-        var title = row[1].AddParagraph("Individual Education Plan");
-        Style(title, 17, true, Colors.White);
-        title.Format.SpaceBefore = 3;
-        Style(row[1].AddParagraph("Fort Vermilion School Division"), 8, false, Colors.White);
-        var schoolYear = row[2].AddParagraph("School Year\n" + year + "\nAnnual IEP");
-        Style(schoolYear, 8.5, false, Colors.White);
-        schoolYear.Format.Alignment = ParagraphAlignment.Right;
-    }
-
     internal static void Footer(HeaderFooter footer, DateTimeOffset printedAt, double? contentWidth = null)
-    {
-        var paragraph = footer.AddParagraph("Private and Confidential | Last Composed: "
-            + CompositionTime(printedAt));
-        Style(paragraph, 6.5, false, Muted);
-        paragraph.Format.Borders.Top.Width = .5;
-        paragraph.Format.Borders.Top.Color = Line;
-        paragraph.Format.SpaceBefore = 3;
-        paragraph.Format.AddTabStop(Unit.FromPoint(contentWidth ?? ContentWidth), TabAlignment.Right);
-        paragraph.AddTab();
-        paragraph.AddText("Page ");
-        paragraph.AddPageField();
-    }
+        => NexusPrintChrome.Footer(footer, printedAt, contentWidth);
 
     internal static string CompositionTime(DateTimeOffset composedAt) => TimeZoneInfo.ConvertTime(composedAt, Mountain)
         .ToString("MMMM d, yyyy 'at' h:mm tt", Canadian) + " ABT";

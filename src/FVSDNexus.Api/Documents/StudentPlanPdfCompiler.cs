@@ -129,12 +129,7 @@ internal static class StudentPlanPdfCompiler
         StudentPlanWritingSnapshotPrintBlock.DrawMedia(renderer, pdf);
         StudentPlanGoalsPrintBlock.DrawProgress(renderer, pdf);
         var margin = Unit.FromMillimeter(MarginMm).Point;
-        using (var graphics = XGraphics.FromPdfPage(pdf.Pages[0], XGraphicsPdfPageOptions.Prepend))
-        {
-            var brush = new XLinearGradientBrush(new XPoint(margin, margin), new XPoint(margin + ContentWidth, margin),
-                XColor.FromArgb(7, 25, 64), XColor.FromArgb(40, 115, 138));
-            graphics.DrawRectangle(brush, margin, margin, ContentWidth, 64);
-        }
+        NexusPrintChrome.DrawMasthead(pdf, 0);
         if (blocks?.Count > 0)
         {
             var font = new XFont(NexusPdfFonts.Family, 8, XFontStyleEx.Bold);

@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed — Compose Plan and DocuSign release, 2026-12-11
+> **Status:** Holiday release validated and packaged, 2026-12-16; existing web App Service deployment authorized
 
 Generated: 2026-08-25
 
@@ -1499,3 +1499,22 @@ Validation: 1,039 backend tests and 89 frontend tests pass. The solution Release
 Next work: assessment entry forms beyond the TOSREC reference form. NLM is not scheduled this year; ADLOF uses period completion and needs a published active requirement row. Foundations includes all configured Literacy and Numeracy assessments. The guide retains eleven draft screenshot placeholders. Class Assignment status badges still need their separate Testing Matrix migration. Rayfin historical visuals, DocuSign signed-document retrieval/classification and working-group refinements remain deferred.
 
 No Azure package, deployment, provisioning, vault change, live signature request or student-record mutation is part of this checkpoint.
+
+### Holiday release checkpoint - 2026-12-16
+
+The project owner approved publishing all current work to GitHub and deploying the web application to Azure for the end-of-term checkpoint. The annotated `stable-2026-12-16` tag identifies the source baseline. This release includes the December 14 and 15 GitHub-only checkpoints above, plus today's changes.
+
+Today's scope: Student Connectivity proof of concept with Homeroom completion, Grades 1-12, Fall/Spring survey history and read-only grade-aware response columns; Fabric-equivalent BES calculation; Connectivity histories in Homeroom and Foundations; shared Program Plan history controls; Class Assignment Reporting with section-scoped Report Card and landscape Completions PDFs, shared Program Plan print chrome, annual period columns, Testing Matrix applicability and exemptions, grade-grouped alphabetical rows, repeating continuation headings, and current-year assessment choices. The owner accepted local printing. Connectivity remains a proof of concept pending its executive lead's review.
+
+Validation before deployment:
+
+- All 1,113 backend tests pass in Debug and Release; all 92 frontend tests pass; production build and 76-page documentation checks pass.
+- Synthetic browser checks pass for Reporting, Connectivity and Connectivity history across desktop, Chromebook and touch-tablet profiles, including teacher role restrictions. No operational data was changed.
+- Native Report Card capacity proofs preserve 18 results and 14 CTOPP entries on one student page, with long teacher names and persistent Fall/Winter/Spring columns. Landscape Completions proofs preserve all 84 synthetic students exactly once per period across continuation pages, with masking and icon colours verified. The owner confirmed the reports print correctly locally.
+- Full npm audit initially found GHSA-p4f5-76q4-ffq7 in the development server. Vite was patched to 8.3.7 with Rolldown 1.2.19; the complete npm audit now reports zero vulnerabilities. NuGet transitive audit reports none known.
+- Fresh package: `.azure/release-2026-12-16-patched.zip`, SHA-256 `06e574c5e14ec6f8b3d90d868a28d052443ea9964fc97b8ae02d4c1c78a740f4`, 93 entries and 11 fingerprinted JS/CSS assets. Package audit found no secret-like files or private-key material. No shipped Linux shell/startup scripts required normalization. The earlier pre-patch package is not a deployment candidate.
+- Azure context rechecked: subscription `64b2bfe8-fb82-4105-991c-95a36ad469c5`, environment `fvsd-insights-dev`, existing Canada Central Linux App Service `app-fvsd-insights-iwmpkez4`, `DOTNETCORE|10.0`. Its PDF licence setting remains a Key Vault reference; no secret value was accessed or changed.
+
+Release operation: push `main` and the stable tag, then deploy only the audited package with `azd deploy web --environment fvsd-insights-dev --from-package .azure/release-2026-12-16-patched.zip --no-prompt`. No infrastructure provisioning, resource replacement, assistant deployment, vault modification or live signature request is included. Azure deployment output/history records the platform result. The App Service deployment skill requires a warm-up allowance rather than immediate HTTP probes; authenticated Azure workflows and real iPad/Safari acceptance remain separate checks.
+
+After the holidays: remaining assessment entry forms, Class Assignment status-badge matrix migration, executive review of Connectivity, Rayfin/semantic-model historical cards, remaining guide screenshots, DocuSign signed-document retrieval/classification and working-group refinements. Local logs, packages and synthetic print proofs remain ignored.
